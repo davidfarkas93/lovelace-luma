@@ -1,3 +1,4 @@
+import { filterDashboardAttention } from "../attention";
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ref } from "lit/directives/ref.js";
@@ -17,6 +18,7 @@ interface Config {
   type: string;
   policy: string;
   scope?: string;
+  rules?: string[];
   mode?: "incidents" | "updates" | "diagnostics";
   title?: string;
   /** The containing popup already supplies the surface and heading. */
@@ -323,7 +325,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   render() {
     if (!this.hass || !this.config) return nothing;
     const mode = this.config.mode;
-    const all = policyRows(this.config.policy, this.hass).filter(row => !this.config?.scope || row.scope === this.config.scope || row.scope === "system");
+    const all = filterDashboardAttention(policyRows(this.config.policy, this.hass), this.config.rules).filter(row => !this.config?.scope || row.scope === this.config.scope || row.scope === "system");
     const relevant = attentionCoverageRows(all.filter(row => mode === "diagnostics" || (mode === "updates" ? row.kind === "update" || row.scope === "system" : row.kind !== "update")), this.hass);
     const loading = all.some(row=>row.status==="loading");
     const active = activeAttention(relevant), missing = relevant.filter(row => row.status === "unavailable");

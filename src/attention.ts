@@ -309,6 +309,13 @@ export function attentionSnapshot(hass: HomeAssistant, policy: AttentionPolicy, 
   return result.map(row => row.status === "active" && winner.get(`${row.kind}:${row.source}`) !== row ? { ...row, status: "excluded", reason: "covered_by_stronger_rule" } : row);
 }
 
+/** Select dashboard-visible rules without changing the shared episode history. */
+export function filterDashboardAttention(rows: AttentionEntry[], rules?: readonly string[]) {
+  if (!rules) return rows;
+  const selected = new Set(rules);
+  return rows.filter(row => row.scope === "system" || (row.kind !== "update" && selected.has(row.rule)));
+}
+
 export const activeAttention = (rows: AttentionEntry[], scope?: string, includeSnoozed = false) => rows.filter(x =>
   (!scope || x.scope === scope || x.scope === "system") && ["active", "installing"].includes(x.status) && (includeSnoozed || !x.snoozedUntil));
 

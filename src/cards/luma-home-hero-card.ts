@@ -15,7 +15,7 @@ import { localize, localized, localizedMap } from "../localize";
 import {entityAvailable,finiteMeasurement,formatNumber,missingLabel,presentedState} from "../presentation";
 import { lumaTokens, lumaSurfaceStyles, lumaInteractionStyles } from "../styles";
 import { glob, incidentSourceIds, matchingIncidentIds } from "../incidents";
-import { attentionAckValue, attentionSummaries, attentionOverview } from "../attention";
+import { attentionAckValue, attentionSummaries, attentionOverview, filterDashboardAttention } from "../attention";
 import "./luma-attention-card";
 import "../components/luma-weather-advice";
 import { ref } from "lit/directives/ref.js";
@@ -72,6 +72,7 @@ interface LumaHomeHeroConfig {
   active?: LumaActiveConfig;
   incidents?: LumaIncidentRule[];
   attention_policy?: string;
+  attention_rules?: string[];
   banners?: LumaBannerConfig[];
   banner_collapse_threshold?: number;
   tap_action?: LumaAction;
@@ -829,9 +830,16 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
     return `${base}|${(hash >>> 0).toString(36)}`;
   }
 
+  private dashboardAttentionRows() {
+    const policy = this.config?.attention_policy;
+    return policy && this.hass
+      ? filterDashboardAttention(policyRows(policy, this.hass), this.config?.attention_rules)
+      : [];
+  }
+
   private incidentCandidates(): Incident[] {
     if (!this.hass || !this.config) return [];
-    if (this.config.attention_policy) return attentionSummaries(policyRows(this.config.attention_policy,this.hass)).map(row=>({
+    if (this.config.attention_policy) return attentionSummaries(this.dashboardAttentionRows()).map(row=>({
       key:row.key,message:row.message,tone:row.tone,path:row.path,entity:this.hass!.states[row.source]?row.source:undefined,dismissible:row.dismissible,notificationId:row.notificationId,
     })).sort((a,b)=>Number(b.tone==="error")-Number(a.tone==="error"));
     const found: Incident[] = [];
@@ -1049,7 +1057,7 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
       wind = finiteMeasurement(a.wind_speed);
     const windFactor:Record<string,number>={"km/h":1,"m/s":3.6,"mph":1.609344,"kn":1.852,"knots":1.852,"ft/s":1.09728};
     const windKmh=wind===null?null:wind*(windFactor[String(a.wind_speed_unit||"km/h")]??NaN);
-    const attentionRows = this.config.attention_policy ? policyRows(this.config.attention_policy,this.hass) : [];
+    const attentionRows = this.dashboardAttentionRows();
     const overview = this.config.attention_policy ? attentionOverview(attentionRows,this.hass) : undefined;
     const snoozed = new Set(attentionRows.filter(x=>x.snoozedUntil).map(x=>x.key)).size;
     const missing = new Set([...attentionRows.filter(x=>x.status==="unavailable").map(x=>x.source),...(!weatherAvailable?[this.config.weather_entity]:[]),...(this.config.alarm_entity&&!entityAvailable(this.hass.states[this.config.alarm_entity])?[this.config.alarm_entity]:[])]).size;
@@ -1322,7 +1330,7 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
               </div>`
             : nothing}${this.renderBanners(banners)}
         </div></ha-card
-      >${this.config.attention_policy ? html`<luma-attention-card .hass=${this.hass} .open=${this.detailsOpen} @attention-close=${()=>this.detailsOpen=false} ${ref(node=>{const card=node as HTMLElement & LovelaceCard;if(card && card.dataset.policy!==this.config?.attention_policy){card.setConfig({type:"custom:luma-attention-card",policy:this.config!.attention_policy,mode:"diagnostics",panel:true,title:localized(this.hass,"Notifications","Jelzések")});card.dataset.policy=this.config!.attention_policy;}})}></luma-attention-card>` : nothing}
+      >${this.config.attention_policy ? html`<luma-attention-card .hass=${this.hass} .open=${this.detailsOpen} @attention-close=${()=>this.detailsOpen=false} ${ref(node=>{const card=node as HTMLElement & LovelaceCard;if(card && card.dataset.policy!==JSON.stringify([this.config?.attention_policy,this.config?.attention_rules])){card.setConfig({type:"custom:luma-attention-card",policy:this.config!.attention_policy,rules:this.config!.attention_rules,mode:"diagnostics",panel:true,title:localized(this.hass,"Notifications","Jelzések")});card.dataset.policy=JSON.stringify([this.config!.attention_policy,this.config!.attention_rules]);}})}></luma-attention-card>` : nothing}
       <luma-bottom-sheet .open=${this.alarmPopoverOpen&&!!alarm} .heading=${localized(this.hass,"Alarm","Riasztó")} .subtitle=${alarm?presentedState(this.hass,alarm):""} icon="mdi:shield-home-outline" .maxWidth=${480} .closeLabel=${localize(this.hass,"dismiss")} @sheet-dismiss=${()=>this.closeAlarm()}>
         <div class="alarm-actions" style=${`--alarm-count:${alarmModes.length}`}>
         ${alarmModes.map(mode=>{
