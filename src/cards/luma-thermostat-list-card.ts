@@ -1,0 +1,159 @@
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
+import { customElement, property, state } from "lit/decorators.js";
+import { repeat } from "lit/directives/repeat.js";
+import "../components/luma-climate-control";
+import type { ClimateControlConfig } from "../components/luma-climate-control";
+import { thermostatSummary } from "../climate";
+import { entityName, runAction } from "../helpers";
+import { localized } from "../localize";
+import { formatNumber } from "../presentation";
+import { lumaTokens } from "../styles";
+import type { HomeAssistant, LovelaceCard } from "../types";
+
+interface Room {
+  entity: string;
+  name?: string;
+  icon?: string;
+  climate?: ClimateControlConfig;
+}
+
+interface Config {
+  type: string;
+  name?: string;
+  language?: string;
+  rooms: Room[];
+}
+
+@customElement("luma-thermostat-list-card")
+export class LumaThermostatListCard extends LitElement implements LovelaceCard {
+  @property({ attribute: false }) hass?: HomeAssistant;
+  @state() private config?: Config;
+
+  static styles = [lumaTokens, css`
+    :host { display: block; min-width: 0; container-type: inline-size; }
+    ha-card {
+      overflow: clip;
+      background: var(--luma-surface);
+      border: 1px solid var(--luma-border);
+      border-radius: var(--luma-radius-card);
+    }
+    h2 { margin: 0; padding: 17px 18px 9px; font-size: var(--luma-text-lg); font-weight: var(--luma-weight-title); }
+    .columns, .room {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(74px, .25fr) minmax(74px, .25fr) 16px;
+      gap: 12px;
+      align-items: center;
+      padding-inline: 18px;
+      text-align: end;
+    }
+    .columns { padding-block: 5px 9px; color: var(--luma-muted); font-size: var(--luma-text-xs); }
+    .columns :first-child { text-align: start; }
+    .room {
+      border: 0;
+      border-top: 1px solid var(--luma-border);
+      width: 100%;
+      min-height: 65px;
+      padding-block: 10px;
+      color: var(--primary-text-color);
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+    .room.active {
+      background: color-mix(in srgb, var(--luma-state-warning) 8%, transparent);
+      box-shadow: inset 3px 0 var(--luma-state-warning);
+    }
+    .room:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+    .room.active:hover { background: color-mix(in srgb, var(--luma-state-warning) 13%, transparent); }
+    .room:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
+    .identity { display: flex; align-items: center; min-width: 0; gap: 10px; text-align: start; }
+    .room-icon {
+      display: grid; place-items: center; flex: none; width: 36px; height: 36px;
+      border-radius: var(--luma-radius-control);
+      background: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
+      color: var(--luma-muted);
+    }
+    .room-icon ha-icon { --mdc-icon-size: 19px; }
+    .name { display: block; overflow-wrap: anywhere; font-weight: var(--luma-weight-strong); }
+    .status { display: block; color: var(--luma-muted); font-size: var(--luma-text-xs); }
+    .active .room-icon, .active .status { color: var(--luma-state-warning); }
+    .active .room-icon { background: color-mix(in srgb, var(--luma-state-warning) 13%, transparent); }
+    .current, .target { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .current { font-weight: var(--luma-weight-strong); font-size: var(--luma-text-xl); }
+    .target { color: var(--secondary-text-color); font-size: var(--luma-text-md); }
+    .unit, .chevron { color: var(--luma-muted); font-size: var(--luma-text-xs); }
+    .chevron { --mdc-icon-size: 16px; }
+    .auxiliary { border-top: 1px dashed var(--luma-border); padding: 2px 12px 3px 52px; }
+    @container (max-width: 440px) {
+      .columns, .room { grid-template-columns: minmax(0, 1fr) 60px 59px 12px; gap: 8px; padding-inline: 11px; }
+      .identity { gap: 8px; }
+      .room-icon { width: 30px; height: 34px; }
+      .auxiliary { padding-inline: 9px; }
+      h2 { padding-inline: 12px; }
+    }
+    @container (max-width: 310px) { .identity .room-icon { display: none; } }
+  `];
+
+  setConfig(config: Config) {
+    if (!config?.rooms?.length || config.rooms.some(room => !room.entity?.startsWith("climate.") ||
+        (room.climate && !room.climate.entity?.startsWith("climate."))) ||
+        new Set(config.rooms.map(room => room.entity)).size !== config.rooms.length) {
+      throw new Error("Luma thermostat list requires distinct climate entities.");
+    }
+    this.config = config;
+  }
+
+  getCardSize() { return (this.config?.rooms.length ?? 0) + 2; }
+
+  protected shouldUpdate(changed: PropertyValues<this>) {
+    if ([...changed.keys()].some(key => key !== "hass")) return true;
+    const previous = changed.get("hass") as HomeAssistant | undefined;
+    const next = this.hass;
+    if (!previous || !next || previous.locale !== next.locale || previous.config !== next.config) return true;
+    return this.config?.rooms.some(room => previous.states[room.entity] !== next.states[room.entity] ||
+      (room.climate && previous.states[room.climate.entity] !== next.states[room.climate.entity])) ?? false;
+  }
+
+  private row(room: Room, hass: HomeAssistant) {
+    const entity = hass.states[room.entity];
+    const summary = thermostatSummary(entity);
+    const status = summary.active ? localized(hass, "Requests heat", "Fűtést kér")
+      : summary.en === "Not heating" ? localized(hass, "No heat demand", "Nem kér fűtést")
+      : localized(hass, summary.en, summary.hu);
+    const unit = entity?.attributes.temperature_unit ?? hass.config?.unit_system?.temperature ?? "°C";
+    const temperature = (value?: number) => value === undefined
+      ? html`<span aria-label=${localized(hass, "No reading", "Nincs adat")}>—</span>`
+      : html`${formatNumber(hass, value, 1)} <span class="unit">${unit}</span>`;
+    const name = room.name ?? entityName(entity, room.entity);
+    return html`
+      <button class=${summary.active ? "room active" : "room"} type="button"
+        @click=${() => runAction(this, this.hass!, { action: "more-info" }, room.entity)}>
+        <span class="identity">
+          <span class="room-icon" aria-hidden="true"><ha-icon icon=${room.icon ?? "mdi:thermostat"}></ha-icon></span>
+          <span><span class="name">${name}</span><span class="status">${status}</span></span>
+        </span>
+        <span class="current" aria-label=${localized(hass, "Measured temperature", "Mért hőmérséklet")}>${temperature(summary.current)}</span>
+        <span class="target" aria-label=${localized(hass, "Target temperature", "Célhőmérséklet")}>${temperature(summary.target)}</span>
+        <ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
+      </button>
+      ${room.climate ? html`<div class="auxiliary">
+        <luma-climate-control .hass=${hass} .config=${room.climate} .compact=${true} .alwaysVisible=${true}></luma-climate-control>
+      </div>` : nothing}
+    `;
+  }
+
+  render() {
+    if (!this.config || !this.hass) return nothing;
+    const { language, name, rooms } = this.config;
+    const hass = language ? { ...this.hass, locale: { ...this.hass.locale, language } } : this.hass;
+    return html`<ha-card>
+      <h2>${name ?? localized(hass, "Room thermostats", "Szobatermosztátok")}</h2>
+      <div class="columns" aria-hidden="true">
+        <span>${localized(hass, "Room", "Helyiség")}</span>
+        <span>${localized(hass, "Measured", "Mért")}</span>
+        <span>${localized(hass, "Target", "Cél")}</span>
+      </div>
+      ${repeat(rooms, room => room.entity, room => this.row(room, hass))}
+    </ha-card>`;
+  }
+}

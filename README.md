@@ -190,6 +190,7 @@ the OCPP value alone does not identify who sent the command.
 | `custom:luma-room-card` | Room summary with environment and quick actions |
 | `custom:luma-action-card` | Compact scene, service, or navigation action |
 | `custom:luma-comfort-card` | Indoor measurements, explained comfort and optional active climate controls |
+| `custom:luma-thermostat-list-card` | Room thermostat rows with aligned temperatures and heat demand |
 | `custom:luma-climate-card` | Compact climate controller |
 | `custom:luma-tab-card` | Responsive tab container for any Lovelace cards |
 | `custom:luma-active-card` | Runtime-filtered list of active entities |
@@ -1017,6 +1018,32 @@ the legacy `call-service` action spelling.
 
 
 ## Comfort and climate
+
+Use `custom:luma-thermostat-list-card` to compare room thermostats in one panel.
+Each room reads measured and target temperatures from its climate entity.
+Heat demand uses the thermostat's `hvac_action`. Selecting a thermostat row opens
+its Home Assistant controls. The optional `climate` entry uses the compact climate
+control directly below its room. See **Cards / Thermostat List** in Storybook.
+
+```yaml
+type: custom:luma-thermostat-list-card
+rooms:
+  - entity: climate.living_room_thermostat
+    name: Living room
+    icon: mdi:sofa
+    climate:
+      entity: climate.living_room_ac
+      name: Air conditioner
+      modes:
+        - mode: "off"
+        - mode: cool
+  - entity: climate.bedroom_thermostat
+    name: Bedroom
+```
+
+The optional `name` sets the list title. Set `language` to pin the built-in labels
+and temperature formatting to a locale. The default follows Home Assistant.
+
 
 `custom:luma-comfort-card` organizes indoor comfort into three levels, using the
 same icon cell, title weight, radius and tonal controls as Room cards:
