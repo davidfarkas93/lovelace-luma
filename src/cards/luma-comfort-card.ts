@@ -32,6 +32,27 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     .details-cue{--mdc-icon-size:17px;flex-shrink:0;color:var(--luma-muted);opacity:.65}button.header:hover .details-cue{opacity:1}button.header{min-height:44px}
     .metrics{display:grid;grid-template-columns:var(--metric-columns);gap:8px;margin:0;color:var(--primary-text-color)}
     .metric{min-width:0;text-align:left;background:transparent;border:0;border-radius:10px;padding:8px;min-height:44px;color:inherit;display:flex;flex-direction:column;gap:2px;justify-content:flex-start}
+    @container (min-width: 271px) {
+      .summary-metrics {
+        --metric-gap: 8px;
+        gap: var(--metric-gap);
+      }
+      .summary-metrics .metric + .metric {
+        position: relative;
+      }
+      .summary-metrics .metric + .metric::before {
+        content: "";
+        position: absolute;
+        inset-block: 8px;
+        inset-inline-start: calc(var(--metric-gap) / -2);
+        inline-size: 1px;
+        background: var(--luma-border);
+        pointer-events: none;
+      }
+    }
+    @container (271px <= width <= 360px) {
+      .summary-metrics { --metric-gap: 6px; }
+    }
     .metric:hover{background:var(--luma-hover-surface)}.metric-label{font-size:10px;color:var(--luma-muted);line-height:1.35;overflow-wrap:anywhere}
     .metric-value{display:inline-flex;align-items:baseline;flex-wrap:nowrap;gap:4px;align-self:flex-start;max-width:100%;border-radius:7px;padding:4px 6px;margin-top:auto;font-size:16px;font-weight:560;line-height:1.2;letter-spacing:0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
     .unit{font-size:11px;font-weight:500;letter-spacing:0;color:var(--luma-muted)}.missing{font-size:12px;font-weight:500;letter-spacing:0;color:var(--luma-muted)}
@@ -132,7 +153,7 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     const header=html`<span class="icon"><ha-icon icon=${c.icon||'mdi:home-thermometer-outline'}></ha-icon></span><span class="header-copy"><span class="name">${c.name||localized(this.hass,'Comfort','Komfort')}</span>${activity.length?html`<span class="header-activity">${activity.map(a=>html`<span class="operation" style=${`--activity-color:${a.color}`}><ha-icon icon=${a.icon}></ha-icon>${localized(this.hass,a.en,a.hu)}</span>`)}</span>`:nothing}</span><span class="status"><span class="dot" aria-hidden="true"></span>${label}</span>${navigable?html`<ha-icon class="details-cue" icon="mdi:chevron-right"></ha-icon>`:nothing}`;
     return html`<ha-card class="card" style=${`--tone:${tone}`}>
       ${navigable?html`<button class="header" aria-label=${`${c.name||localized(this.hass,'Comfort','Komfort')} · ${label}${activity.map(a=>` · ${localized(this.hass,a.en,a.hu)}`).join('')} · ${localized(this.hass,'Details and controls','Részletek és vezérlés')}`} @click=${()=>runAction(this,this.hass!,c.tap_action)}>${header}</button>`:html`<div class="header">${header}</div>`}
-      <div class="metrics" style=${`--metric-columns:${c.pm25_entity?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}`}>
+      <div class="metrics summary-metrics" style=${`--metric-columns:${c.pm25_entity?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}`}>
         ${this.metric(c.temperature_entity,c.temperature_label||localized(this.hass,'Indoor','Bent'),1,'°C',result.metrics.temperature)}
         ${this.metric(c.humidity_entity,c.humidity_label||localized(this.hass,'Humidity','Páratartalom'),0,'%',result.metrics.humidity)}
         ${c.pm25_entity?this.metric(c.pm25_entity,c.pm25_label||'PM2.5',0,'µg/m³',result.metrics.pm25):nothing}
