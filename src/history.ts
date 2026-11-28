@@ -181,3 +181,34 @@ export function historyCurve(samples: Sample[]): HistoryCurve | undefined {
     }),
   };
 }
+
+export interface HistorySpikeFilter {
+  max_delta: number;
+  max_duration_seconds: number;
+}
+
+/** Omit small excursions that return to the recorded baseline within the time limit. */
+export function withoutTransientSpikes(samples: Sample[], filter: HistorySpikeFilter): Sample[] {
+  if (samples.length < 3) return samples;
+  const result = [samples[0]];
+  const windowMs = filter.max_duration_seconds * 1000;
+  // Tolerate binary rounding of decimal readings such as 21.4 → 21.5.
+  const epsilon = 1e-8;
+  let index = 1;
+  while (index < samples.length) {
+    const baseline = result.at(-1)!.value;
+    const peakStart = samples[index];
+    const firstDelta = Math.abs(peakStart.value - baseline);
+    if (firstDelta > epsilon && firstDelta <= filter.max_delta + epsilon) {
+      for (let next = index + 1; next < samples.length; next++) {
+        const candidate = samples[next];
+        if (candidate.time - peakStart.time > windowMs) break;
+        const delta = Math.abs(candidate.value - baseline);
+        if (delta > filter.max_delta + epsilon) break;
+        if (delta <= epsilon) { index = next; break; }
+      }
+    }
+    result.push(samples[index++]);
+  }
+  return result;
+}

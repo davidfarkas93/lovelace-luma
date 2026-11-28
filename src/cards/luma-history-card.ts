@@ -4,9 +4,17 @@ import { localized } from "../localize";
 import { formatNumber } from "../presentation";
 import { lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
-import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, historyTimestamp, recordTime, recordValue, shiftBucket, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistoryWindow } from "../history";
+import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, withoutTransientSpikes, historyTimestamp, recordTime, recordValue, shiftBucket, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistorySpikeFilter, type HistoryWindow } from "../history";
 
-interface Series { entity: string; name?: string; color?: string; attribute?: string; dashed?: boolean; interpolation?: "linear" | "step" | "smooth" }
+interface Series {
+  entity: string;
+  name?: string;
+  color?: string;
+  attribute?: string;
+  dashed?: boolean;
+  interpolation?: "linear" | "step" | "smooth";
+  ignore_spikes?: HistorySpikeFilter;
+}
 interface StateBand { entity?: string; entities?: string[]; entity_names?: Record<string, string>; name: string; attribute?: string; active_states: string[]; color?: string }
 interface Range {
   label: string;
@@ -102,7 +110,11 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
       width: max-content; min-width: min(160px,calc(100% - 16px)); max-width: min(270px,calc(100% - 16px));
       max-height: calc(100% - 14px); overflow: auto; overflow-wrap: anywhere;
       padding: 8px 11px; border: 1px solid var(--luma-border); border-radius: var(--luma-radius-control);
-      background: color-mix(in srgb,var(--luma-surface) 98%,var(--primary-text-color)); box-shadow: 0 8px 23px #0003;
+      /* A tab can make its child ha-card transparent. Keep the overlay's base independent. */
+      --tooltip-surface: var(--md-sys-color-surface-container-high,var(--card-background-color,transparent));
+      background-color: var(--primary-background-color, Canvas);
+      background-image: linear-gradient(var(--tooltip-surface),var(--tooltip-surface));
+      box-shadow: 0 8px 23px #0004;
       color: var(--primary-text-color); font-size: var(--luma-text-sm); line-height: 1.4; pointer-events: none;
     }
     .tooltip.pinned { pointer-events: auto; overscroll-behavior: contain; }
@@ -137,6 +149,11 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
 
   setConfig(config: Config) {
     if (!config?.series?.length) throw Error("series required");
+    for (const { ignore_spikes: filter } of config.series) {
+      if (filter && [filter.max_delta, filter.max_duration_seconds].some(value => !Number.isFinite(value) || value <= 0)) {
+        throw Error("ignore_spikes requires a positive max_delta and max_duration_seconds");
+      }
+    }
     for (const band of config.state_bands || []) {
       if (!(band.entity || band.entities?.length) || !band.active_states?.length) throw Error('state_bands require entity or entities and active_states');
     }
@@ -391,10 +408,11 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
         return;
       }
       for (const segment of historySegments(points, bounds)) {
-        const curve = series.interpolation === "smooth" ? historyCurve(segment) : undefined;
-        const vertices = curve ? undefined : historyLinePoints(segment, series.interpolation === "step" ? "step" : "linear");
+        const plotted = series.ignore_spikes ? withoutTransientSpikes(segment, series.ignore_spikes) : segment;
+        const curve = series.interpolation === "smooth" ? historyCurve(plotted) : undefined;
+        const vertices = curve ? undefined : historyLinePoints(plotted, series.interpolation === "step" ? "step" : "linear");
         const trace = () => {
-          const first = position(curve?.first ?? segment[0]);
+          const first = position(curve?.first ?? plotted[0]);
           context.moveTo(first.x, first.y);
           if (curve) {
             for (const { end, controls } of curve.segments) {
@@ -415,8 +433,8 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
           gradient.addColorStop(1, "transparent");
           context.beginPath();
           trace();
-          context.lineTo(position(segment.at(-1)!).x, top + plotHeight);
-          context.lineTo(position(segment[0]).x, top + plotHeight);
+          context.lineTo(position(plotted.at(-1)!).x, top + plotHeight);
+          context.lineTo(position(plotted[0]).x, top + plotHeight);
           context.closePath();
           context.fillStyle = gradient;
           context.globalAlpha = .09;
@@ -580,6 +598,9 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     const format = (value: number | undefined) => value === undefined ? "—"
       : `${formatNumber(this.hass, value, settings.decimals || 0)}${unit ? ` ${unit}` : ""}`;
     const title = settings.title || localized(this.hass, "History", "Előzmények");
+    const filtered = settings.chart_type !== "bar" && settings.series.some(series => series.ignore_spikes);
+    const note = filtered ? localized(this.hass, "Recorded values without filtering", "Rögzített értékek szűrés nélkül")
+      : settings.series.some(series => series.interpolation === "smooth") ? localized(this.hass, "Last readings at this time", "Az akkori rögzített értékek") : undefined;
     return html`<ha-card>
       <div class="heading">
         <h3 class="title">${title}</h3>
@@ -624,8 +645,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
                   <strong>${format(item.value)}</strong>
                 </div>`)}
                 ${this.renderBandTips(this.tip.time)}
-                ${settings.series.some(series => series.interpolation === "smooth") ? html`
-                  <p class="tip-note">${localized(this.hass, "Last readings at this time", "Az akkori rögzített értékek")}</p>` : nothing}
+                ${note ? html`<p class="tip-note">${note}</p>` : nothing}
               </div>
             </div>` : nothing}
         </div>`}

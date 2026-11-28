@@ -1180,7 +1180,10 @@ the next change, such as EV charging power. Both the line and its area hold the
 previous value until the new measurement timestamp, then change vertically;
 unavailable gaps remain gaps. The default is `linear`. For continuous
 measurements like room temperature, use `interpolation: smooth` to curve through
-the samples without introducing new highs or lows. The readings popover reports
+the samples without introducing new highs or lows. Use
+`ignore_spikes: { max_delta: 0.1, max_duration_seconds: 600 }` on a series to
+hide excursions of up to 0.1 units that return to their baseline within ten
+minutes. Only the plotted line changes. The readings popover reports
 the last recorded value at the selected time. Tap or drag horizontally on a
 touchscreen to keep it open. With a mouse, hover to preview and click to pin.
 Focus the chart and use the arrow keys to move through time or Escape to close.

@@ -99,3 +99,22 @@ assert.deepEqual(plain(historyCurve([{time:1,value:10}])),{first:{time:1,value:1
 assert.equal(historyCurve([]),undefined);
 assert.deepEqual(plain(gapSegments.map(samples=>historyCurve(samples).segments.at(-1).end.time)),[4,10]);
 console.log('History: smooth geometry preserves samples, extrema, timestamp order and gaps.');
+
+const { withoutTransientSpikes } = exports;
+const filter = {max_delta: .1, max_duration_seconds: 600};
+const samples = (entries) => entries.map(([minute, value]) => ({time: minute * 60000, value}));
+const noise = samples([[0,21.4],[1,21.5],[2,21.5],[7,21.4],[8,21.3],[9,21.4],[15,21.6]]);
+assert.deepEqual(plain(withoutTransientSpikes(noise, filter)),samples([[0,21.4],[7,21.4],[9,21.4],[15,21.6]]));
+assert.equal(noise.length,7); // Hover and touch use the original samples.
+for (const preserved of [
+  samples([[0,21.4],[2,21.5],[13,21.4]]), // Sustained shift.
+  samples([[0,21.4],[2,21.6],[4,21.4]]), // A larger change, even if brief.
+  samples([[0,21.4],[2,21.5],[3,21.5]]), // No confirmed return.
+  samples([[0,21.4],[2,21.5],[3,21.6],[5,21.4]]), // A larger change within the candidate window.
+]) assert.deepEqual(plain(withoutTransientSpikes(preserved, filter)),preserved);
+const gapNoise = [{time:0,value:20},{time:60000,value:20.1},{time:120000},{time:180000,value:20}];
+const plotted = historySegments(gapNoise,{start:0,end:240000}).map(segment=>withoutTransientSpikes(segment,filter));
+assert.equal(plotted.length,2);
+assert.equal(plotted[0].at(-1).value,20.1); // Never infer a return through an unavailable reading.
+assert.equal(plotted[1][0].time,180000);
+console.log('History: only small, short excursions with a known return are filtered.');

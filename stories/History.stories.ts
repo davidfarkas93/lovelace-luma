@@ -7,7 +7,7 @@ import { renderCard } from '../storybook/render-card';
 import type { HomeAssistant } from '../src/types';
 import { bucketStart, shiftBucket, type HistoryPeriod } from '../src/history';
 
-interface Args { config: Record<string, unknown>; empty: boolean; delay: boolean; sparse: boolean; phone?: boolean }
+interface Args { config: Record<string, unknown>; empty: boolean; delay: boolean; sparse: boolean; phone?: boolean; tabbed?: boolean }
 const rooms = ['living', 'bedroom', 'child', 'study'];
 const roomNames = ['Nappali', 'Háló', 'Gyerekszoba', 'Dolgozó'];
 const colors = ['#e9a15b', '#6ba9df', '#a68bd4', '#66b6a0'];
@@ -23,7 +23,7 @@ const energy = {
 };
 const meta: Meta<Args> = {
   title:'Patterns/History',parameters:{layout:'fullscreen',controls:{disable:true}},args:{config:heating,empty:false,delay:false,sparse:false},
-  render: ({config,empty,delay,sparse,phone}) => {
+  render: ({config,empty,delay,sparse,phone,tabbed}) => {
     const hass = createMockHass({});
     hass.callWS = async (message:Record<string,unknown>) => {
       if (delay) await new Promise(resolve=>setTimeout(resolve, message.period==='month'?30:200));
@@ -50,8 +50,10 @@ const meta: Meta<Args> = {
         return {s:index===48?'unavailable':String(21+series*.7+Math.sin(index/8)*.6),lu:time/1000};
       })])) as never;
     };
-    const card=document.createElement('luma-history-card') as HTMLElement & {hass:HomeAssistant;setConfig(config:Record<string,unknown>):void};
-    card.setConfig({type:'custom:luma-history-card',...config});card.hass=hass;
+    const history = {type:'custom:luma-history-card',...config};
+    const card = document.createElement(tabbed ? 'luma-tab-card' : 'luma-history-card') as HTMLElement & {hass:HomeAssistant;setConfig(config:Record<string,unknown>):void};
+    card.setConfig(tabbed ? {type:'custom:luma-tab-card',tabs:[{name:'Összes',card:history}]} : history);
+    card.hass=hass;
     return html`<div style=${phone ? "max-width:390px;padding:8px;margin:auto" : "max-width:960px;padding:20px;margin:auto"}>${card}</div>`;
   },
 };
@@ -72,9 +74,14 @@ export const ClimateComparison:Story={render:()=>renderCard('custom:luma-layout-
 ]}, {}, 1100)};
 
 export const TouchReadings: Story = {
-  args: { phone: true },
+  args: { phone: true, tabbed: true },
   play: async ({ canvasElement }) => {
-    const root = canvasElement.querySelector("luma-history-card")!.shadowRoot!;
+    const card = await waitFor(() => {
+      const history = canvasElement.querySelector("luma-tab-card")?.shadowRoot?.querySelector("luma-history-card");
+      if (!history) throw Error("Waiting for the card in the chart tab");
+      return history;
+    });
+    const root = card.shadowRoot!;
     const canvas = await waitFor(() => {
       const chart = root.querySelector("canvas");
       if (!chart || !chart.getBoundingClientRect().width) throw Error("Waiting for the chart");
@@ -96,6 +103,8 @@ export const TouchReadings: Story = {
     touch("pointerdown");
     touch("pointerup");
     await waitFor(() => expect(pinned()).not.toBeNull());
+    await expect(getComputedStyle(card).getPropertyValue("--ha-card-background").trim()).toBe("transparent");
+    await expect(getComputedStyle(pinned()!).backgroundColor).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
     const first = pinned()!.querySelector("time")!.dateTime;
 
     touch("pointerdown", x, y);
