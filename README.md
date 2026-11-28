@@ -601,6 +601,10 @@ The static catalogue is built into `storybook-static`. The included GitHub
 Pages workflow validates the TypeScript project, builds the catalogue, and
 publishes it after every push to `main`.
 
+Set `max_width` in pixels on a `luma-layout-card` to center its whole grid within
+the available width. For a narrow page, share one layout across the hero, page
+navigation, and content. Omit the setting to use the available width.
+
 Metric and control cards placed directly inside `luma-layout-card` stretch to
 their row height. Content remains vertically centered without a subtitle;
 no placeholder or fixed height is required. Other layout children retain their

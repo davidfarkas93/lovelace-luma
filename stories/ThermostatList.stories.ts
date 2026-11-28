@@ -56,3 +56,21 @@ export const PhoneComfortRows: StoryObj = {
     "sensor.bed_humidity": { state: "unavailable" },
   }, 365),
 };
+
+export const AlignedClimatePage: StoryObj = {
+  render: () => renderCard("custom:luma-layout-card", {
+    columns: 1,
+    max_width: 860,
+    gap: 16,
+    cards: [
+      { type: "custom:luma-hero-card", name: "Fűtés és hűtés", icon: "mdi:home-thermometer-outline" },
+      { type: "custom:luma-route-tabs-card", name: "Fűtés és hűtés", fit_on_mobile: true, routes: [
+        { url: "/demo/rooms", label: "Szobák" },
+        { url: "/demo/history", label: "Előzmények" },
+        { url: "/demo/boiler", label: "Kazán" },
+        { url: "/demo/hot-water", label: "Melegvíz" },
+      ] },
+      { type: "custom:luma-thermostat-list-card", ...comfortConfig },
+    ],
+  }, entities, 1200),
+};

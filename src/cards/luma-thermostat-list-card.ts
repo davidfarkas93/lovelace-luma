@@ -81,7 +81,6 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     .chevron { --mdc-icon-size: 16px; }
     .values { display: grid; justify-items: end; line-height: 1.3; gap: 1px; }
     .humidity { color: var(--luma-muted); font-size: var(--luma-text-sm); }
-    .comfort { max-width: 780px; margin-inline: auto; }
     .comfort h2 { padding: 4px 12px 8px; }
     .comfort .room {
       padding-inline: 12px;
