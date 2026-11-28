@@ -182,6 +182,33 @@ export function historyCurve(samples: Sample[]): HistoryCurve | undefined {
   };
 }
 
+/** Use round temperature ticks with at most one decimal, even on a tight scale. */
+export function temperatureAxis(min: number, max: number) {
+  // Work in whole tenths so tick spacing and the zero label stay exact.
+  const target = Math.max(1, ((max - min) / 5) * 10);
+  if (!Number.isFinite(target)) return undefined;
+  const magnitude = 10 ** Math.floor(Math.log10(target));
+  const normalized = target / magnitude;
+  const multiplier = normalized < 1.5 ? 1 : normalized < 3 ? 2 : normalized < 7 ? 5 : 10;
+  const step = multiplier * magnitude;
+  const low = (min * 10) / step;
+  const high = (max * 10) / step;
+  let first = Math.ceil(low);
+  let last = Math.floor(high);
+  if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return undefined;
+  if (last <= first) {
+    first = Math.floor(low);
+    last = Math.ceil(high);
+  }
+  const ticks = Array.from({ length: last - first + 1 }, (_, index) => (first + index) * step / 10);
+  return {
+    min: Math.min(min, ticks[0]),
+    max: Math.max(max, ticks[ticks.length - 1]),
+    ticks,
+    decimals: step < 10 ? 1 : 0,
+  };
+}
+
 export interface HistorySpikeFilter {
   max_delta: number;
   max_duration_seconds: number;

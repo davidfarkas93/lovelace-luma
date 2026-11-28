@@ -100,6 +100,17 @@ assert.equal(historyCurve([]),undefined);
 assert.deepEqual(plain(gapSegments.map(samples=>historyCurve(samples).segments.at(-1).end.time)),[4,10]);
 console.log('History: smooth geometry preserves samples, extrema, timestamp order and gaps.');
 
+const { temperatureAxis } = exports;
+const roomAxis = temperatureAxis(20.73, 21.77);
+assert.deepEqual(plain(roomAxis.ticks), [20.8, 21, 21.2, 21.4, 21.6]);
+assert.equal(roomAxis.decimals, 1);
+assert.deepEqual(plain(temperatureAxis(21.11, 21.14)), {
+  min: 21.1, max: 21.2, ticks: [21.1, 21.2], decimals: 1,
+});
+assert.deepEqual(plain(temperatureAxis(-0.14, 0.23).ticks), [-0.1, 0, 0.1, 0.2]);
+assert.equal(temperatureAxis(18, 85).decimals, 0);
+console.log('History: temperature axes use round ticks up to tenths, including flat trends and negative readings.');
+
 const { withoutTransientSpikes } = exports;
 const filter = {max_delta: .1, max_duration_seconds: 600};
 const samples = (entries) => entries.map(([minute, value]) => ({time: minute * 60000, value}));

@@ -4,7 +4,7 @@ import { localized } from "../localize";
 import { formatNumber } from "../presentation";
 import { lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
-import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, withoutTransientSpikes, historyTimestamp, recordTime, recordValue, shiftBucket, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistorySpikeFilter, type HistoryWindow } from "../history";
+import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, withoutTransientSpikes, historyTimestamp, recordTime, recordValue, shiftBucket, temperatureAxis, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistorySpikeFilter, type HistoryWindow } from "../history";
 
 interface Series {
   entity: string;
@@ -230,6 +230,10 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     return { ...this.config!, ...(this.config?.ranges?.[this.activeRange] || {}) };
   }
 
+  private unit(settings: Config) {
+    return settings.unit || this.hass?.states[settings.series[0].entity]?.attributes?.unit_of_measurement || "";
+  }
+
   private requestIdentity() {
     const settings = this.settings();
     return `${settings.series.map((item) => `${item.entity}:${item.attribute || ""}`).join("|")}|${settings.hours_to_show}|${settings.days_to_show}|${settings.period}|${settings.statistic}|${settings.chart_type}|${JSON.stringify(settings.state_bands || [])}`;
@@ -342,18 +346,25 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     context.scale(ratio, ratio);
     const { width, height } = rect;
     const plotWidth = width - left - right, plotHeight = height - top - bottom, bounds = this.bounds();
+    const axis = /^°[CF]$/.test(this.unit(settings)) ? temperatureAxis(bounds.min, bounds.max) : undefined;
+    const { min, max } = axis ?? bounds;
+    const span = max - min;
+    const yForValue = (value: number) => top + ((max - value) / span) * plotHeight;
+    const step = span / 4;
+    const precision = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step)) + 1);
+    const ticks = axis?.ticks ?? Array.from({ length: 5 }, (_, index) => max - step * index);
     const style = getComputedStyle(this), muted = style.getPropertyValue("--secondary-text-color").trim() || "#7a7d86";
     context.font = `10px ${style.fontFamily || "sans-serif"}`;
     context.fillStyle = muted;
     context.strokeStyle = muted;
     context.globalAlpha = .14;
     context.lineWidth = 1;
-    for (let index = 0; index <= 4; index++) {
-      const fraction = index / 4, y = top + fraction * plotHeight;
+    for (const tick of ticks) {
+      const y = yForValue(tick);
       context.beginPath(); context.moveTo(left, y); context.lineTo(width - right, y); context.stroke(); context.globalAlpha = 1;
-      const step = (bounds.max - bounds.min) / 4;
-      const precision = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step)) + 1);
-      context.textAlign = 'right'; context.fillText((bounds.max - (bounds.max - bounds.min) * fraction).toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: precision }), left - 8, y + 3);
+      const label = axis ? formatNumber(this.hass, tick, axis.decimals)
+        : tick.toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: precision });
+      context.textAlign = 'right'; context.fillText(label, left - 8, y + 3);
       context.globalAlpha = .14;
     }
     context.globalAlpha = 1;
@@ -389,10 +400,10 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     this.config.series.forEach((series, index) => {
       const points = this.points(series);
       if (!points.length) return;
-      const position = (point: Required<Point>) => ({ x: left + (point.time - bounds.start) / (bounds.end - bounds.start) * plotWidth, y: top + (bounds.max - point.value) / (bounds.max - bounds.min) * plotHeight });
+      const position = (point: Required<Point>) => ({ x: left + (point.time - bounds.start) / (bounds.end - bounds.start) * plotWidth, y: yForValue(point.value) });
       if (settings.chart_type === 'bar') {
         const period = settings.period || 'day';
-        const base = top + bounds.max / (bounds.max - bounds.min) * plotHeight;
+        const base = yForValue(0);
         context.fillStyle = this.color(series, index);
         points.forEach(point => {
           if (point.value == null || point.time < bounds.start || point.time >= bounds.end) return;
@@ -594,7 +605,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     const settings = this.settings();
     if (this.loading && !this.data.size) return html`<ha-card><div class="empty">${localized(this.hass,"Loading history…","Előzmények betöltése…")}</div></ha-card>`;
     const hasValues = [...this.data.values()].some(points => points.some(point => point.value != null));
-    const unit = settings.unit || this.hass?.states[settings.series[0].entity]?.attributes?.unit_of_measurement || "";
+    const unit = this.unit(settings);
     const format = (value: number | undefined) => value === undefined ? "—"
       : `${formatNumber(this.hass, value, settings.decimals || 0)}${unit ? ` ${unit}` : ""}`;
     const title = settings.title || localized(this.hass, "History", "Előzmények");

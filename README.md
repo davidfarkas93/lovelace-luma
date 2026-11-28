@@ -1189,7 +1189,8 @@ touchscreen to keep it open. With a mouse, hover to preview and click to pin.
 Focus the chart and use the arrow keys to move through time or Escape to close.
 
 Attribute series require raw history rather than statistics. Use
-`include_zero: false` to fit the vertical axis to room temperatures.
+`include_zero: false` to fit the vertical axis to room temperatures. For
+°C and °F charts, vertical labels use round steps with at most one decimal.
 
 Optional `state_bands` shade the plot for matching recorded states. Each band
 accepts `entity` or `entities`, optional `attribute`, required `active_states`,
