@@ -39,3 +39,20 @@ export const NoTelemetry: StoryObj = {
     "climate.cooling": { state: "unknown" },
   }, 365),
 };
+
+const comfortConfig = {
+  ...config,
+  name: "Szobák",
+  presentation: "comfort",
+  rooms: config.rooms.map((room, index) => index < 2
+    ? { ...room, humidity_entity: index === 0 ? "sensor.living_humidity" : "sensor.bed_humidity" }
+    : room),
+};
+
+export const PhoneComfortRows: StoryObj = {
+  render: () => renderCard("custom:luma-thermostat-list-card", comfortConfig, {
+    ...entities,
+    "sensor.living_humidity": { state: 45, attributes: { unit_of_measurement: "%" } },
+    "sensor.bed_humidity": { state: "unavailable" },
+  }, 365),
+};

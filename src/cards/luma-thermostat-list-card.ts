@@ -6,14 +6,15 @@ import type { ClimateControlConfig } from "../components/luma-climate-control";
 import { thermostatSummary } from "../climate";
 import { entityName, runAction } from "../helpers";
 import { localized } from "../localize";
-import { formatNumber } from "../presentation";
-import { lumaTokens } from "../styles";
+import { entityMeasurement, formatNumber } from "../presentation";
+import { lumaRoomActivityStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Room {
   entity: string;
   name?: string;
   icon?: string;
+  humidity_entity?: string;
   climate?: ClimateControlConfig;
 }
 
@@ -21,6 +22,7 @@ interface Config {
   type: string;
   name?: string;
   language?: string;
+  presentation?: "table" | "comfort";
   rooms: Room[];
 }
 
@@ -59,12 +61,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       font: inherit;
       cursor: pointer;
     }
-    .room.active {
-      background: color-mix(in srgb, var(--warning-color, #db9d54) 8%, transparent);
-      box-shadow: inset 3px 0 var(--warning-color, #db9d54);
-    }
     .room:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
-    .room.active:hover { background: color-mix(in srgb, var(--warning-color, #db9d54) 13%, transparent); }
     .room:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
     .identity { display: flex; align-items: center; min-width: 0; gap: 10px; text-align: start; }
     .room-icon {
@@ -75,14 +72,25 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     }
     .room-icon ha-icon { --mdc-icon-size: 19px; }
     .name { display: block; overflow-wrap: anywhere; font-weight: var(--luma-weight-strong); }
-    .status { display: block; color: var(--luma-muted); font-size: var(--luma-text-xs); }
-    .active .room-icon, .active .status { color: var(--warning-color, #db9d54); }
-    .active .room-icon { background: color-mix(in srgb, var(--warning-color, #db9d54) 13%, transparent); }
+    .status { display: block; color: var(--luma-muted); font-size: var(--luma-text-sm); line-height: 1.35; }
+    .room[data-heating] .status { color: var(--room-tone); }
     .current, .target { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .current { font-weight: var(--luma-weight-strong); font-size: var(--luma-text-lg); }
     .target { color: var(--secondary-text-color); font-size: var(--luma-text-md); }
     .unit, .chevron { color: var(--luma-muted); font-size: var(--luma-text-xs); }
     .chevron { --mdc-icon-size: 16px; }
+    .values { display: grid; justify-items: end; line-height: 1.3; gap: 1px; }
+    .humidity { color: var(--luma-muted); font-size: var(--luma-text-sm); }
+    .comfort { max-width: 780px; margin-inline: auto; }
+    .comfort h2 { padding: 4px 12px 8px; }
+    .comfort .room {
+      padding-inline: 12px;
+      grid-template-columns: minmax(0, 1fr) auto 16px;
+      border: 0;
+      border-radius: var(--luma-radius-control);
+    }
+    .comfort .name { margin-bottom: 3px; }
+    .comfort .auxiliary { border-top: 0; border-bottom: 1px solid var(--luma-border); margin: -1px 12px 4px; padding: 0 0 5px 35px; }
     .auxiliary { border-top: 1px dashed var(--luma-border); padding: 2px 12px 3px 52px; }
     @container (max-width: 440px) {
       .columns, .room { grid-template-columns: minmax(0, 1fr) 60px 59px 12px; gap: 8px; padding-inline: 11px; }
@@ -90,10 +98,13 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       .current { font-size: var(--luma-text-md); }
       .room-icon { width: 30px; height: 34px; }
       .auxiliary { padding-inline: 9px; }
+      .comfort .auxiliary { margin-inline: 8px; padding-inline: 0; }
+      .comfort .room { padding-inline: 8px; gap: 8px; }
+      .comfort h2 { padding-inline: 8px; }
       h2 { padding-inline: 12px; }
     }
     @container (max-width: 310px) { .identity .room-icon { display: none; } }
-  `];
+  `, lumaRoomActivityStyles];
 
   setConfig(config: Config) {
     if (!config?.rooms?.length || config.rooms.some(room => !room.entity?.startsWith("climate.") ||
@@ -112,6 +123,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     const next = this.hass;
     if (!previous || !next || previous.locale !== next.locale || previous.config !== next.config) return true;
     return this.config?.rooms.some(room => previous.states[room.entity] !== next.states[room.entity] ||
+      (room.humidity_entity && previous.states[room.humidity_entity] !== next.states[room.humidity_entity]) ||
       (room.climate && previous.states[room.climate.entity] !== next.states[room.climate.entity])) ?? false;
   }
 
@@ -126,15 +138,25 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       ? html`<span aria-label=${localized(hass, "No reading", "Nincs adat")}>—</span>`
       : html`${formatNumber(hass, value, 1)} <span class="unit">${unit}</span>`;
     const name = room.name ?? entityName(entity, room.entity);
+    const comfort = this.config?.presentation === "comfort";
+    const humidity = room.humidity_entity ? entityMeasurement(hass.states[room.humidity_entity]) : null;
+    const target = summary.target === undefined ? nothing : html`
+      · ${localized(hass, "target", "cél")} ${formatNumber(hass, summary.target)} ${unit}`;
     return html`
-      <button class=${summary.active ? "room active" : "room"} type="button"
+      <button class="room room-activity" ?data-heating=${summary.active} type="button"
         @click=${() => runAction(this, this.hass!, { action: "more-info" }, room.entity)}>
         <span class="identity">
           <span class="room-icon" aria-hidden="true"><ha-icon icon=${room.icon ?? "mdi:thermostat"}></ha-icon></span>
-          <span><span class="name">${name}</span><span class="status">${status}</span></span>
+          <span>
+            <span class="name">${name}</span>
+            <span class="status"><span class="room-dot" aria-hidden="true"></span>${status}${comfort ? target : nothing}</span>
+          </span>
         </span>
-        <span class="current" aria-label=${localized(hass, "Measured temperature", "Mért hőmérséklet")}>${temperature(summary.current)}</span>
-        <span class="target" aria-label=${localized(hass, "Target temperature", "Célhőmérséklet")}>${temperature(summary.target)}</span>
+        <span class="values">
+          <span class="current">${temperature(summary.current)}</span>
+          ${humidity === null ? nothing : html`<span class="humidity">${formatNumber(hass, humidity, 0)} %</span>`}
+        </span>
+        ${comfort ? nothing : html`<span class="target">${temperature(summary.target)}</span>`}
         <ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
       </button>
       ${room.climate ? html`<div class="auxiliary">
@@ -147,14 +169,21 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     if (!this.config || !this.hass) return nothing;
     const { language, name, rooms } = this.config;
     const hass = language ? { ...this.hass, locale: { ...this.hass.locale, language } } : this.hass;
+    const heading = name ?? localized(hass, "Room thermostats", "Szobatermosztátok");
+    const rows = repeat(rooms, room => room.entity, room => this.row(room, hass));
+    if (this.config.presentation === "comfort") {
+      return html`<section class="comfort" aria-labelledby="comfort-heading">
+        <h2 id="comfort-heading">${heading}</h2>${rows}
+      </section>`;
+    }
     return html`<ha-card>
-      <h2>${name ?? localized(hass, "Room thermostats", "Szobatermosztátok")}</h2>
+      <h2>${heading}</h2>
       <div class="columns" aria-hidden="true">
         <span>${localized(hass, "Room", "Helyiség")}</span>
         <span>${localized(hass, "Measured", "Mért")}</span>
         <span>${localized(hass, "Target", "Cél")}</span>
       </div>
-      ${repeat(rooms, room => room.entity, room => this.row(room, hass))}
+      ${rows}
     </ha-card>`;
   }
 }

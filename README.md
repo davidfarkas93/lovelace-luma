@@ -1044,7 +1044,14 @@ rooms:
 ```
 
 The optional `name` sets the list title. Set `language` to pin the built-in labels
-and temperature formatting to a locale. The default follows Home Assistant.
+and temperature formatting to a locale. The default follows Home Assistant. Add `humidity_entity` to a room to show
+its available humidity below the measured temperature. Use
+`presentation: comfort` for unframed room rows with the target next to the heat
+demand status, as in the Comfort detail sheet.
+
+The generic `custom:luma-hero-card` can show a divided strip of live numeric
+readings via `metrics`. Each item takes `entity`, optional `name`, and optional
+`decimals` (default one). Tapping a reading opens its Home Assistant details.
 
 
 `custom:luma-comfort-card` organizes indoor comfort into three levels, using the

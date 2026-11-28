@@ -5,7 +5,7 @@ import {runAction} from '../helpers';
 import {comfortActivity,comfortAssessment,comfortDefaults,type ComfortThresholds,type ComfortMetricStatus} from '../comfort';
 import {thermostatSummary} from '../climate';
 import {localized} from '../localize';
-import {lumaTokens,lumaSurfaceStyles,lumaInteractionStyles,lumaStatusStyles} from '../styles';
+import {lumaTokens,lumaSurfaceStyles,lumaInteractionStyles,lumaStatusStyles,lumaRoomActivityStyles} from '../styles';
 import {entityAvailable,entityMeasurement,formatNumber,missingLabel} from '../presentation';
 import type {HomeAssistant,LumaAction,LovelaceCard} from '../types';
 
@@ -83,7 +83,7 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     @container(max-width:360px){.card{padding:12px;gap:8px}.header{gap:8px}.icon{width:44px;height:44px}.name{font-size:14px}.status{font-size:11px}.metric-value{font-size:16px;gap:3px;padding:4px 5px}.metrics{gap:6px}.metric{padding:6px}.unit{font-size:10px}.trend{font-size:11px;margin-left:0}}
     @container(min-width:271px) and (max-width:320px){.metric{padding:6px 4px}.metric-value{font-size:15px;gap:2px;padding:4px}.unit{font-size:9px}.trend{font-size:10px}}
     @container(max-width:270px){.header{flex-wrap:wrap}.status{order:3}.metrics{grid-template-columns:1fr}.metric{min-height:44px}.climate-header{flex-wrap:wrap}.climate-state{margin-left:0}.settings{margin-left:0}}
-  `];
+  `,lumaRoomActivityStyles];
   setConfig(c:Config){
     if(!c?.temperature_entity||!c?.humidity_entity)throw Error('Luma comfort requires temperature and humidity entities.');
     if(c.climate&&!c.climate.entity?.startsWith('climate.'))throw Error('Luma comfort climate.entity must be a climate entity.');
@@ -127,9 +127,9 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
       ${c.rooms?.length?html`<section class="section"><div class="section-heading"><h3>${localized(this.hass,'Rooms','Szobák')}</h3></div>${c.rooms.map(room=>{
         const summary=room.climate_entity?thermostatSummary(this.hass!.states[room.climate_entity]):undefined;
         const t=this.value(room.temperature_entity),h=this.value(room.humidity_entity),unit=String(this.hass!.states[room.temperature_entity]?.attributes.unit_of_measurement||'°C');
-        return html`<button class="room-row" style=${`--tone:${summary?.active?'var(--luma-state-warning)':'var(--luma-state-neutral)'}`} @click=${()=>this.info(room.climate_entity||room.temperature_entity)}>
+        return html`<button class="room-row room-activity" ?data-heating=${summary?.active??false} style=${`--tone:${summary?.active?'var(--luma-state-warning)':'var(--luma-state-neutral)'}`} @click=${()=>this.info(room.climate_entity||room.temperature_entity)}>
           <span class="room-icon"><ha-icon icon=${room.icon||'mdi:home-thermometer-outline'}></ha-icon></span>
-          <span class="room-copy"><span class="room-name">${room.name}</span>${summary?html`<span class="status"><span class="dot" aria-hidden="true"></span>${localized(this.hass,summary.en,summary.hu)}${summary.target!==undefined?html` · ${localized(this.hass,'target','cél')} ${formatNumber(this.hass,summary.target)} ${this.hass!.config?.unit_system?.temperature||'°C'}`:nothing}</span>`:nothing}</span>
+          <span class="room-copy"><span class="room-name">${room.name}</span>${summary?html`<span class="status"><span class="room-dot" aria-hidden="true"></span>${localized(this.hass,summary.en,summary.hu)}${summary.target!==undefined?html` · ${localized(this.hass,'target','cél')} ${formatNumber(this.hass,summary.target)} ${this.hass!.config?.unit_system?.temperature||'°C'}`:nothing}</span>`:nothing}</span>
           <span class="room-values"><span class="room-reading">${t===null?localized(this.hass,'No data','Nincs adat'):html`${formatNumber(this.hass,t,1)} <span class="unit">${unit}</span>`}</span>${room.humidity_entity?html`<span class="room-secondary">${h===null?localized(this.hass,'No humidity data','Nincs páraadat'):`${formatNumber(this.hass,h)} %`}</span>`:nothing}</span>
         </button>`;
       })}</section>`:nothing}

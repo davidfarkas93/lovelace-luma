@@ -162,3 +162,27 @@ export const lumaStatusStyles = css`
   .status {display:inline-flex;align-items:center;gap:6px;padding:4px 0;color:var(--primary-text-color);font-size:var(--luma-text-sm);font-weight:750;white-space:nowrap;}
   .status .dot {width:6px;height:6px;flex-shrink:0;border-radius:50%;background:var(--tone);}
 `;
+
+/** The same activity cue on room rows in the comfort sheet and the thermostat list. */
+export const lumaRoomActivityStyles = css`
+  .room-activity {
+    --room-tone: var(--secondary-text-color);
+  }
+  .room-activity[data-heating] {
+    --room-tone: var(--warning-color, #db9d54);
+    background: color-mix(in srgb, var(--room-tone) 6%, transparent);
+  }
+  .room-activity[data-heating]:hover {
+    background: color-mix(in srgb, var(--room-tone) 9%, transparent);
+  }
+  .room-activity .room-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    flex: none;
+    margin-inline-end: 5px;
+    vertical-align: .1em;
+    border-radius: 50%;
+    background: var(--room-tone);
+  }
+`;

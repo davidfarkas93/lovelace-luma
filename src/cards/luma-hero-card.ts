@@ -12,6 +12,7 @@ import {
 } from "../helpers";
 import { lumaTokens } from "../styles";
 import { localized } from "../localize";
+import { entityMeasurement, formatNumber } from "../presentation";
 import { summarizeHeroGroup, type HeroSummaryGroup } from "../hero-status";
 import type {
   HomeAssistant,
@@ -20,6 +21,12 @@ import type {
   LumaEntityItem,
   LovelaceCard,
 } from "../types";
+
+interface HeroMetric {
+  entity: string;
+  name?: string;
+  decimals?: number;
+}
 
 interface LumaHeroConfig {
   type: string;
@@ -31,6 +38,7 @@ interface LumaHeroConfig {
   badge?: LumaEntityItem;
   chips?: LumaEntityItem[];
   chips_inline?: boolean;
+  metrics?: HeroMetric[];
   top_spacing?: number;
   banners?: LumaBannerConfig[];
   tap_action?: LumaAction;
@@ -59,6 +67,51 @@ export class LumaHeroCard extends LitElement implements LovelaceCard {
           color-mix(in srgb, var(--luma-accent) 4%, var(--luma-surface)) 64%
         );
         box-shadow: 0 18px 50px rgba(0, 0, 0, 0.08);
+      }
+
+      .hero-metrics {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 88px), 1fr));
+        padding-top: 10px;
+        margin-top: 14px;
+        border-top: 1px solid var(--luma-border);
+      }
+
+      .hero-metric {
+        position: relative;
+        display: grid;
+        justify-items: start;
+        align-content: center;
+        gap: 3px;
+        min-height: 49px;
+        min-width: 0;
+        padding: 4px 14px;
+        border: 0;
+        border-radius: 10px;
+        color: inherit;
+        background: transparent;
+        font: inherit;
+        text-align: start;
+      }
+
+      .hero-metric + .hero-metric::before {
+        content: "";
+        position: absolute;
+        inset-block: 6px;
+        inset-inline-start: 0;
+        width: 1px;
+        background: var(--luma-border);
+      }
+
+      .hero-metric:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
+      .metric-name { color: var(--luma-muted); font-size: var(--luma-text-sm); overflow-wrap: anywhere; }
+      .metric-value { font-size: var(--luma-text-lg); font-weight: var(--luma-weight-medium); font-variant-numeric: tabular-nums; }
+      .metric-unit, .metric-value.missing { color: var(--luma-muted); font-size: var(--luma-text-sm); }
+
+      @media (max-width: 599px) {
+        .hero-metrics { margin-top: 9px; padding-top: 6px; }
+        .hero-metric { padding-inline: 8px; }
       }
 
       .hero.has-report {padding-bottom:14px}
@@ -291,6 +344,7 @@ export class LumaHeroCard extends LitElement implements LovelaceCard {
       ...(this.config.entity ? [{ entity: this.config.entity }] : []),
       ...(this.config.badge ? [this.config.badge] : []),
       ...(this.config.chips || []),
+      ...(this.config.metrics || []),
       ...(this.config.banners || []),
       ...(this.config.summary_groups || []).flatMap(group => group.items),
     ]);
@@ -323,6 +377,27 @@ export class LumaHeroCard extends LitElement implements LovelaceCard {
         ${content}
       </button>
     `;
+  }
+
+  private renderMetrics() {
+    if (!this.hass || !this.config?.metrics?.length) return nothing;
+    const { language, metrics } = this.config;
+    const hass = language ? { ...this.hass, locale: { ...this.hass.locale, language } } : this.hass;
+    return html`<div class="hero-metrics">${metrics.map(item => {
+      const entity = hass.states[item.entity];
+      const measurement = entityMeasurement(entity);
+      const unit = entity?.attributes.unit_of_measurement;
+      return html`<button class="hero-metric interactive" type="button"
+        @click=${(event: Event) => {
+          event.stopPropagation();
+          void runAction(this, this.hass!, { action: "more-info" }, item.entity);
+        }}>
+        <span class="metric-name">${item.name ?? entityName(entity, item.entity)}</span>
+        ${measurement === null
+          ? html`<span class="metric-value missing">${localized(hass, "No data", "Nincs adat")}</span>`
+          : html`<span class="metric-value">${formatNumber(hass, measurement, item.decimals ?? 1)}${unit ? html` <span class="metric-unit">${unit}</span>` : nothing}</span>`}
+      </button>`;
+    })}</div>`;
   }
 
   private renderBanner(item: LumaBannerConfig) {
@@ -390,6 +465,7 @@ export class LumaHeroCard extends LitElement implements LovelaceCard {
           ${this.config.badge ? this.renderItem(this.config.badge, "badge") : nothing}
         </div>
         ${chips.length || this.config.summary_groups?.length ? html`<div class="chips">${chips.map((item) => this.renderItem(item, "chip"))}${this.renderSummary()}</div>` : nothing}
+        ${this.renderMetrics()}
         ${banners.length
           ? html`<div class="banners">${banners.map((item) => this.renderBanner(item))}</div>`
           : nothing}
