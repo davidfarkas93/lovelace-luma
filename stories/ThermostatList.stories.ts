@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
+import { expect, waitFor } from "storybook/test";
 import "../src/index";
 import { renderCard } from "../storybook/render-card";
 
@@ -52,9 +53,20 @@ const comfortConfig = {
 export const PhoneComfortRows: StoryObj = {
   render: () => renderCard("custom:luma-thermostat-list-card", comfortConfig, {
     ...entities,
+    "climate.office": { state: "heat", attributes: { current_temperature: 20.9, temperature: 21, hvac_action: "heating" } },
     "sensor.living_humidity": { state: 45, attributes: { unit_of_measurement: "%" } },
     "sensor.bed_humidity": { state: "unavailable" },
   }, 365),
+  play: async ({ canvasElement }) => {
+    const active = await waitFor(() => {
+      const list = canvasElement.querySelector("luma-story-host")?.shadowRoot?.querySelector("luma-thermostat-list-card");
+      const rows = list?.shadowRoot?.querySelectorAll(".room[data-heating]");
+      if (rows?.length !== 2) throw Error("Waiting for the two heat requests");
+      return rows;
+    });
+    const gap = active[1].getBoundingClientRect().top - active[0].getBoundingClientRect().bottom;
+    await expect(gap).toBeGreaterThanOrEqual(4);
+  },
 };
 
 const climatePage = (width: number) => renderCard("custom:luma-layout-card", {

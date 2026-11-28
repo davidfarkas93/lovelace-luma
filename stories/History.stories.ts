@@ -82,11 +82,14 @@ export const TouchReadings: Story = {
       return history;
     });
     const root = card.shadowRoot!;
+    const shell = card.getRootNode() as ShadowRoot;
     const canvas = await waitFor(() => {
       const chart = root.querySelector("canvas");
       if (!chart || !chart.getBoundingClientRect().width) throw Error("Waiting for the chart");
       return chart;
     });
+    await expect(getComputedStyle(shell.querySelector(".shell")!).borderTopWidth).toBe("1px");
+    await expect(getComputedStyle(root.querySelector('[part="frame"]')!).borderTopWidth).toBe("0px");
     const rect = canvas.getBoundingClientRect();
     const x = rect.left + rect.width * .5;
     const y = rect.top + rect.height * .66;

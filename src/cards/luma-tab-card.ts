@@ -26,6 +26,14 @@ export class LumaTabCard extends LitElement implements LovelaceCard{
   .content{padding:10px 14px 14px;min-width:0;--mdc-typography-body1-font-size:14px;--mdc-typography-body2-font-size:12px}
   .loading{padding:16px 0;color:var(--luma-muted);font-size:12px}
   @container(max-width:360px){.tabs{margin:0 12px}.content{padding:8px 12px 12px}button{gap:6px}}
+  @container (max-width: 480px) {
+    .content > luma-history-card::part(frame) {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+  }
  `];
  setConfig(c:Config){
   if(!c?.tabs?.length||c.tabs.some(tab=>!tab.card?.type))throw new Error("Luma tabs require tabs with a card configuration.");

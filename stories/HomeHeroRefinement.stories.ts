@@ -36,13 +36,15 @@ const verifyWeatherLayout: NonNullable<Story['play']> = async ({canvasElement}) 
  await expect(trigger.top).toBeLessThan(copy.bottom);
 
  const sky = root.querySelector('.sky')!;
+ const art = sky.getBoundingClientRect();
+ const status = root.querySelector('.status')!.getBoundingClientRect();
+ await expect(art.width).toBeGreaterThan(0);
  if (hero.clientWidth >= 720) {
-   const art = sky.getBoundingClientRect();
-   await expect(art.width).toBeGreaterThan(0);
    await expect(art.left).toBeGreaterThan(trigger.right);
-   await expect(art.top).toBeGreaterThanOrEqual(root.querySelector('.status')!.getBoundingClientRect().bottom);
+   await expect(art.top).toBeGreaterThanOrEqual(status.bottom);
  } else {
-   await expect(getComputedStyle(sky).display).toBe('none');
+   await expect(art.left).toBeGreaterThan(status.right);
+   await expect(art.bottom).toBeCloseTo(status.bottom, 0);
  }
 };
 export const Windy:Story={render:()=>preview('windy'),play:verifyWeatherLayout};

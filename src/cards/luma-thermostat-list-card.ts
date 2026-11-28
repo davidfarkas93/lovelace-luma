@@ -89,6 +89,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       border: 0;
       border-radius: var(--luma-radius-control);
     }
+    .comfort .room + .room { margin-block-start: 5px; }
     .comfort .name { margin-bottom: 3px; }
     .comfort .auxiliary { border-top: 0; border-bottom: 1px solid var(--luma-border); margin: -1px 12px 4px; padding: 0 0 5px 35px; }
     .auxiliary { border-top: 1px dashed var(--luma-border); padding: 2px 12px 3px 52px; }

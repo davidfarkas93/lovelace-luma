@@ -603,7 +603,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
   render() {
     if (!this.config) return nothing;
     const settings = this.settings();
-    if (this.loading && !this.data.size) return html`<ha-card><div class="empty">${localized(this.hass,"Loading history…","Előzmények betöltése…")}</div></ha-card>`;
+    if (this.loading && !this.data.size) return html`<ha-card part="frame"><div class="empty">${localized(this.hass,"Loading history…","Előzmények betöltése…")}</div></ha-card>`;
     const hasValues = [...this.data.values()].some(points => points.some(point => point.value != null));
     const unit = this.unit(settings);
     const format = (value: number | undefined) => value === undefined ? "—"
@@ -612,7 +612,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     const filtered = settings.chart_type !== "bar" && settings.series.some(series => series.ignore_spikes);
     const note = filtered ? localized(this.hass, "Recorded values without filtering", "Rögzített értékek szűrés nélkül")
       : settings.series.some(series => series.interpolation === "smooth") ? localized(this.hass, "Last readings at this time", "Az akkori rögzített értékek") : undefined;
-    return html`<ha-card>
+    return html`<ha-card part="frame">
       <div class="heading">
         <h3 class="title">${title}</h3>
         ${this.config.ranges?.length ? html`<div class="ranges" role="group" aria-label=${localized(this.hass, "Time range", "Időtartomány")}>

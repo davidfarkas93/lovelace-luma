@@ -617,6 +617,29 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
       @container(max-width:420px){.banner.navigation{grid-template-columns:18px auto minmax(0,1fr) 16px;gap:6px}.banner.navigation .banner-label{grid-column:2;grid-row:1;max-width:110px}.banner.navigation .banner-state{grid-column:3;grid-row:1}.banner.navigation>ha-icon{grid-row:1}.banner.navigation .banner-arrow{grid-column:4}}
       .alarm-actions{display:grid;grid-template-columns:repeat(var(--alarm-count),minmax(0,1fr));padding:0;background:transparent;border-radius:0;gap:8px}.alarm-mode{display:flex;align-items:center;gap:6px;min-width:0;border:0;min-height:48px;padding:8px;justify-content:center;border-radius:12px;background:var(--luma-control-surface);color:var(--primary-text-color);font-size:12px;white-space:normal}.alarm-mode ha-icon{--mdc-icon-size:17px;flex-shrink:0}.alarm-mode:not(:disabled):hover{background:var(--luma-hover-surface)}.alarm-mode span{min-width:0;white-space:normal;overflow-wrap:anywhere}.alarm-mode.selected{background:color-mix(in srgb,var(--primary-color) 10%,transparent)}.alarm-mode.confirm{background:color-mix(in srgb,var(--warning-color) 15%,transparent);color:var(--primary-text-color)}.alarm-details{min-height:44px;margin-top:12px;border:0;background:transparent;color:var(--luma-muted);font:inherit;font-size:12px;cursor:pointer}.alarm-error{font-size:12px;color:var(--error-color)}
       @container(min-width:720px){.top{grid-template-columns:44px minmax(180px,1fr) minmax(0,2fr);grid-template-areas:"icon title status" "icon subtitle status" "advice advice advice"}.status{justify-content:flex-end;flex-wrap:nowrap;margin-top:0;max-width:none}.status .active,.status .alarm{flex-shrink:0}.status .attention{min-width:0}.status .attention span{overflow-wrap:anywhere}.status ha-icon{flex-shrink:0}}
+      @container (width < 720px) {
+        .top:has(.sky) {
+          grid-template-columns: 44px minmax(0, 1fr) clamp(66px, 21cqw, 108px);
+          grid-template-areas:
+            "icon title title"
+            "icon subtitle subtitle"
+            "advice advice advice"
+            "status status sky";
+        }
+        .weather-summary { display: contents; }
+        luma-weather-advice { grid-area: advice; }
+        .sky { display: block; grid-area: sky; align-self: end; block-size: 46px; }
+        .sun, .moon { width: 40px; height: 40px; inset-inline-end: 6px; }
+        .cloud {
+          inset-inline-end: 9px;
+          inset-block-end: 4px;
+          width: 56px;
+          height: 19px;
+        }
+        .cloud::before { left: 10px; width: 28px; height: 28px; }
+        .cloud::after { right: 9px; width: 22px; height: 22px; }
+        .wind-lines { width: 54px; height: 34px; inset-inline-start: 0; inset-block-start: -1px; }
+      }
       @container(max-width:420px){.hero{padding:14px}h2{font-size:18px}.status{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}.status button{flex:0 1 auto;max-width:100%}.alarm,.attention,.active{padding:6px 7px;font-size:11px}.banner{grid-template-columns:18px minmax(0,1fr) auto}.banner-label{grid-column:2}.banner-state{grid-column:2;grid-row:2}.banner-action{grid-column:3;grid-row:1/3}.banner>ha-icon{grid-row:1/3}}
     `,
   ];
