@@ -74,3 +74,28 @@ assert.equal(activityAt(activity,18),false);
 assert.equal(activityAt(activity,20),true);
 assert.equal(activityAt([],20),undefined);
 console.log('History: per-source activity tooltips respect transitions, missing seeds and unavailable gaps.');
+
+// A continuous curve goes through the recorder samples and its control
+// values cannot fabricate a peak, even when sample intervals vary widely.
+const { historyCurve } = exports;
+const uneven = [{time:0,value:18},{time:80,value:18.5},{time:81,value:21},{time:400,value:20},{time:402,value:20},{time:910,value:18}];
+const curve = historyCurve(uneven);
+assert.deepEqual(plain([curve.first, ...curve.segments.map(segment=>segment.end)]),uneven);
+assert.ok(curve.segments.some(segment=>segment.controls));
+for (const [index, {end, controls}] of curve.segments.entries()) {
+  if (!controls) continue;
+  let prior = uneven[index];
+  const direction = Math.sign(end.value - prior.value);
+  for (const point of [...controls,end]) {
+    assert.ok(Number.isFinite(point.value) && Number.isFinite(point.time));
+    assert.ok(point.time > prior.time);
+    assert.ok((point.value - prior.value)*direction >= -1e-10);
+    prior = point;
+  }
+}
+const duplicate = historyCurve([{time:0,value:2},{time:3,value:5},{time:3,value:4},{time:8,value:4}]);
+assert.deepEqual(plain(duplicate.segments.map(segment=>segment.end)),[{time:3,value:4},{time:8,value:4}]);
+assert.deepEqual(plain(historyCurve([{time:1,value:10}])),{first:{time:1,value:10},segments:[]});
+assert.equal(historyCurve([]),undefined);
+assert.deepEqual(plain(gapSegments.map(samples=>historyCurve(samples).segments.at(-1).end.time)),[4,10]);
+console.log('History: smooth geometry preserves samples, extrema, timestamp order and gaps.');

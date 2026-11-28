@@ -1,11 +1,12 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized } from "../localize";
+import { formatNumber } from "../presentation";
 import { lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
-import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyTimestamp, recordTime, recordValue, shiftBucket, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistoryWindow } from "../history";
+import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, historyTimestamp, recordTime, recordValue, shiftBucket, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistoryWindow } from "../history";
 
-interface Series { entity: string; name?: string; color?: string; attribute?: string; dashed?: boolean; interpolation?: "linear" | "step" }
+interface Series { entity: string; name?: string; color?: string; attribute?: string; dashed?: boolean; interpolation?: "linear" | "step" | "smooth" }
 interface StateBand { entity?: string; entities?: string[]; entity_names?: Record<string, string>; name: string; attribute?: string; active_states: string[]; color?: string }
 interface Range {
   label: string;
@@ -35,6 +36,11 @@ type Point = HistoryPoint;
 interface Tip { time: number; values: Array<{ name: string; color: string; value?: number }> }
 interface BandSource { entity: string; points: ActivityPoint[] }
 
+const chartPadding = { left: 40, right: 10, top: 10, bottom: 25 };
+const touchSlop = 9;
+interface TouchSelection { id: number; x: number; y: number; scrubbing: boolean }
+
+
 
 @customElement("luma-history-card")
 export class LumaHistoryCard extends LitElement implements LovelaceCard {
@@ -45,6 +51,8 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
   @state() private error = "";
   @state() private tip?: Tip;
   @state() private activeRange = 0;
+  @state() private pinned = false;
+  private touch?: TouchSelection;
   private refreshTimer?: number;
   private requestKey = "";
   private loadSequence = 0;
@@ -55,11 +63,77 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
   private frame?: number;
 
   static styles = [lumaTokens, css`
-    :host{display:flex;min-width:0}ha-card{display:flex;flex-direction:column;flex:1;min-width:0;position:relative;min-height:300px;padding:18px 18px 13px;border:1px solid color-mix(in srgb,var(--primary-color) 14%,transparent);border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary-color) 5%,var(--luma-surface)),var(--luma-surface) 68%);box-shadow:0 14px 38px rgba(0,0,0,.055);overflow:hidden}
-    .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:7px}.title{font-size:13px;font-weight:720}.head-right{display:flex;flex:1 1 240px;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:9px;min-width:0}.ranges{display:flex;flex-shrink:0;max-width:100%;overflow-x:auto;padding:2px;border-radius:999px;background:color-mix(in srgb,var(--primary-color) 7%,transparent)}.range{appearance:none;border:0;border-radius:999px;min-height:28px;padding:5px 9px;background:transparent;color:var(--luma-muted);font:650 9px/1 sans-serif;cursor:pointer;transition:background .18s ease,color .18s ease,box-shadow .18s ease}.range.active{background:var(--luma-surface);color:var(--primary-color);box-shadow:0 2px 8px rgba(0,0,0,.08)}.legend{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:7px}.legend-item{display:flex;align-items:center;gap:5px;color:var(--luma-muted);font-size:9px}.swatch{width:7px;height:7px;border-radius:50%;background:var(--series-color)}.legend-item strong{color:var(--primary-text-color);font-size:10px}
-    .chart{position:relative;width:100%;margin-top:auto;touch-action:pan-y}.chart canvas{display:block;width:100%;height:225px}
-    .tooltip{position:absolute;z-index:2;top:9px;left:8px;min-width:min(118px,calc(100% - 16px));max-width:calc(100% - 16px);overflow-wrap:anywhere;padding:8px 9px;border:1px solid var(--luma-border);border-radius:12px;background:color-mix(in srgb,var(--luma-surface) 94%,transparent);box-shadow:0 10px 28px rgba(0,0,0,.12);font-size:9px;pointer-events:none;backdrop-filter:blur(14px)}.tip-time{margin-bottom:5px;color:var(--luma-muted)}.tip-row{display:flex;justify-content:space-between;gap:12px}.tip-row strong{white-space:nowrap}.tip-band{margin-top:7px;padding-top:6px;border-top:1px solid var(--luma-border)}.tip-band-title{margin-bottom:4px;color:var(--luma-muted)}.tip-activity{color:var(--luma-muted)}.tip-activity.active{color:var(--series-color)}.tip-row:not(.tip-activity) span:first-child{color:var(--series-color)}.empty{display:grid;place-items:center;min-height:220px;color:var(--luma-muted);font-size:11px}
-    @media(max-width:600px){ha-card{min-height:240px;padding:14px 10px 10px}.top{align-items:flex-start;flex-wrap:wrap}.head-right{width:100%;justify-content:space-between}.legend{gap:5px}.chart canvas{height:190px}.tooltip{transform:none;left:8px}}
+    :host { display: flex; min-width: 0; container-type: inline-size; }
+    ha-card {
+      display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 300px;
+      padding: 16px 16px 12px; border: 1px solid var(--luma-border);
+      border-radius: var(--luma-radius-card); background: var(--luma-surface);
+      box-shadow: var(--luma-shadow);
+    }
+    .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 14px; }
+    .title { margin: 0; font-size: var(--luma-text-md); font-weight: var(--luma-weight-title); }
+    .ranges { display: flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: color-mix(in srgb,var(--primary-text-color) 5%,transparent); }
+    .range {
+      appearance: none; border: 0; min-height: 34px; min-width: 44px; padding: 4px 9px; border-radius: 9px;
+      background: transparent; color: var(--luma-muted); font: inherit; font-size: var(--luma-text-sm); cursor: pointer;
+    }
+    .range:hover { color: var(--primary-text-color); }
+    .range[aria-pressed="true"] {
+      background: color-mix(in srgb,var(--primary-color) 12%,var(--luma-surface)); color: var(--primary-text-color);
+      font-weight: var(--luma-weight-strong);
+    }
+    button:focus-visible, canvas:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; border-radius: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 9px 0 10px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; color: var(--luma-muted); font-size: var(--luma-text-sm); }
+    .legend-item strong { color: var(--primary-text-color); font-weight: var(--luma-weight-strong); font-variant-numeric: tabular-nums; }
+    .swatch { width: 12px; border-block-start: 2px solid var(--series-color); border-radius: 2px; }
+    .swatch.dashed { border-block-start-style: dashed; }
+    .bands { display: flex; justify-content: flex-start; gap: 5px 14px; flex-wrap: wrap; margin-bottom: 4px; }
+    .swatch.band { height: 8px; width: 8px; border: 0; background: color-mix(in srgb,var(--series-color) 55%,transparent); }
+    .chart { position: relative; width: 100%; margin-top: auto; }
+    canvas { display: block; width: 100%; height: 225px; touch-action: pan-y pinch-zoom; }
+    .plot-cursor {
+      position: absolute; top: 10px; bottom: 25px; border-inline-start: 1px dashed
+        color-mix(in srgb,var(--primary-text-color) 45%,transparent);
+      pointer-events: none;
+    }
+    .tooltip {
+      position: absolute; z-index: 2; inset-block-start: 7px; inset-inline-start: 8px;
+      width: max-content; min-width: min(160px,calc(100% - 16px)); max-width: min(270px,calc(100% - 16px));
+      max-height: calc(100% - 14px); overflow: auto; overflow-wrap: anywhere;
+      padding: 8px 11px; border: 1px solid var(--luma-border); border-radius: var(--luma-radius-control);
+      background: color-mix(in srgb,var(--luma-surface) 98%,var(--primary-text-color)); box-shadow: 0 8px 23px #0003;
+      color: var(--primary-text-color); font-size: var(--luma-text-sm); line-height: 1.4; pointer-events: none;
+    }
+    .tooltip.pinned { pointer-events: auto; overscroll-behavior: contain; }
+    .tip-head { display: flex; justify-content: space-between; align-items: center; min-height: 24px; gap: 12px; }
+    .tip-time { font-weight: var(--luma-weight-strong); }
+    .tip-close {
+      width: 34px; height: 34px; display: grid; place-items: center; margin: -5px -8px -2px 0; padding: 0;
+      background: transparent; border: 0; border-radius: 8px; color: var(--luma-muted); cursor: pointer;
+    }
+    .tip-close:hover { background: color-mix(in srgb,var(--primary-text-color) 8%,transparent); }
+    .tip-close ha-icon { --mdc-icon-size: 17px; }
+    .tip-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 1px 0; }
+    .tip-row > strong { white-space: nowrap; font-variant-numeric: tabular-nums; font-weight: var(--luma-weight-strong); }
+    .tip-series { display: flex; align-items: center; gap: 6px; }
+    .tip-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--series-color); }
+    .tip-band { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--luma-border); }
+    .tip-band-title, .tip-activity, .tip-note { color: var(--luma-muted); }
+    .tip-activity.active strong { color: var(--series-color); }
+    .tip-note { margin: 5px 0 0; font-size: var(--luma-text-xs); }
+    .empty { display: grid; place-items: center; min-height: 220px; color: var(--luma-muted); font-size: var(--luma-text-sm); }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
+    @container (max-width: 455px) {
+      ha-card { min-height: 240px; padding: 12px 10px 8px; }
+      .legend-item { font-size: var(--luma-text-xs); }
+      .legend { column-gap: 10px; }
+      canvas { height: 192px; }
+    }
+    @media (pointer: coarse) {
+      .range, .tip-close { min-height: 44px; }
+      .tip-close { width: 44px; }
+    }
   `];
 
   setConfig(config: Config) {
@@ -69,31 +143,71 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     }
     if (config.series.some(series => series.attribute) && (config.period || config.statistic || config.chart_type === 'bar' || config.ranges?.some(range => range.period || range.statistic || range.chart_type === 'bar'))) throw Error('Attribute series require raw history, not recorder statistics');
     this.config = { hours_to_show: 24, decimals: 0, ...config };
+    this.clearSelection();
     this.activeRange = config.default_range ?? 0;
     if (!Number.isInteger(this.activeRange) || this.activeRange < 0 || (this.activeRange > 0 && this.activeRange >= (config.ranges?.length || 0))) throw Error("default_range must select an existing range");
     this.requestKey = "";
     void this.load();
   }
   getCardSize() { return 5; }
-  connectedCallback() { super.connectedCallback(); if(this.hasUpdated){this.resizeObserver?.observe(this);this.requestUpdate();} this.refreshTimer = window.setInterval(() => void this.load(true), 300000); }
-  disconnectedCallback() { super.disconnectedCallback(); clearInterval(this.refreshTimer); this.resizeObserver?.disconnect(); cancelAnimationFrame(this.frame || 0); this.loadSequence++; this.requestKey = ""; }
-  protected firstUpdated() { this.resizeObserver = new ResizeObserver(() => this.scheduleDraw()); this.resizeObserver.observe(this); }
-  private scheduleDraw() { cancelAnimationFrame(this.frame || 0); this.frame = requestAnimationFrame(() => { this.draw(); this.positionTooltip(); }); }
-  private positionTooltip() {
-    const chart = this.renderRoot.querySelector<HTMLElement>('.chart');
-    const tooltip = this.renderRoot.querySelector<HTMLElement>('.tooltip');
-    if (!chart || !tooltip || !this.tip) return;
-    const bounds = this.bounds(), width = chart.clientWidth;
-    const time = this.settings().chart_type === 'bar' ? bucketCenter(this.tip.time, this.settings().period || 'day') : this.tip.time;
-    const anchor = 38 + (time - bounds.start) / (bounds.end - bounds.start) * (width - 46);
-    tooltip.style.left = `${tooltipLeft(anchor, tooltip.getBoundingClientRect().width, width)}px`;
+  connectedCallback() {
+    super.connectedCallback();
+    if (this.hasUpdated) { this.resizeObserver?.observe(this); this.requestUpdate(); }
+    this.refreshTimer = window.setInterval(() => void this.load(true), 300000);
+    document.addEventListener("pointerdown", this.outsidePointer, true);
   }
-  updated() {
-    if (this.hass && this.config) {
-      const key = this.requestIdentity();
-      if (key !== this.requestKey) void this.load();
-    }
-    this.scheduleDraw();
+
+  disconnectedCallback() {
+    document.removeEventListener("pointerdown", this.outsidePointer, true);
+    this.touch = undefined;
+    this.clearSelection();
+    clearInterval(this.refreshTimer);
+    this.resizeObserver?.disconnect();
+    cancelAnimationFrame(this.frame || 0);
+    this.loadSequence++;
+    this.requestKey = "";
+    super.disconnectedCallback();
+  }
+
+  protected firstUpdated() {
+    this.resizeObserver = new ResizeObserver(() => this.scheduleDraw());
+    this.resizeObserver.observe(this);
+  }
+
+  private scheduleDraw() {
+    cancelAnimationFrame(this.frame || 0);
+    this.frame = requestAnimationFrame(() => { this.draw(); this.positionTooltip(); });
+  }
+
+  private outsidePointer = (event: PointerEvent) => {
+    const chart = this.renderRoot.querySelector(".chart");
+    if (this.pinned && chart && !event.composedPath().includes(chart)) this.clearSelection();
+  };
+
+  private positionTooltip() {
+    if (!this.tip) return;
+    const chart = this.renderRoot.querySelector<HTMLElement>(".chart");
+    const popover = this.renderRoot.querySelector<HTMLElement>(".tooltip");
+    const cursor = this.renderRoot.querySelector<HTMLElement>(".plot-cursor");
+    if (!chart || !popover || !cursor) return;
+    const { left, right } = chartPadding;
+    const bounds = this.timeBounds();
+    const width = chart.clientWidth;
+    const settings = this.settings();
+    const time = settings.chart_type === "bar" ? bucketCenter(this.tip.time, settings.period || "day") : this.tip.time;
+    const anchor = left + (time - bounds.start) / (bounds.end - bounds.start) * (width - left - right);
+    const popoverWidth = popover.offsetWidth;
+    const nextToCursor = anchor + 14 + popoverWidth <= width - 8 ? anchor + 14
+      : anchor - popoverWidth - 14 >= 8 ? anchor - popoverWidth - 14
+      : tooltipLeft(anchor, popoverWidth, width);
+    cursor.style.left = `${anchor}px`;
+    popover.style.left = `${nextToCursor}px`;
+  }
+
+  protected updated(changed: PropertyValues) {
+    if (this.hass && this.config && this.requestIdentity() !== this.requestKey) void this.load();
+    if ([...changed.keys()].some(key => key !== "tip" && key !== "pinned")) this.scheduleDraw();
+    else this.positionTooltip();
   }
 
   private settings(): Config & Partial<Range> {
@@ -109,7 +223,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     if (index === this.activeRange) return;
     this.activeRange = index;
     this.data = new Map();
-    this.tip = undefined;
+    this.clearSelection();
     this.requestKey = "";
     void this.load();
   }
@@ -167,7 +281,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
         const intervals = sources.flatMap(source => activityIntervals(source.points, { start: window.start, end: Math.min(window.end, now) }));
         nextBands.set(String(index), mergeActivityIntervals(intervals));
       });
-      this.window = window; this.data = next; this.bands = nextBands; this.bandSources = nextBandSources; this.tip = undefined; this.error = '';
+      this.window = window; this.data = next; this.bands = nextBands; this.bandSources = nextBandSources; this.clearSelection(); this.error = '';
     } catch (error) {
       if (sequence !== this.loadSequence) return;
       this.error = error instanceof Error ? error.message : localized(this.hass,'The chart could not be loaded','A grafikon nem tölthető be');
@@ -179,10 +293,14 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
   private seriesKey(series: Series) { return `${series.entity}:${series.attribute || ''}`; }
   private points(series: Series) { return this.data.get(this.seriesKey(series)) || []; }
   private color(series: Series, index: number) { return series.color || ["#f5b942", "#7aaad6", "#65b982", "#8b7bd8"][index % 4]; }
-  private bounds() {
+  private timeBounds() {
     const settings = this.settings();
     const hours = settings.days_to_show ? settings.days_to_show * 24 : (settings.hours_to_show || 24);
-    const window = this.window || chartWindow(Date.now(), hours, settings.chart_type === 'bar' ? settings.period || 'day' : undefined);
+    return this.window || chartWindow(Date.now(), hours, settings.chart_type === "bar" ? settings.period || "day" : undefined);
+  }
+
+  private bounds() {
+    const settings = this.settings(), window = this.timeBounds();
     const values = [...this.data.values()].flat().filter(point => point.time <= window.end && point.value != null).map(point => point.value!);
     const includeZero = settings.chart_type === 'bar' || settings.include_zero !== false;
     const rawMin = values.reduce((min, value) => Math.min(min, value), includeZero ? 0 : Infinity);
@@ -198,27 +316,31 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     if (!canvas || !this.config) return;
     const settings = this.settings();
     const rect = canvas.getBoundingClientRect();
-    if (rect.width <= 46 || rect.height === 0) return;
+    const { left, right, top, bottom } = chartPadding;
+    if (rect.width <= left + right || rect.height === 0) return;
     const ratio = window.devicePixelRatio || 1;
     canvas.width = Math.round(rect.width * ratio);
     canvas.height = Math.round(rect.height * ratio);
     const context = canvas.getContext("2d");
     if (!context) return;
     context.scale(ratio, ratio);
-    const width = rect.width, height = rect.height, left = 38, right = 8, top = 12, bottom = 24;
+    const { width, height } = rect;
     const plotWidth = width - left - right, plotHeight = height - top - bottom, bounds = this.bounds();
     const style = getComputedStyle(this), muted = style.getPropertyValue("--secondary-text-color").trim() || "#7a7d86";
-    context.font = "9px sans-serif";
+    context.font = `10px ${style.fontFamily || "sans-serif"}`;
     context.fillStyle = muted;
-    context.strokeStyle = "rgba(110,115,130,.14)";
+    context.strokeStyle = muted;
+    context.globalAlpha = .14;
     context.lineWidth = 1;
     for (let index = 0; index <= 4; index++) {
       const fraction = index / 4, y = top + fraction * plotHeight;
-      context.beginPath(); context.moveTo(left, y); context.lineTo(width - right, y); context.stroke();
+      context.beginPath(); context.moveTo(left, y); context.lineTo(width - right, y); context.stroke(); context.globalAlpha = 1;
       const step = (bounds.max - bounds.min) / 4;
       const precision = step >= 1 ? 0 : Math.min(3, Math.ceil(-Math.log10(step)) + 1);
-      context.textAlign = 'right'; context.fillText((bounds.max - (bounds.max - bounds.min) * fraction).toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: precision }), left - 6, y + 3);
+      context.textAlign = 'right'; context.fillText((bounds.max - (bounds.max - bounds.min) * fraction).toLocaleString(this.hass?.locale?.language, { maximumFractionDigits: precision }), left - 8, y + 3);
+      context.globalAlpha = .14;
     }
+    context.globalAlpha = 1;
     const timeLabel = (time: number) => {
       const options: Intl.DateTimeFormatOptions = settings.period === 'month' ? { month: 'short', year: '2-digit' } : { month: 'short', day: 'numeric' };
       return settings.period === 'day' || settings.period === 'week' || settings.period === 'month'
@@ -241,7 +363,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     // Clip series and activity areas to the plot, including old recorder seeds.
     context.save(); context.beginPath(); context.rect(left, top, plotWidth, plotHeight); context.clip();
     (settings.state_bands || []).forEach((band, index) => {
-      context.fillStyle = band.color || '#e9a15b'; context.globalAlpha = .13;
+      context.fillStyle = band.color || '#e9a15b'; context.globalAlpha = .1;
       for (const interval of this.bands.get(String(index)) || []) {
         const x = left + (interval.start - bounds.start) / (bounds.end - bounds.start) * plotWidth;
         context.fillRect(x, top, (interval.end - interval.start) / (bounds.end - bounds.start) * plotWidth, plotHeight);
@@ -270,47 +392,166 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
         return;
       }
       for (const segment of historySegments(points, bounds)) {
-        const coordinates = historyLinePoints(segment, series.interpolation).map(position);
-        // With explicit activity bands, the line remains clear of a second area fill.
-        if (!settings.state_bands?.length) {
+        const curve = series.interpolation === "smooth" ? historyCurve(segment) : undefined;
+        const vertices = curve ? undefined : historyLinePoints(segment, series.interpolation === "step" ? "step" : "linear");
+        const trace = () => {
+          const first = position(curve?.first ?? segment[0]);
+          context.moveTo(first.x, first.y);
+          if (curve) {
+            for (const { end, controls } of curve.segments) {
+              const p = position(end);
+              if (controls) {
+                const [a, b] = controls.map(position);
+                context.bezierCurveTo(a.x, a.y, b.x, b.y, p.x, p.y);
+              } else context.lineTo(p.x, p.y);
+            }
+          } else for (const vertex of vertices!.slice(1)) {
+            const p = position(vertex);
+            context.lineTo(p.x, p.y);
+          }
+        };
+        if (!settings.state_bands?.length && settings.series.length === 1) {
           const gradient = context.createLinearGradient(0, top, 0, top + plotHeight);
-          gradient.addColorStop(0, this.color(series, index)); gradient.addColorStop(1, this.color(series, index));
-          context.beginPath(); coordinates.forEach((point, i) => i ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y));
-          context.lineTo(coordinates.at(-1)!.x, top + plotHeight); context.lineTo(coordinates[0].x, top + plotHeight); context.closePath(); context.fillStyle = gradient; context.globalAlpha = .06; context.fill(); context.globalAlpha = 1;
+          gradient.addColorStop(0, this.color(series, index));
+          gradient.addColorStop(1, "transparent");
+          context.beginPath();
+          trace();
+          context.lineTo(position(segment.at(-1)!).x, top + plotHeight);
+          context.lineTo(position(segment[0]).x, top + plotHeight);
+          context.closePath();
+          context.fillStyle = gradient;
+          context.globalAlpha = .09;
+          context.fill();
+          context.globalAlpha = 1;
         }
-        context.beginPath(); coordinates.forEach((point, i) => i ? context.lineTo(point.x, point.y) : context.moveTo(point.x, point.y));
-        context.strokeStyle = this.color(series, index); context.lineWidth = 2.5; context.lineJoin = 'round'; context.lineCap = 'round'; context.setLineDash(series.dashed ? [5, 4] : []); context.stroke(); context.setLineDash([]);
+        context.beginPath();
+        trace();
+        context.strokeStyle = this.color(series, index);
+        context.lineWidth = series.dashed ? 1.7 : 2.15;
+        context.lineJoin = "round";
+        context.lineCap = "round";
+        context.setLineDash(series.dashed ? [5, 5] : []);
+        context.stroke();
+        context.setLineDash([]);
       }
     });
     context.restore();
-    if (this.tip) {
-      const tipTime = settings.chart_type === 'bar' ? bucketCenter(this.tip.time, settings.period || 'day') : this.tip.time;
-      const x = left + (tipTime - bounds.start) / (bounds.end - bounds.start) * plotWidth;
-      context.setLineDash([3, 3]); context.strokeStyle = "rgba(80,85,100,.35)"; context.lineWidth = 1;
-      context.beginPath(); context.moveTo(x, top); context.lineTo(x, top + plotHeight); context.stroke(); context.setLineDash([]);
+  }
+
+  private pointAt(points: Point[], time: number, period?: Range["period"]) {
+    if (period) return points.find(point => bucketStart(point.time, period) === bucketStart(time, period));
+    // Recorder states persist until the next change. An unknown state ends the previous value.
+    let left = 0, right = points.length;
+    while (left < right) {
+      const index = Math.floor((left + right) / 2);
+      if (points[index].time <= time) left = index + 1;
+      else right = index;
+    }
+    return points[left - 1];
+  }
+
+  private selectTime(time: number) {
+    const bounds = this.timeBounds();
+    const settings = this.settings();
+    time = Math.max(bounds.start, Math.min(bounds.end, time));
+    const period = settings.chart_type === "bar" ? settings.period || "day" : settings.period;
+    if (period) time = bucketStart(Math.min(bounds.end - 1, time), period);
+    this.tip = {
+      time,
+      values: settings.series.map((series, index) => ({
+        name: series.name || series.entity,
+        color: this.color(series, index),
+        value: this.pointAt(this.points(series), time, period)?.value,
+      })),
+    };
+  }
+
+  private selectPointer(event: PointerEvent) {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const { left, right } = chartPadding;
+    const fraction = Math.max(0, Math.min(1, (event.clientX - rect.left - left) / Math.max(1, rect.width - left - right)));
+    const bounds = this.timeBounds();
+    this.selectTime(bounds.start + fraction * (bounds.end - bounds.start));
+  }
+
+  private clearSelection() {
+    this.tip = undefined;
+    this.pinned = false;
+  }
+
+  private pointerDown(event: PointerEvent) {
+    if (event.pointerType !== "mouse" && event.isPrimary) {
+      this.touch = { id: event.pointerId, x: event.clientX, y: event.clientY, scrubbing: false };
     }
   }
-  private pointAt(points: Point[], time: number, period?: Range['period']) {
-    if (period) return points.find(point => bucketStart(point.time, period) === bucketStart(time, period));
-    // Recorder states persist until the next change. Never bridge unknown gaps.
-    return points.filter(point => point.time <= time).at(-1);
+
+  private pointerMove(event: PointerEvent) {
+    if (event.pointerType === "mouse") {
+      if (!this.pinned && !event.buttons) this.selectPointer(event);
+      return;
+    }
+    const touch = this.touch;
+    if (!touch || touch.id !== event.pointerId) return;
+    const dx = Math.abs(event.clientX - touch.x), dy = Math.abs(event.clientY - touch.y);
+    if (!touch.scrubbing && (dx < touchSlop || dx < dy)) return;
+    touch.scrubbing = true;
+    this.pinned = true;
+    this.selectPointer(event);
   }
-  private move(event: PointerEvent) {
-    if (!this.config) return;
-    const settings = this.settings(), rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left - 38) / Math.max(1, rect.width - 46)));
-    const bounds = this.bounds(), time = bounds.start + ratio * (bounds.end - bounds.start - 1);
-    const period = settings.chart_type === 'bar' ? settings.period || 'day' : settings.period;
-    const selected = settings.series.map((series, index) => ({ series, index, point: this.pointAt(this.points(series), time, period) }));
-    this.tip = { time: period ? bucketStart(time, period) : time, values: selected.map(({ series, index, point }) => ({ name: series.name || series.entity, color: this.color(series, index), value: point?.value })) };
+
+  private pointerUp(event: PointerEvent) {
+    if (event.button !== 0) return;
+    if (event.pointerType !== "mouse") {
+      const touch = this.touch;
+      if (!touch || touch.id !== event.pointerId) return;
+      this.touch = undefined;
+      if (!touch.scrubbing && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) >= touchSlop) return;
+    }
+    this.pinned = true;
+    this.selectPointer(event);
+  }
+
+  private pointerCancel(event: PointerEvent) {
+    if (this.touch?.id === event.pointerId) this.touch = undefined;
+  }
+
+  private chartKey(event: KeyboardEvent) {
+    if (event.key === "Escape") {
+      if (this.tip) { event.preventDefault(); event.stopPropagation(); this.clearSelection(); }
+      return;
+    }
+    if (!["ArrowLeft", "ArrowRight", "Home", "End", "Enter", " "].includes(event.key)) return;
+    event.preventDefault();
+    const { start, end } = this.timeBounds();
+    let time = this.tip?.time ?? end;
+    const delta = event.key === "ArrowLeft" ? -1 : event.key === "ArrowRight" ? 1 : 0;
+    const settings = this.settings();
+    const period = settings.chart_type === "bar" ? settings.period || "day" : settings.period;
+    if (event.key === "Home") time = start;
+    else if (event.key === "End") time = end;
+    else if (delta) time = period ? shiftBucket(bucketStart(Math.min(time, end - 1), period), period, delta) : time + delta * ((end - start) / 30);
+    this.pinned = true;
+    this.selectTime(time);
+  }
+
+  private chartActivate(event: MouseEvent) {
+    // Assistive technology can activate the focused chart without a pointer sequence.
+    if (event.detail !== 0 || this.pinned) return;
+    this.pinned = true;
+    this.selectTime(this.timeBounds().end);
+  }
+
+  private closeFromPopover() {
+    this.clearSelection();
+    this.renderRoot.querySelector("canvas")?.focus({ preventScroll: true });
   }
 
   private renderBandTips(time: number) {
     return this.settings().state_bands?.map((band, index) => html`<div class="tip-band" style=${`--series-color:${band.color || '#e9a15b'}`}>
-      <div class="tip-band-title">${band.name}</div>
-      ${(this.bandSources.get(String(index)) || []).map(source => {
+      ${(this.bandSources.get(String(index))?.length ?? 0) > 1 ? html`<div class="tip-band-title">${band.name}</div>` : nothing}
+      ${(this.bandSources.get(String(index)) || []).map((source, _, sources) => {
         const active = activityAt(source.points, time);
-        const name = band.entity_names?.[source.entity] || this.hass?.states[source.entity]?.attributes?.friendly_name || source.entity;
+        const name = sources.length === 1 ? band.name : band.entity_names?.[source.entity] || this.hass?.states[source.entity]?.attributes?.friendly_name || source.entity;
         return html`<div class=${`tip-row tip-activity ${active === true ? 'active' : ''}`}><span>${name}</span><strong>${active === true ? localized(this.hass, 'Active', 'Aktív') : active === false ? localized(this.hass, 'Inactive', 'Inaktív') : localized(this.hass, 'Unknown', 'Ismeretlen')}</strong></div>`;
       })}
     </div>`);
@@ -322,15 +563,71 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     if (this.loading && !this.data.size) return html`<ha-card><div class="empty">${localized(this.hass,"Loading history…","Előzmények betöltése…")}</div></ha-card>`;
     const hasValues = [...this.data.values()].some(points => points.some(point => point.value != null));
     const unit = settings.unit || this.hass?.states[settings.series[0].entity]?.attributes?.unit_of_measurement || "";
-    const format = (value: number | undefined) => value === undefined ? "—" : `${value.toFixed(this.config?.decimals || 0)}${unit ? ` ${unit}` : ""}`;
+    const format = (value: number | undefined) => value === undefined ? "—"
+      : `${formatNumber(this.hass, value, settings.decimals || 0)}${unit ? ` ${unit}` : ""}`;
+    const title = settings.title || localized(this.hass, "History", "Előzmények");
     return html`<ha-card>
-      <div class="top"><div class="title">${settings.title || localized(this.hass,"History","Előzmények")}</div><div class="head-right">${this.config.ranges?.length ? html`<div class="ranges">${this.config.ranges.map((range,index)=>html`<button class=${`range ${index===this.activeRange?"active":""}`} @click=${()=>this.selectRange(index)}>${range.label}</button>`)}</div>` : nothing}<div class="legend">${settings.series.map((series, index) => { const points = this.points(series); return html`<span class="legend-item" style=${`--series-color:${this.color(series,index)}`}><i class="swatch"></i>${series.name || series.entity}<strong>${format(points.at(-1)?.value)}</strong></span>`; })}</div></div></div>
-      ${settings.state_bands?.length ? html`<div class="legend" style="justify-content:flex-start;margin:8px 0">${settings.state_bands.map(band => html`<span class="legend-item" style=${`--series-color:${band.color || '#e9a15b'}`}><i class="swatch"></i>${band.name}</span>`)}</div>` : nothing}
-      ${!hasValues ? html`<div class="empty">${this.error || localized(this.hass,'No numeric history in this time range','Nincs számszerű előzmény ebben az időszakban')}</div>` : nothing}
-      <div class="chart" style=${hasValues ? '' : 'display:none'} @pointermove=${this.move} @pointerleave=${() => this.tip = undefined}>
-        <canvas role="img" aria-label=${settings.title || localized(this.hass,"History","Előzmények")}></canvas>
-        ${this.tip ? html`<div class="tooltip"><div class="tip-time">${settings.period === "day" || settings.period === "week" || settings.period === "month" ? new Date(this.tip.time).toLocaleDateString(this.hass?.locale?.language||undefined,settings.period === "month"?{year:"numeric",month:"long"}:{month:"short",day:"numeric"}) : new Date(this.tip.time).toLocaleString(this.hass?.locale?.language||undefined,{hour:"2-digit",minute:"2-digit",hour12:false})}</div>${this.tip.values.map((item)=>html`<div class="tip-row" style=${`--series-color:${item.color}`}><span>${item.name}</span><strong>${format(item.value)}</strong></div>`)}${this.renderBandTips(this.tip.time)}</div>` : nothing}
+      <div class="heading">
+        <h3 class="title">${title}</h3>
+        ${this.config.ranges?.length ? html`<div class="ranges" role="group" aria-label=${localized(this.hass, "Time range", "Időtartomány")}>
+          ${this.config.ranges.map((range, index) => html`<button class="range" type="button"
+            aria-pressed=${index === this.activeRange} @click=${() => this.selectRange(index)}>${range.label}</button>`)}
+        </div>` : nothing}
       </div>
+      <div class="legend">${settings.series.map((series, index) => html`
+        <span class="legend-item" style=${`--series-color:${this.color(series, index)}`}>
+          <i class=${series.dashed ? "swatch dashed" : "swatch"} aria-hidden="true"></i>
+          ${series.name || series.entity}<strong>${format(this.points(series).at(-1)?.value)}</strong>
+        </span>`)}</div>
+      ${settings.state_bands?.length ? html`<div class="bands">${settings.state_bands.map(band => html`
+        <span class="legend-item" style=${`--series-color:${band.color || "#e9a15b"}`}>
+          <i class="swatch band" aria-hidden="true"></i>${band.name}
+        </span>`)}</div>` : nothing}
+      ${!hasValues ? html`<div class="empty">${this.error || localized(this.hass, "No numeric history in this time range", "Nincs számszerű előzmény ebben az időszakban")}</div>` : html`
+        <div class="chart">
+          <span id="plot-help" class="sr-only">${localized(this.hass, "Tap the chart to inspect a time. Use the arrow keys to move along it and Escape to close the readings.", "Koppints a grafikonra az időpont értékeihez. A nyílgombokkal léptethetsz, az Escape bezárja a részleteket.")}</span>
+          <canvas role="img" aria-label=${title} aria-describedby="plot-help" tabindex="0"
+            @pointerdown=${this.pointerDown} @pointermove=${this.pointerMove}
+            @pointerup=${this.pointerUp} @pointercancel=${this.pointerCancel}
+            @pointerleave=${() => { if (!this.pinned) this.clearSelection(); }}
+            @click=${this.chartActivate} @keydown=${this.chartKey}></canvas>
+          ${this.tip ? html`
+            <div class="plot-cursor" aria-hidden="true"></div>
+            <div class=${this.pinned ? "tooltip pinned" : "tooltip"} @keydown=${(event: KeyboardEvent) => {
+              if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); this.closeFromPopover(); }
+            }}>
+              <div class="tip-head">
+                <time class="tip-time" datetime=${new Date(this.tip.time).toISOString()}>
+                  ${this.tipDate(this.tip.time)}
+                </time>
+                ${this.pinned ? html`<button type="button" class="tip-close" aria-label=${localized(this.hass, "Close readings", "Értékek bezárása")} @click=${this.closeFromPopover}>
+                  <ha-icon icon="mdi:close" aria-hidden="true"></ha-icon>
+                </button>` : nothing}
+              </div>
+              <div aria-live=${this.pinned ? "polite" : "off"}>
+                ${this.tip.values.map(item => html`<div class="tip-row">
+                  <span class="tip-series" style=${`--series-color:${item.color}`}><i class="tip-dot" aria-hidden="true"></i>${item.name}</span>
+                  <strong>${format(item.value)}</strong>
+                </div>`)}
+                ${this.renderBandTips(this.tip.time)}
+                ${settings.series.some(series => series.interpolation === "smooth") ? html`
+                  <p class="tip-note">${localized(this.hass, "Last readings at this time", "Az akkori rögzített értékek")}</p>` : nothing}
+              </div>
+            </div>` : nothing}
+        </div>`}
     </ha-card>`;
+  }
+
+  private tipDate(time: number) {
+    const settings = this.settings();
+    const locale = this.hass?.locale?.language;
+    if (settings.period === "month") {
+      return new Date(time).toLocaleDateString(locale, { year: "numeric", month: "short" });
+    }
+    if (settings.period === "day" || settings.period === "week") {
+      return new Date(time).toLocaleDateString(locale, { month: "short", day: "numeric" });
+    }
+    const date = settings.days_to_show || (settings.hours_to_show ?? 24) > 24 ? { month: "short", day: "numeric" } as const : {};
+    return new Date(time).toLocaleString(locale, { ...date, hour: "2-digit", minute: "2-digit", hour12: false });
   }
 }

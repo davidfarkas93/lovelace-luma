@@ -139,3 +139,45 @@ export function historyLinePoints(points: Required<HistoryPoint>[], interpolatio
     { time: point.time, value: points[index - 1].value }, point,
   ]);
 }
+
+type Sample = Required<HistoryPoint>;
+interface HistoryCurve { first: Sample; segments: Array<{ end: Sample; controls?: [Sample, Sample] }> }
+
+/** Round a continuous series without going beyond the values of adjacent samples. */
+export function historyCurve(samples: Sample[]): HistoryCurve | undefined {
+  const points: Sample[] = [];
+  for (const sample of samples) {
+    if (points.at(-1)?.time === sample.time) points[points.length - 1] = sample;
+    else points.push(sample);
+  }
+  if (!points.length) return;
+  const widths = points.slice(1).map((point, index) => point.time - points[index].time);
+  const slopes = widths.map((width, index) => (points[index + 1].value - points[index].value) / width);
+  const tangent = (index: number) => {
+    if (index === 0) return slopes[0];
+    if (index === points.length - 1) return slopes.at(-1)!;
+    const left = slopes[index - 1], right = slopes[index];
+    if (left === 0 || right === 0 || Math.sign(left) !== Math.sign(right)) return 0;
+    // Weighted harmonic mean for unequal time intervals. At a reversal both
+    // connecting segments flatten at the observed minimum or maximum.
+    const w1 = 2 * widths[index] + widths[index - 1];
+    const w2 = widths[index] + 2 * widths[index - 1];
+    return (w1 + w2) / (w1 / left + w2 / right);
+  };
+  return {
+    first: points[0],
+    segments: points.slice(1).map((end, index) => {
+      const start = points[index], slope = slopes[index], third = widths[index] / 3;
+      if (!slope || points.length === 2) return { end };
+      const outgoing = tangent(index), incoming = tangent(index + 1);
+      // Control points stay ordered inside the sample range. Flat segments
+      // and unknown gaps never acquire a peak from the interpolation.
+      const scale = Math.min(1, 3 / (Math.abs(outgoing / slope) + Math.abs(incoming / slope)));
+      const controls: [Sample, Sample] = [
+        { time: start.time + third, value: start.value + third * outgoing * scale },
+        { time: end.time - third, value: end.value - third * incoming * scale },
+      ];
+      return { end, controls };
+    }),
+  };
+}

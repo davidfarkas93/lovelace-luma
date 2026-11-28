@@ -1178,8 +1178,14 @@ optional `attribute`. Add `dashed: true` to distinguish a setpoint from a measur
 value. Use `interpolation: step` on a series whose recorded state persists until
 the next change, such as EV charging power. Both the line and its area hold the
 previous value until the new measurement timestamp, then change vertically;
-unavailable gaps remain gaps. The default `linear` style remains suitable for
-temperature and PV trends. Attribute series require raw history rather than statistics. Use
+unavailable gaps remain gaps. The default is `linear`. For continuous
+measurements like room temperature, use `interpolation: smooth` to curve through
+the samples without introducing new highs or lows. The readings popover reports
+the last recorded value at the selected time. Tap or drag horizontally on a
+touchscreen to keep it open. With a mouse, hover to preview and click to pin.
+Focus the chart and use the arrow keys to move through time or Escape to close.
+
+Attribute series require raw history rather than statistics. Use
 `include_zero: false` to fit the vertical axis to room temperatures.
 
 Optional `state_bands` shade the plot for matching recorded states. Each band
