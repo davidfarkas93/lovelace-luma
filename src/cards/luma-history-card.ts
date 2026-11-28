@@ -120,7 +120,6 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     .tip-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--series-color); }
     .tip-band { margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--luma-border); }
     .tip-band-title, .tip-activity, .tip-note { color: var(--luma-muted); }
-    .tip-activity.active strong { color: var(--series-color); }
     .tip-note { margin: 5px 0 0; font-size: var(--luma-text-xs); }
     .empty { display: grid; place-items: center; min-height: 220px; color: var(--luma-muted); font-size: var(--luma-text-sm); }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
@@ -547,14 +546,29 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
   }
 
   private renderBandTips(time: number) {
-    return this.settings().state_bands?.map((band, index) => html`<div class="tip-band" style=${`--series-color:${band.color || '#e9a15b'}`}>
-      ${(this.bandSources.get(String(index))?.length ?? 0) > 1 ? html`<div class="tip-band-title">${band.name}</div>` : nothing}
-      ${(this.bandSources.get(String(index)) || []).map((source, _, sources) => {
-        const active = activityAt(source.points, time);
-        const name = sources.length === 1 ? band.name : band.entity_names?.[source.entity] || this.hass?.states[source.entity]?.attributes?.friendly_name || source.entity;
-        return html`<div class=${`tip-row tip-activity ${active === true ? 'active' : ''}`}><span>${name}</span><strong>${active === true ? localized(this.hass, 'Active', 'Aktív') : active === false ? localized(this.hass, 'Inactive', 'Inaktív') : localized(this.hass, 'Unknown', 'Ismeretlen')}</strong></div>`;
-      })}
-    </div>`);
+    return this.settings().state_bands?.map((band, index) => {
+      const sources = this.bandSources.get(String(index)) || [];
+      if (!sources.length) return nothing;
+      const activeLabel = localized(this.hass, "Active", "Aktív");
+      const idleLabel = localized(this.hass, "Inactive", "Inaktív");
+      const unknownLabel = localized(this.hass, "No data", "Nincs adat");
+      const value = (source: BandSource) => activityAt(source.points, time);
+      if (sources.length === 1) {
+        const active = value(sources[0]);
+        return html`<div class="tip-band tip-row tip-activity">
+          <span>${band.name}</span><strong>${active === true ? activeLabel : active === false ? idleLabel : unknownLabel}</strong>
+        </div>`;
+      }
+      const name = ({entity}: BandSource) =>
+        band.entity_names?.[entity] || this.hass?.states[entity]?.attributes?.friendly_name || entity;
+      const active = sources.filter(source => value(source) === true).map(name);
+      const unknown = sources.filter(source => value(source) === undefined).map(name);
+      return html`<div class="tip-band">
+        <div class="tip-band-title">${band.name}</div>
+        <div>${active.length ? active.join(", ") : unknown.length ? localized(this.hass, "No confirmed activity", "Nincs igazolt aktivitás") : idleLabel}</div>
+        ${unknown.length ? html`<div class="tip-note">${unknownLabel} · ${unknown.join(", ")}</div>` : nothing}
+      </div>`;
+    });
   }
 
   render() {
