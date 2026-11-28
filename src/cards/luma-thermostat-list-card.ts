@@ -23,6 +23,7 @@ interface Config {
   name?: string;
   language?: string;
   presentation?: "table" | "comfort";
+  show_heading?: boolean;
   rooms: Room[];
 }
 
@@ -166,17 +167,18 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
 
   render() {
     if (!this.config || !this.hass) return nothing;
-    const { language, name, rooms } = this.config;
+    const { language, name, rooms, show_heading } = this.config;
     const hass = language ? { ...this.hass, locale: { ...this.hass.locale, language } } : this.hass;
     const heading = name ?? localized(hass, "Room thermostats", "Szobatermosztátok");
+    const title = show_heading === false ? nothing : html`<h2>${heading}</h2>`;
     const rows = repeat(rooms, room => room.entity, room => this.row(room, hass));
     if (this.config.presentation === "comfort") {
-      return html`<section class="comfort" aria-labelledby="comfort-heading">
-        <h2 id="comfort-heading">${heading}</h2>${rows}
+      return html`<section class="comfort" aria-label=${heading}>
+        ${title}${rows}
       </section>`;
     }
     return html`<ha-card>
-      <h2>${heading}</h2>
+      ${title}
       <div class="columns" aria-hidden="true">
         <span>${localized(hass, "Room", "Helyiség")}</span>
         <span>${localized(hass, "Measured", "Mért")}</span>

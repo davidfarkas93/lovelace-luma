@@ -57,8 +57,7 @@ export const PhoneComfortRows: StoryObj = {
   }, 365),
 };
 
-export const AlignedClimatePage: StoryObj = {
-  render: () => renderCard("custom:luma-layout-card", {
+const climatePage = (width: number) => renderCard("custom:luma-layout-card", {
     columns: 1,
     max_width: 860,
     gap: 16,
@@ -70,7 +69,26 @@ export const AlignedClimatePage: StoryObj = {
         { url: "/demo/boiler", label: "Kazán" },
         { url: "/demo/hot-water", label: "Melegvíz" },
       ] },
-      { type: "custom:luma-thermostat-list-card", ...comfortConfig },
+      { type: "custom:luma-heading-card", heading: "Szobák", icon: "mdi:floor-plan" },
+      { type: "custom:luma-layout-card", columns: 1, surface: true, gap: 8, cards: [
+        { type: "custom:luma-sensor-grid-card", items: [
+          { entity: "sensor.indoor_temperature", name: "Benti átlag", icon: "mdi:home-thermometer-outline" },
+          { entity: "sensor.indoor_humidity", name: "Benti pára", icon: "mdi:water-percent" },
+        ] },
+        { type: "custom:luma-thermostat-list-card", ...comfortConfig, show_heading: false },
+      ] },
     ],
-  }, entities, 1200),
+  }, {
+    ...entities,
+    "sensor.indoor_temperature": { state: 21.1, attributes: { unit_of_measurement: "°C" } },
+    "sensor.indoor_humidity": { state: 49, attributes: { unit_of_measurement: "%" } },
+    "sensor.living_humidity": { state: 45, attributes: { unit_of_measurement: "%" } },
+  }, width);
+
+export const AlignedClimatePage: StoryObj = {
+  render: () => climatePage(1200),
+};
+
+export const AlignedClimatePagePhone: StoryObj = {
+  render: () => climatePage(365),
 };

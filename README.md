@@ -604,6 +604,7 @@ publishes it after every push to `main`.
 Set `max_width` in pixels on a `luma-layout-card` to center its whole grid within
 the available width. For a narrow page, share one layout across the hero, page
 navigation, and content. Omit the setting to use the available width.
+Set `surface: true` to place the grid on a shared neutral Luma card background.
 
 Metric and control cards placed directly inside `luma-layout-card` stretch to
 their row height. Content remains vertically centered without a subtitle;
@@ -1052,6 +1053,7 @@ and temperature formatting to a locale. The default follows Home Assistant. Add 
 its available humidity below the measured temperature. Use
 `presentation: comfort` for unframed room rows with the target next to the heat
 demand status, as in the Comfort detail sheet.
+Set `show_heading: false` when a separate section heading already titles the list.
 
 The generic `custom:luma-hero-card` can show a divided strip of live numeric
 readings via `metrics`. Each item takes `entity`, optional `name`, and optional

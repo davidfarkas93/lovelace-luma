@@ -79,7 +79,7 @@ const cards = [
   { type:"luma-navbar-card", name:"Luma Navbar", description:"Consistent primary navigation, a grouped menu and an active-media dock with dashboard-independent controls." },
   { type:"luma-route-tabs-card", name:"Luma Route Tabs", description:"Accessible, scrollable section-page links with active-route matching." },
   { type:"luma-camera-activity-card", name:"Luma Camera Activity", description:"Latest recorded camera event with quiet context and distinct live-view shortcuts." },
-  { type:"luma-layout-card", name:"Luma Layout", description:"A responsive card grid with independent desktop, tablet and mobile columns." },
+  { type:"luma-layout-card", name:"Luma Layout", description:"A responsive card grid with independent desktop, tablet and mobile columns and an optional shared background." },
   { type:"luma-appliance-card", name:"Luma Appliance", description:"A contextual appliance status card with remaining time and progress." },
   { type:"luma-entity-grid-card", name:"Luma Entity Grid", description:"A fast runtime-filtered responsive entity collection without auto-entities templates." },
   { type:"luma-battery-hero-card", name:"Luma Battery Hero", description:"A dynamic low-battery overview with critical and warning counts." },
@@ -176,7 +176,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.77.1 ",
+  "%c LUMA %c 0.78.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );
