@@ -399,6 +399,8 @@ Place `custom:luma-route-tabs-card` near the top of a section's pages to keep
 local navigation separate from the primary bar. It takes `name` (accessible
 navigation label) and `routes` in the same URL/label/icon/`match_paths` format.
 The active link stays visible in a horizontally scrollable row on narrow screens.
+For a short menu, set `fit_on_mobile: true` to place all links in the row and
+show only labels on phone screens.
 These are page links with `aria-current`, rather than in-page ARIA tabs.
 
 ```yaml

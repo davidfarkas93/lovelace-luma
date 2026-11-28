@@ -60,11 +60,11 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       cursor: pointer;
     }
     .room.active {
-      background: color-mix(in srgb, var(--luma-state-warning) 8%, transparent);
-      box-shadow: inset 3px 0 var(--luma-state-warning);
+      background: color-mix(in srgb, var(--warning-color, #db9d54) 8%, transparent);
+      box-shadow: inset 3px 0 var(--warning-color, #db9d54);
     }
     .room:hover { background: color-mix(in srgb, var(--primary-text-color) 5%, transparent); }
-    .room.active:hover { background: color-mix(in srgb, var(--luma-state-warning) 13%, transparent); }
+    .room.active:hover { background: color-mix(in srgb, var(--warning-color, #db9d54) 13%, transparent); }
     .room:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -3px; }
     .identity { display: flex; align-items: center; min-width: 0; gap: 10px; text-align: start; }
     .room-icon {
@@ -76,10 +76,10 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     .room-icon ha-icon { --mdc-icon-size: 19px; }
     .name { display: block; overflow-wrap: anywhere; font-weight: var(--luma-weight-strong); }
     .status { display: block; color: var(--luma-muted); font-size: var(--luma-text-xs); }
-    .active .room-icon, .active .status { color: var(--luma-state-warning); }
-    .active .room-icon { background: color-mix(in srgb, var(--luma-state-warning) 13%, transparent); }
+    .active .room-icon, .active .status { color: var(--warning-color, #db9d54); }
+    .active .room-icon { background: color-mix(in srgb, var(--warning-color, #db9d54) 13%, transparent); }
     .current, .target { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .current { font-weight: var(--luma-weight-strong); font-size: var(--luma-text-xl); }
+    .current { font-weight: var(--luma-weight-strong); font-size: var(--luma-text-lg); }
     .target { color: var(--secondary-text-color); font-size: var(--luma-text-md); }
     .unit, .chevron { color: var(--luma-muted); font-size: var(--luma-text-xs); }
     .chevron { --mdc-icon-size: 16px; }
@@ -87,6 +87,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     @container (max-width: 440px) {
       .columns, .room { grid-template-columns: minmax(0, 1fr) 60px 59px 12px; gap: 8px; padding-inline: 11px; }
       .identity { gap: 8px; }
+      .current { font-size: var(--luma-text-md); }
       .room-icon { width: 30px; height: 34px; }
       .auxiliary { padding-inline: 9px; }
       h2 { padding-inline: 12px; }

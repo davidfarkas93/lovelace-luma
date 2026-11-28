@@ -52,3 +52,16 @@ export const FloatingMedia:Story={render:()=>floatingPreview()};
 export const FloatingSinglePlayer:Story={render:()=>floatingPreview(false)};
 
 export const FloatingWithoutArtwork:Story={render:()=>floatingPreview(false,true)};
+
+export const PhoneSectionNavigation: Story = {
+  render: () => renderCard("custom:luma-route-tabs-card", {
+    name: "Fűtés és hűtés",
+    fit_on_mobile: true,
+    routes: [
+      { url: "/demo/climate", label: "Szobák", icon: "mdi:home-thermometer-outline" },
+      { url: "/demo/climate-history", label: "Előzmények", icon: "mdi:chart-line" },
+      { url: "/demo/climate-boiler", label: "Kazán", icon: "mdi:water-boiler" },
+      { url: "/demo/climate-hot-water", label: "Melegvíz", icon: "mdi:faucet" },
+    ],
+  }, {}, 365),
+};
