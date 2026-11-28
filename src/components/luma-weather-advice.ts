@@ -27,9 +27,18 @@ export class LumaWeatherAdvice extends LitElement{
  private connection?:object;
  static styles=[lumaTokens,css`
   :host{display:block;min-width:0}p{margin:0;line-height:1.6;overflow-wrap:anywhere}
-  .weather-advice{margin:8px 0 0;max-width:65ch;font-size:var(--luma-text-sm);font-weight:450;color:var(--primary-text-color)}
+  .weather-advice {
+   display: flex;
+   align-items: center;
+   gap: 8px;
+   margin-block-start: 4px;
+   font-size: var(--luma-text-sm);
+   font-weight: 450;
+   color: var(--primary-text-color);
+  }
+  .advice-copy { min-width: 0; max-width: 76ch; }
   .unavailable,.muted{color:var(--luma-muted)}
-  button{display:inline-flex;align-items:center;gap:2px;margin:0 0 0 8px;min-height:44px;padding:0 2px;border:0;border-radius:4px;background:transparent;color:var(--primary-color);font:inherit;font-weight:600;cursor:pointer;vertical-align:baseline}
+  button{display:inline-flex;align-items:center;gap:2px;flex:none;min-height:44px;padding:0 2px;border:0;border-radius:4px;background:transparent;color:var(--primary-color);font:inherit;font-weight:600;cursor:pointer;white-space:nowrap}
   button:hover{text-decoration:underline}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}button ha-icon{--mdc-icon-size:15px}
   .detail-summary{font-size:var(--luma-text-md);margin:0 0 18px}.period{padding:16px 0;border-top:1px solid var(--luma-border)}h3{margin:0 0 7px;font-size:var(--luma-text-md)}.period p{font-size:var(--luma-text-sm)}small{display:block;font-size:var(--luma-text-xs);line-height:1.6;color:var(--luma-muted);margin-top:6px}.forecast-note{margin-top:16px}
  `];
@@ -74,7 +83,10 @@ export class LumaWeatherAdvice extends LitElement{
  render(){
   const entity=this.current();if(!entity&&this.hideUnavailable)return nothing;const a=entity?.attributes;const periods=this.periods();
   const labels:{[key:string]:[string,string]}={morning:['Morning · 06–12','Délelőtt · 06–12'],afternoon:['Afternoon · 12–18','Délután · 12–18'],evening:['Evening · 18–24','Este · 18–24']};
-  return html`<p class=${`weather-advice${entity?'':' unavailable'}`}>${entity?entity.state:this.t('A fresh clothing tip is not available yet.','Még nincs friss öltözködési tipp.')}${entity?html`<button class="weather-details" aria-haspopup="dialog" aria-expanded=${String(this.open)} @click=${(e:Event)=>{e.stopPropagation();this.restoreFocus=true;this.mounted=true;this.open=true;}} @keydown=${(e:Event)=>e.stopPropagation()}>${this.t('Details','Részletek')}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`:nothing}</p>
+  return html`<div class=${`weather-advice${entity?'':' unavailable'}`}>
+   <p class="advice-copy">${entity?entity.state:this.t('A fresh clothing tip is not available yet.','Még nincs friss öltözködési tipp.')}</p>
+   ${entity?html`<button class="weather-details" aria-haspopup="dialog" aria-expanded=${String(this.open)} @click=${(e:Event)=>{e.stopPropagation();this.restoreFocus=true;this.mounted=true;this.open=true;}} @keydown=${(e:Event)=>e.stopPropagation()}>${this.t('Details','Részletek')}<ha-icon icon="mdi:chevron-right"></ha-icon></button>`:nothing}
+  </div>
   <luma-bottom-sheet .open=${this.open} .heading=${this.t('Today’s weather & clothing','Mai időjárás és öltözködés')} .subtitle=${a?new Date(a.day+'T12:00:00Z').toLocaleDateString(this.hass?.locale?.language,{month:'long',day:'numeric',timeZone:this.hass?.config?.time_zone}):''} .icon=${'mdi:weather-partly-cloudy'} .closeLabel=${this.t('Close','Bezárás')} .maxWidth=${700} @click=${(e:Event)=>e.stopPropagation()} @keydown=${(e:Event)=>e.stopPropagation()} @sheet-dismiss=${()=>{this.open=false;}} @sheet-closed=${()=>{const restore=this.restoreFocus;this.restoreFocus=false;this.mounted=false;if(restore&&!this.open)this.renderRoot.querySelector<HTMLButtonElement>('.weather-details')?.focus({preventScroll:true});}}>
   ${this.mounted&&entity?html`<div class="weather-report"><p class="detail-summary">${entity.state}</p>${periods.length===3?periods.map(p=>html`<section class="period"><h3>${this.t(...labels[p.key])}</h3><p>${this.description(p)}</p>${p.status==='partial'?html`<small>${this.t('Hourly data covers only part of the remaining period.','Az órás adatok a hátralévő napszaknak csak egy részét fedik le.')}</small>`:nothing}</section>`):html`<p class="muted">${this.t('An hourly breakdown is not available yet.','Napszakos bontás még nem érhető el.')}</p>`}<small class="forecast-note">${this.t('Hourly forecast for the remaining parts of today.','Órás előrejelzés a mai nap még hátralévő időszakaira.')}</small><small>${this.t('Updated','Frissítve')}: ${new Date(Number(a!.generated_at)*1000).toLocaleString(this.hass?.locale?.language,{timeZone:this.hass?.config?.time_zone})}</small></div>`:nothing}
   </luma-bottom-sheet>`;

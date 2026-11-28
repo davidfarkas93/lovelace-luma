@@ -207,7 +207,13 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         font-size: 13px;
         line-height: 1.35;
       }
-      luma-weather-advice{grid-area:advice;min-width:0}
+      .weather-summary {
+        grid-area: advice;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        align-items: center;
+        min-width: 0;
+      }
       button {
         font: inherit;
       }
@@ -417,19 +423,22 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         letter-spacing: 0.05em;
       }
       .sky {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
+        display: none;
+        position: relative;
+        grid-column: 2;
+        grid-row: 1;
+        block-size: 60px;
+        overflow: clip;
         pointer-events: none;
         opacity: 0.58;
       }
       .sun,
       .moon {
         position: absolute;
-        right: 23%;
-        top: -45px;
-        width: 160px;
-        height: 160px;
+        inset-inline-end: 12px;
+        inset-block-start: 1px;
+        width: 56px;
+        height: 56px;
         border-radius: 50%;
       }
       .sun {
@@ -442,19 +451,18 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         animation: breathe 6s ease-in-out infinite;
       }
       .moon {
-        width: 120px;
-        height: 120px;
-        top: -24px;
-        right: 24%;
+        width: 44px;
+        height: 44px;
+        inset-block-start: 5px;
         background: transparent;
-        box-shadow: -25px 18px 0 color-mix(in srgb, #aab6ff 32%, transparent);
+        box-shadow: -12px 7px 0 color-mix(in srgb, #aab6ff 32%, transparent);
       }
       .cloud {
         position: absolute;
-        right: 20%;
-        top: 30px;
-        width: 125px;
-        height: 40px;
+        inset-inline-end: 13px;
+        inset-block-end: 5px;
+        width: 100px;
+        height: 30px;
         border-radius: 99px;
         background: color-mix(
           in srgb,
@@ -473,20 +481,20 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
       }
       .cloud::before {
         left: 18px;
-        width: 54px;
-        height: 54px;
+        width: 45px;
+        height: 45px;
       }
       .cloud::after {
         right: 18px;
-        width: 42px;
-        height: 42px;
+        width: 34px;
+        height: 34px;
       }
       .wind-lines {
         position: absolute;
-        right: calc(20% + 105px);
-        top: 8px;
-        width: 112px;
-        height: 76px;
+        inset-inline-start: 4px;
+        inset-block-start: 0;
+        width: clamp(76px, 11cqw, 108px);
+        height: 56px;
         overflow: visible;
         fill: none;
         stroke: var(--primary-text-color);
@@ -506,9 +514,12 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         25%, 55% { stroke-dashoffset: 0; opacity: 1; transform: translateX(0); }
         85%, 100% { stroke-dashoffset: -100; opacity: 0; transform: translateX(5px); }
       }
-      @container(max-width:720px) {
-        .sun, .cloud, .moon { right: -25px; opacity: 0.4; }
-        .wind-lines { right: 85px; top: 6px; width: 94px; height: 64px; }
+      @container (min-width: 720px) {
+        .weather-summary:has(.sky) {
+          grid-template-columns: minmax(0, 1fr) clamp(150px, 22cqw, 212px);
+          gap: 16px;
+        }
+        .sky { display: block; }
       }
       @keyframes breathe {
         50% {
@@ -1207,7 +1218,7 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
     return html`<ha-card
         class="hero"
         style=${`--luma-accent:${accent};--tone:${accent}`}
-        >${this.renderWeatherFx(state, windKmh ?? 0)}
+        >
         <div class="content">
           <div class="top">
             <div class="weather-icon">
@@ -1217,7 +1228,10 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
             </div>
             <h2>${this.greeting()}</h2>
             <button class="subtitle weather-link" aria-label=${localized(this.hass,`Weather: ${subtitle}`,`Időjárás: ${subtitle}`)} @click=${()=>runAction(this,this.hass!,this.config?.tap_action||{action:"more-info"},this.config?.weather_entity)}>${subtitle}<ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></button>
-            ${this.clothingAdvice()}
+            <div class="weather-summary">
+              ${this.clothingAdvice()}
+              ${this.renderWeatherFx(state, windKmh ?? 0)}
+            </div>
             <div class=${`status ${critical||missing||issues.length?"needs-attention":""}`}>
               <button
                 class="active interactive"
