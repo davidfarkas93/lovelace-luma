@@ -1,6 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
 import '../src/index';
 import { renderCard } from '../storybook/render-card';
+import { html } from 'lit';
+import { ref } from 'lit/directives/ref.js';
+import { createMockHass } from '../storybook/mock-hass';
+import type { LovelaceCard } from '../src/types';
 
 const meta:Meta={title:'Design review/Dashboard overview'};
 export default meta;
@@ -32,3 +36,35 @@ export const Overview:Story={render:()=>renderCard('custom:luma-dashboard-grid-c
   {card:{type:'custom:luma-metric-card',name:'Solar today',display:'dashboard',entity:'sensor.solar',secondary_entity:'sensor.forecast',secondary_prefix:'Forecast: ',comparison_visual:true,icon:'mdi:solar-panel'}},
   {card:{type:'custom:luma-agenda-card',calendar_entities:['calendar.family'],todo_entity:'todo.shopping',calendar_card:{type:'entities',entities:['calendar.family']},todo_card:{type:'entities',entities:['todo.shopping']}}},
  ]},states,1200)};
+
+// Visual design study: the reminder is deliberately mocked and does not change HA data.
+export const ReminderAsSeparateRow:Story={render:()=>html`
+ <style>
+  .reminder-demo{box-sizing:border-box;width:1380px;max-width:calc(100vw - 32px);padding:28px;background:#0d141c;color:#c1c8d3;font-family:system-ui,sans-serif;--primary-text-color:#c1c8d3;--secondary-text-color:#929eac;--ha-card-background:#17222e;--card-background-color:#17222e;--primary-background-color:#0d141c;--primary-color:#289dff;--success-color:#00ba83;--warning-color:#ffa456;--error-color:#f46b6b}
+  .reminder-demo *{box-sizing:border-box}.reminder-heading{margin:0 0 18px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#929eac}.reminder-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:14px}.reminder-layout>luma-home-hero-card,.reminder-layout>luma-comfort-card,.reminder-layout>luma-gate-group-card{display:block;min-width:0}.reminder-bar{grid-column:1/-1;display:flex;align-items:center;gap:14px;min-height:60px;padding:10px 14px;border:1px solid #554433;border-radius:16px;background:linear-gradient(100deg,#292723,#19212a);font-size:13px}.reminder-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#493429;color:#ffad63;font-size:19px;flex:none}.reminder-copy{display:flex;align-items:baseline;gap:12px;flex:1;min-width:0}.reminder-title{font-weight:700;color:#ffad63}.reminder-detail{font-weight:550}.reminder-button{border:0;border-radius:10px;padding:10px 16px;background:#513d2d;color:#ffad63;font:inherit;font-weight:700;cursor:pointer}.reminder-note{margin:24px 0 0;color:#929eac;font-size:12px}
+  @media(max-width:800px){.reminder-layout{grid-template-columns:1fr 1fr}.reminder-layout>luma-home-hero-card{grid-column:1/-1}.reminder-bar{grid-column:1/-1}}
+  @media(max-width:520px){.reminder-layout{grid-template-columns:1fr}.reminder-layout>luma-home-hero-card,.reminder-bar{grid-column:1}.reminder-copy{align-items:flex-start;flex-direction:column;gap:2px}.reminder-bar{gap:10px}.reminder-button{padding:10px}}
+ </style>
+ <section class="reminder-demo">
+  <div class="reminder-heading">Külön sáv · aktív emlékeztető</div>
+  <div class="reminder-layout">
+   <luma-home-hero-card ${ref(node=>{if(node){const c=node as HTMLElement&LovelaceCard;c.setConfig({type:'custom:luma-home-hero-card',weather_entity:'weather.home',display:'summary',alarm_entity:'alarm_control_panel.home',active_label:'aktív világítás',active:{include:[{domain:'light',state:'on'}]},active_action:{action:'none'}});c.hass=createMockHass({...states,'alarm_control_panel.home':{state:'armed_night'}});}})}></luma-home-hero-card>
+   <luma-comfort-card ${ref(node=>{if(node){const c=node as HTMLElement&LovelaceCard;c.setConfig({type:'custom:luma-comfort-card',display:'dashboard',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity'});c.hass=createMockHass(states);}})}></luma-comfort-card>
+   <luma-gate-group-card ${ref(node=>{if(node){const c=node as HTMLElement&LovelaceCard;c.setConfig({type:'custom:luma-gate-group-card',name:'Bejutás',gates:[{entity:'cover.garage',name:'Garázs',kind:'cover'},{entity:'cover.gate',name:'Nagykapu',kind:'cover'}]});c.hass=createMockHass({...states,'cover.gate':{state:'closed'}});}})}></luma-gate-group-card>
+   <div class="reminder-bar"><div class="reminder-icon" aria-hidden="true">♻</div><div class="reminder-copy"><span class="reminder-title">Hulladék</span><span class="reminder-detail">Holnap · Kommunális + Műanyag</span></div><button class="reminder-button" type="button" aria-label="Példa: kész">Kész</button></div>
+  </div>
+  <p class="reminder-note">Helyi látványterv · a gomb nem vezérel valódi eszközt</p>
+ </section>`};
+
+const noticeHero={type:'custom:luma-home-hero-card',weather_entity:'weather.home',alarm_entity:'alarm_control_panel.home',active_label:'aktív világítás',active:{include:[{domain:'light',state:'on'}]},active_action:{action:'none'},waste_entity:'sensor.waste_days',waste_ack_entity:'input_boolean.waste_done',waste_items:[{entity:'sensor.general_waste',name:'Kommunális'},{entity:'sensor.plastic_waste',name:'Műanyag'}],waste_days:2,waste_path:'#waste'};
+const noticeStates={...states,'alarm_control_panel.home':{state:'armed_night'},'sensor.waste_days':{state:1},'input_boolean.waste_done':{state:'off'},'sensor.general_waste':{state:1,attributes:{daysTo:1}},'sensor.plastic_waste':{state:1,attributes:{daysTo:1}}};
+const realNoticeLayout=(mode:'active'|'clear'|'multiple')=>renderCard('custom:luma-dashboard-grid-card',{columns:4,tablet_columns:2,mobile_columns:1,items:[
+ {span:2,tablet_span:2,card:{...noticeHero,display:'summary',banners_location:'separate'}},
+ {card:{type:'custom:luma-comfort-card',display:'dashboard',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity'}},
+ {card:{type:'custom:luma-gate-group-card',name:'Bejutás',gates:[{entity:'cover.garage',name:'Garázs',kind:'cover'}]}},
+ {span:4,tablet_span:2,card:{...noticeHero,display:'notices',...(mode==='multiple'?{banners:[{entity:'sensor.irrigation',label:'Öntözés',state:'Idle',state_label:'Aktív program',icon:'mdi:sprinkler',color:'var(--primary-color)',tap_action:{action:'more-info'}}]}:{})}},
+ {span:4,tablet_span:2,card:{type:'custom:luma-room-strip-card',name:'Szobák',rooms:[{name:'Nappali',icon:'mdi:sofa',temperature_entity:'sensor.temperature',light_entity:'light.living_room',cover_entity:'cover.blind'}]}},
+]},mode==='clear'?{...noticeStates,'input_boolean.waste_done':{state:'on'}}:noticeStates,1400);
+export const WorkingNotice:Story={render:()=>realNoticeLayout('active')};
+export const WorkingNoticeEmpty:Story={render:()=>realNoticeLayout('clear')};
+export const WorkingNoticeMultiple:Story={render:()=>realNoticeLayout('multiple')};

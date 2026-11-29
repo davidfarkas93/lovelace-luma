@@ -15,6 +15,7 @@ export class LumaDashboardGridCard extends LitElement implements LovelaceCard {
  static styles=[lumaTokens,css`
  :host{display:block;min-width:0;container-type:inline-size}.grid{display:grid;grid-template-columns:repeat(var(--columns),minmax(0,1fr));gap:var(--gap);align-items:stretch}
  .item{display:grid;min-width:0;grid-column:span var(--span)}.item>*{min-width:0;height:100%}
+ .item:has(> [hidden]){display:none}
  @container(max-width:1023px){.grid{grid-template-columns:repeat(var(--tablet),minmax(0,1fr))}.item{grid-column:span var(--tablet-span)}}
  @container(max-width:599px){.grid{grid-template-columns:repeat(var(--mobile),minmax(0,1fr))}.item{grid-column:span var(--mobile-span)}}
  `];

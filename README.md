@@ -951,6 +951,8 @@ cards:
 The popup has a scrim, a draggable dismiss handle, and an edit-mode preview so
 it remains selectable in the Lovelace editor.
 
+To show the Home Hero's activity notices in a separate full-width dashboard-grid row, set `banners_location: separate` on the summary and add a second `luma-home-hero-card` with `display: notices` in its own full-width grid item. Give both cards the same notice-related configuration (`waste_*`, irrigation, appliances and `banners`); the notice card uses the same visibility rules and actions. It hides itself and its grid row when no notice is active. The default remains `banners_location: inline`.
+
 The Home Hero accepts optional `weather_advice_entity`, a sensor containing a short
 forecast-based clothing suggestion. Home Insights 0.10 also publishes a bounded,
 weather-only morning/afternoon/evening projection from today's remaining native
