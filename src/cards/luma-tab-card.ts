@@ -26,6 +26,7 @@ export class LumaTabCard extends LitElement implements LovelaceCard{
   .content{padding:10px 14px 14px;min-width:0;--mdc-typography-body1-font-size:14px;--mdc-typography-body2-font-size:12px}
   .loading{padding:16px 0;color:var(--luma-muted);font-size:12px}
   :host([dashboard]){display:grid;height:100%}.shell.dashboard{box-sizing:border-box;height:100%;padding-top:2px}.dashboard-title{padding:16px 20px 0;color:var(--luma-muted);font-size:var(--luma-text-xs);font-weight:750;letter-spacing:.08em;text-transform:uppercase}.dashboard .tabs{margin:4px 14px 0}.dashboard .content{padding:10px 20px 16px}
+  @media(min-width:600px){.dashboard .content{max-height:240px;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}}
   @container(max-width:360px){.tabs{margin:0 10px}.content{padding:8px 12px 12px}button{gap:4px;padding:8px 3px;font-size:11px;overflow-wrap:normal}button ha-icon{--mdc-icon-size:15px}}
   @container (max-width: 480px) {.content > luma-history-card::part(frame){padding:0;border:0;background:transparent;box-shadow:none}}
  `];

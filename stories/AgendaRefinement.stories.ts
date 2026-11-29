@@ -21,7 +21,7 @@ class AgendaFixture extends LitElement {
   label{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;cursor:pointer}input[type=checkbox]{width:18px;height:18px;accent-color:var(--primary-color)}label:has(:checked) span{text-decoration:line-through;color:var(--secondary-text-color)}
   .empty{margin:0;padding:14px 0;color:var(--secondary-text-color);font-size:12px}
  `];
- setConfig(config:typeof this.config){this.config=config;if(config.empty)this.items=[];this.requestUpdate();}
+ setConfig(config:typeof this.config){this.config=config;if(config.empty)this.items=[];else if(config.long&&config.kind==='shopping')this.items=['Tej','Kenyér','Zöldségek','Paradicsom','Rizs','Kávé','Tészta','Alma','Sajt','Liszt','Tea','Joghurt'];this.requestUpdate();}
  render(){return this.config.kind==='shopping'?html`
   <form @submit=${(e:SubmitEvent)=>{e.preventDefault();const input=this.renderRoot.querySelector<HTMLInputElement>('input[type=text]')!;if(input.value.trim()){this.items=[...this.items,input.value.trim()];input.value='';this.requestUpdate();}}}><input type="text" aria-label="Új tétel" placeholder="Új tétel hozzáadása"><button aria-label="Hozzáadás">+</button></form>
   ${!this.items.length?html`<p class="empty">Minden megvan a bevásárláshoz.</p>`:this.items.map(item=>html`<label><input type="checkbox"><span>${item}</span></label>`)}
@@ -33,7 +33,7 @@ class AgendaFixture extends LitElement {
 if(!customElements.get('luma-story-agenda-fixture'))customElements.define('luma-story-agenda-fixture',AgendaFixture);
 function preview(initial=0,empty=false,long=false){
  const card=document.createElement('luma-tab-card')as LovelaceCard;
- card.setConfig({type:'custom:luma-tab-card',initial_tab:initial,tabs:[{name:'Naptár',icon:'mdi:calendar-month-outline',card:{type:'custom:luma-story-agenda-fixture',empty,long}},{name:'Bevásárlólista',icon:'mdi:cart-outline',card:{type:'custom:luma-story-agenda-fixture',kind:'shopping',empty}}]});card.hass=createMockHass({});
+ card.setConfig({type:'custom:luma-tab-card',display:'dashboard',name:'Napirend',initial_tab:initial,tabs:[{name:'Naptár',icon:'mdi:calendar-month-outline',card:{type:'custom:luma-story-agenda-fixture',empty,long}},{name:'Bevásárlólista',icon:'mdi:cart-outline',card:{type:'custom:luma-story-agenda-fixture',kind:'shopping',empty,long}}]});card.hass=createMockHass({});
  return html`<div style="width:min(600px,calc(100vw - 32px))"><luma-heading-card .hass=${card.hass} .config=${{heading:'Napirend',description:'Következő események és feladatok',icon:'mdi:calendar-check-outline'}}></luma-heading-card>${card}<p style="font-size:11px;color:var(--secondary-text-color);margin:12px 4px">Mintatartalom: a füles keret valódi Luma-komponens; a naptár és a lista vizuális előnézet.</p></div>`;
 }
 const meta:Meta={title:'Design review/Agenda',parameters:{docs:{description:{component:'Real Luma tab shell with illustrative calendar and shopping-list fixtures. Calendar deployment styling is recorded in docs/agenda-refinement.md. Native HA child-card rendering must be checked before deployment.'}}}};export default meta;type Story=StoryObj;
@@ -41,3 +41,5 @@ export const Calendar:Story={render:()=>preview()};
 export const Shopping:Story={render:()=>preview(1)};
 export const LongEvents:Story={render:()=>preview(0,false,true)};
 export const Empty:Story={render:()=>preview(0,true)};
+
+export const LongShopping:Story={render:()=>preview(1,false,true)};
