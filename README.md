@@ -1668,6 +1668,25 @@ the state label still names the actual mode/activity. The menu supports arrow
 keys, Escape and outside dismissal. Selection remains authoritative to HA.
 Keyboard order follows direct modes → more modes → settings.
 
+### Responsive home overview
+
+A home overview can combine five reusable cards inside `custom:luma-dashboard-grid-card`.
+Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` with
+`card`, optional `span`, `tablet_span`, and `mobile_span` per item. Spans are clamped
+ to the available columns. `luma-home-heading-card` accepts `weather_entity`, optional
+`name`, `weather_advice_entity` and `tap_action`. `luma-home-hero-card` supports
+`display: summary` for a compact state overview.
+
+`luma-gate-group-card` accepts `name` and a `gates` list using the individual gate
+card's entity, state entity, name, kind and pedestrian entity. `luma-room-strip-card`
+accepts `name`, `rooms` (room-card configurations), and an optional `tap_action`.
+`luma-metric-group-card` accepts `name` and `items` (metric-card configurations).
+The metric card's `display: dashboard` can optionally show `comparison_visual: true`
+when `secondary_entity` uses the same unit; it shows the actual percentage and caps
+the bar at 100%. Missing or non-positive reference values hide the comparison.
+Camera and tab cards also support `display: dashboard`. See **Design review /
+Dashboard overview** for a complete example with synthetic data.
+
 ### Compact garden and system summaries (v0.64.0)
 
 `custom:luma-metric-card` supports two optional presentation variants:

@@ -12,7 +12,7 @@ interface Config {
   pedestrian_entity?:string;
   name?:string;
   kind?:"cover"|"switch";
-  display?:"full"|"popover";
+  display?:"full"|"popover"|"tile";
 }
 
 const stateLabelsHu:Record<string,string>={
@@ -46,6 +46,8 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
     .action.primary{color:var(--tone);background:color-mix(in srgb,var(--tone) 13%,transparent)}.action.confirm{color:var(--warning-color);background:color-mix(in srgb,var(--warning-color) 16%,transparent)}
     ha-card.compact{display:block;padding:0;overflow:hidden;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
     .compact .summary{width:100%;grid-template-columns:46px minmax(0,1fr) auto;padding:16px;box-sizing:border-box;cursor:pointer}.compact .hint{white-space:normal;overflow-wrap:anywhere}.compact .status{margin-left:3px}
+    ha-card.tile{background:color-mix(in srgb,var(--primary-text-color) 4%,var(--luma-surface));border:1px solid var(--luma-border);box-shadow:none;border-radius:var(--luma-radius-control)}
+    .tile .summary{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "status";gap:4px;padding:12px;min-height:72px}.tile .copy{grid-area:copy}.tile .status{grid-area:status;justify-self:start;margin:0;font-size:var(--luma-text-xs)}.tile .hint,.tile .summary>.icon{display:none}.tile .title{overflow-wrap:anywhere;font-size:var(--luma-text-sm)}
     .scrim{position:fixed;inset:0;z-index:998;background:transparent;border:0;padding:0;cursor:default}.popover{position:fixed;z-index:999;display:grid;gap:13px;width:min(360px,calc(100vw - 24px));padding:15px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);border-radius:22px;background:color-mix(in srgb,var(--luma-surface) 94%,transparent);box-shadow:0 24px 70px rgba(0,0,0,.22),0 4px 16px color-mix(in srgb,var(--tone) 10%,transparent);backdrop-filter:blur(22px) saturate(1.25);animation:appear .18s cubic-bezier(.2,.8,.2,1);transform-origin:top center}
     .popover-head{display:grid;grid-template-columns:38px minmax(0,1fr) 44px;align-items:center;gap:10px}.popover-head .icon{width:38px;height:38px;border-radius:13px}.popover-head .icon ha-icon{--mdc-icon-size:20px}.popover-title{font-size:var(--luma-text-md);font-weight:var(--luma-weight-title)}.popover-state{margin-top:2px;color:var(--tone);font-size:var(--luma-text-xs);font-weight:680}.close{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;color:var(--luma-muted);background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);cursor:pointer}.close ha-icon{--mdc-icon-size:18px}
     .popover .actions{padding:5px}.popover .action{cursor:pointer}.popover .primary{min-height:44px;color:#fff;background:var(--tone)}.popover .primary.confirm{color:var(--primary-text-color);background:color-mix(in srgb,var(--warning-color) 24%,var(--luma-surface))}.popover .primary.confirm:hover{background:color-mix(in srgb,var(--warning-color) 32%,var(--luma-surface))}.popover .primary:hover{background:color-mix(in srgb,var(--tone) 86%,#000)}.popover .action:disabled{opacity:.42;pointer-events:none}.details{border:0;background:transparent;color:var(--luma-muted);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
@@ -53,6 +55,7 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
     @keyframes appear{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
     @media(max-width:420px){ha-card{padding:13px}.summary{grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.icon{width:42px;height:42px;border-radius:14px}.actions{gap:5px}.action{padding:0 10px;font-size:12px}.action ha-icon{--mdc-icon-size:17px}}
     @media(max-width:420px){.compact .summary{grid-template-columns:38px minmax(0,1fr);grid-template-areas:"gate-icon gate-copy" "gate-icon gate-status";gap:3px 10px;padding:13px}.compact .icon{grid-area:gate-icon;align-self:center;width:38px;height:38px;border-radius:13px}.compact .copy{grid-area:gate-copy}.compact .title{white-space:normal;line-height:1.15}.compact .hint{margin-top:2px}.compact .status{grid-area:gate-status;justify-self:start;margin:2px 0 0;padding:4px 0;font-size:11px}.popover{padding:13px}.popover .actions{display:grid;grid-template-columns:minmax(0,1fr) auto}.popover .action{padding:0 12px}}
+    @media(max-width:420px){.compact.tile .summary{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "status";gap:4px;padding:12px}.compact.tile .copy{grid-area:copy}.compact.tile .status{grid-area:status;padding:0}.compact.tile .hint{display:none}}
     @media(prefers-reduced-motion:reduce){ha-card,.action,.popover{animation:none;transition:none}}
   `,lumaSurfaceStyles];
 
@@ -118,8 +121,8 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
       const confirming=this.pending===id;
       return html`<button class=${`action ${primaryButton?"primary":""} ${confirming?"confirm":""}`} ?disabled=${unavailable||this.busy} @click=${()=>this.act(id,domain,service,target)}><ha-icon icon=${confirming?"mdi:check":buttonIcon}></ha-icon><span>${this.busy?localized(this.hass,"Sending…","Küldés…"):confirming?localize(this.hass,"confirm"):label}</span></button>`;
     };
-    if(c.display==="popover")return html`
-      <ha-card class="compact" style=${`--tone:${tone}`}>
+    if(c.display==="popover"||c.display==="tile")return html`
+      <ha-card class=${`compact ${c.display==="tile"?"tile":""}`} style=${`--tone:${tone}`}>
         <button class="summary" aria-haspopup="dialog" aria-expanded=${this.popoverOpen} @click=${()=>this.toggleActionPopover()}>
           <span class="icon"><ha-icon icon=${icon}></ha-icon></span>
           <span class="copy"><span class="title">${c.name||localized(this.hass,"Gate","Kapu")}</span><span class="hint">${localize(this.hass,"tap_to_control")}</span></span>

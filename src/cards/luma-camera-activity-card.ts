@@ -21,6 +21,7 @@ interface CameraEvent {
 }
 interface Config {
   type: string;
+  display?: "default" | "dashboard";
   name?: string;
   cameras: CameraItem[];
   events_attribute?: string;
@@ -380,11 +381,14 @@ export class LumaCameraActivityCard extends LitElement implements LovelaceCard {
       :host{container-type:inline-size}ha-card{grid-template-columns:128px minmax(0,1fr);min-height:112px}.media{min-height:112px}.content{padding:14px;gap:10px}.eyebrow{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--luma-muted)}.eyebrow ha-icon{--mdc-icon-size:15px}.title{font-size:14px;font-weight:650;margin-top:0;line-height:1.4}.event-kind{font-size:11px;font-weight:500;color:var(--luma-muted)}.time{font-size:11px;margin-top:4px}.actions{flex-wrap:wrap;overflow:visible;gap:4px}.action{min-height:44px;font-size:11px;font-weight:500;padding:8px;border-radius:10px;background:transparent;color:var(--primary-text-color);width:auto}.action:hover{background:var(--luma-hover-surface)}.action span{display:inline}.all{display:inline-flex}.live-label{font-size:10px;color:var(--luma-muted);flex-basis:100%}.placeholder::after{animation:none;display:none}.placeholder.loading::after{display:block;animation:shimmer 1.5s infinite}.media-play{width:36px;height:36px}.media-caption{position:absolute;left:8px;top:8px;padding:4px 6px;border-radius:6px;font-size:10px;color:white;background:#0009}.action.primary{background:transparent;color:var(--primary-text-color)}
       @container(max-width:380px){ha-card{grid-template-columns:96px minmax(0,1fr)}.content{padding:12px;gap:8px}.action{padding:6px}.media-play{right:8px;bottom:8px}}
       @container(max-width:260px){ha-card{grid-template-columns:1fr}.media{min-height:110px}}
+      :host([dashboard]){display:grid;height:100%}.dashboard{box-sizing:border-box;height:100%;padding:18px 20px;grid-template-columns:76px minmax(0,1fr);grid-template-areas:'head head' 'media copy' 'actions actions';grid-template-rows:auto auto 1fr;gap:10px;align-content:start;background:linear-gradient(135deg,color-mix(in srgb,var(--primary-color) 8%,var(--luma-surface)),var(--luma-surface))}.dashboard .dashboard-title{grid-area:head;display:flex;align-items:start;justify-content:space-between;gap:8px;color:var(--luma-muted);font-size:var(--luma-text-xs);font-weight:750;letter-spacing:.08em;text-transform:uppercase}.dashboard .event-age{white-space:nowrap;padding:4px 7px;border-radius:99px;background:color-mix(in srgb,var(--primary-color) 12%,var(--luma-surface));color:var(--primary-text-color);font-size:10px;letter-spacing:0;text-transform:none;font-weight:600}.dashboard .media{grid-area:media;min-height:65px;height:65px;border-radius:var(--luma-radius-control)}.dashboard .content{display:contents}.dashboard .copy{grid-area:copy;min-width:0;align-self:center}.dashboard .actions{grid-area:actions;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:6px;margin-top:2px}.dashboard .action{box-sizing:border-box;justify-content:flex-start;min-width:0;width:100%;min-height:40px;padding:7px 9px;gap:7px;border:1px solid var(--luma-border);border-radius:10px;background:color-mix(in srgb,var(--primary-text-color) 4%,transparent)}.dashboard .action.all{margin-left:0}.dashboard .action ha-icon{flex:0 0 16px}.dashboard .action span{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.dashboard .time{overflow-wrap:anywhere}.dashboard .media-caption{font-size:9px}
+      .dashboard .media{background:linear-gradient(135deg,color-mix(in srgb,var(--primary-color) 19%,var(--luma-surface)),color-mix(in srgb,var(--primary-text-color) 5%,var(--luma-surface)));border:1px solid var(--luma-border)}
       @media(prefers-reduced-motion:reduce){.placeholder.loading::after{animation:none}.media img{transition:none}}
     `,
   ];
   setConfig(c: Config) {
     if (!c?.cameras?.length) throw Error("cameras required");
+    this.toggleAttribute("dashboard",c.display === "dashboard");
     this.config = {
       events_attribute: "events",
       ...c,
@@ -513,13 +517,13 @@ export class LumaCameraActivityCard extends LitElement implements LovelaceCard {
     if (!this.hass || !this.config) return nothing;
     const latest = this.latest(),
       m = meta[latest?.event.type || "motion"] || {
-        label: latest?.event.type || localized(this.hass,"Activity","Aktivitás"),
+        label: localized(this.hass,"Activity","Aktivitás"),
         icon: "mdi:motion-sensor",
         color: "var(--primary-color)",
       };
     const unavailable=this.config.cameras.some(c=>!entityAvailable(this.hass!.states[c.timeline_entity]));
-    return html`<ha-card style="--tone:var(--luma-state-neutral)"
-        ><button
+    return html`<ha-card class=${this.config.display === "dashboard" ? "dashboard" : ""} style="--tone:var(--luma-state-neutral)"
+        >${this.config.display === "dashboard" ? html`<div class="dashboard-title"><span>${this.config.name || localized(this.hass,"Camera activity","Kameraaktivitás")}</span>${latest?.event.timestamp?html`<span class="event-age">${this.relative(latest.event.timestamp)}</span>`:nothing}</div>` : nothing}<button
           class="media"
           aria-label=${localized(this.hass,"Play latest recording","Legutóbbi felvétel lejátszása")}
           ?disabled=${!latest?.event.url}
@@ -546,11 +550,11 @@ export class LumaCameraActivityCard extends LitElement implements LovelaceCard {
         <div class="content">
           <div class="copy">
             <div class="title">
-              ${latest ? html`${latest.camera.name}<span class="event-kind"> · ${localized(this.hass,{Személy:"Person",Jármű:"Vehicle",Állat:"Animal",Csengetés:"Doorbell",Mozgás:"Motion",Csomag:"Package"}[m.label]||m.label,m.label)}</span>` : unavailable?localized(this.hass,"Activity unavailable","Aktivitás nem elérhető"):localized(this.hass,"No recent events","Nincs friss esemény")}
+              ${latest ? html`${latest.camera.name}<span class="event-kind" title=${latest.event.type || ""}> · ${localized(this.hass,{Személy:"Person",Jármű:"Vehicle",Állat:"Animal",Csengetés:"Doorbell",Mozgás:"Motion",Csomag:"Package"}[m.label]||m.label,m.label)}</span>` : unavailable?localized(this.hass,"Activity unavailable","Aktivitás nem elérhető"):localized(this.hass,"No recent events","Nincs friss esemény")}
             </div>
             <div class="time">
               ${latest
-                ? `${this.relative(latest.event.timestamp)} · ${localized(this.hass,"latest event","legutóbbi esemény")}`
+                ? `${this.config.display === "dashboard" ? "" : `${this.relative(latest.event.timestamp)} · `}${localized(this.hass,"latest event","legutóbbi esemény")}`
                 : localized(this.hass,"Use the live-view buttons to open cameras","A kamerák elérhetők az élőkép gombokkal")}
             </div>
           </div>

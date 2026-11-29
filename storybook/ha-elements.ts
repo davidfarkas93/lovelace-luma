@@ -30,6 +30,10 @@ const iconGlyphs: Record<string, string> = {
   "mdi:water-percent": "%",
   "mdi:television": "▣",
   "mdi:air-purifier": "≋",
+  "mdi:solar-panel": "☀", "mdi:robot-mower": "◌", "mdi:sprinkler": "♧",
+  "mdi:camera-off-outline": "◉", "mdi:camera-outline": "◉", "mdi:doorbell-video": "▣",
+  "mdi:garage": "⌂", "mdi:tree": "♧", "mdi:timeline-clock-outline": "◷",
+  "mdi:calendar-month-outline": "▦", "mdi:cart-outline": "◫",
 };
 
 class HaCard extends HTMLElement {

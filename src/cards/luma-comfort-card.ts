@@ -12,7 +12,7 @@ import type {HomeAssistant,LumaAction,LovelaceCard} from '../types';
 interface ClimateMode {mode:string;name?:string;icon?:string}
 interface ComfortRoom {name:string;icon?:string;temperature_entity:string;humidity_entity?:string;climate_entity?:string}
 interface Config extends ComfortThresholds {
-  display?:'summary'|'details';rooms?:ComfortRoom[];context_entities?:{entity:string;name:string;icon?:string;decimals?:number}[];details_action?:LumaAction;
+  display?:'summary'|'details'|'dashboard';rooms?:ComfortRoom[];context_entities?:{entity:string;name:string;icon?:string;decimals?:number}[];details_action?:LumaAction;
   type:string;name?:string;icon?:string;temperature_entity:string;humidity_entity:string;
   temperature_label?:string;humidity_label?:string;pm25_label?:string;
   pm25_entity?:string;outdoor_temperature_entity?:string;heating_entity?:string;air_conditioner_entity?:string;
@@ -25,6 +25,7 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
   @state() private config?:Config;
   static styles=[lumaTokens,lumaInteractionStyles,lumaSurfaceStyles,lumaStatusStyles,css`
     :host{container-type:inline-size;min-width:0}
+    :host([dashboard]){display:grid;height:100%}
     .card{padding:14px;display:grid;gap:8px}
     .header{width:100%;padding:0;border:0;background:transparent;text-align:left;color:inherit;border-radius:14px;display:flex;align-items:center;gap:10px;min-width:0}
     .icon{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;border-radius:14px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
@@ -83,11 +84,13 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     @container(max-width:360px){.card{padding:12px;gap:8px}.header{gap:8px}.icon{width:44px;height:44px}.name{font-size:14px}.status{font-size:11px}.metric-value{font-size:16px;gap:3px;padding:4px 5px}.metrics{gap:6px}.metric{padding:6px}.unit{font-size:10px}.trend{font-size:11px;margin-left:0}}
     @container(min-width:271px) and (max-width:320px){.metric{padding:6px 4px}.metric-value{font-size:15px;gap:2px;padding:4px}.unit{font-size:9px}.trend{font-size:10px}}
     @container(max-width:270px){.header{flex-wrap:wrap}.status{order:3}.metrics{grid-template-columns:1fr}.metric{min-height:44px}.climate-header{flex-wrap:wrap}.climate-state{margin-left:0}.settings{margin-left:0}}
+    .card.dashboard{box-sizing:border-box;height:100%;align-content:start}.dashboard .icon{display:none}.dashboard .header{gap:6px}.dashboard .summary-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}.dashboard .metric{padding:5px 3px;min-height:48px}.dashboard .metric-label{font-size:10px}.dashboard .metric-value{font-size:15px;gap:2px;padding:4px 0}.dashboard .unit{font-size:9px}.dashboard .summary-metrics .metric+.metric:before{display:none}
+    @container(max-width:190px){.dashboard .summary-metrics{grid-template-columns:1fr}.dashboard .metric{min-height:40px}}
   `,lumaRoomActivityStyles];
   setConfig(c:Config){
     if(!c?.temperature_entity||!c?.humidity_entity)throw Error('Luma comfort requires temperature and humidity entities.');
     if(c.climate&&!c.climate.entity?.startsWith('climate.'))throw Error('Luma comfort climate.entity must be a climate entity.');
-    this.config=c;
+    this.toggleAttribute('dashboard',c.display==='dashboard');this.config=c;
   }
   getCardSize(){return this.config?.climate?3:2}
   protected shouldUpdate(changed:PropertyValues<this>){
@@ -151,7 +154,7 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     const activity=comfortActivity(this.hass,{...c,air_conditioner_entity:c.climate?undefined:c.air_conditioner_entity});
     const navigable=c.tap_action&&c.tap_action.action!=='none';
     const header=html`<span class="icon"><ha-icon icon=${c.icon||'mdi:home-thermometer-outline'}></ha-icon></span><span class="header-copy"><span class="name">${c.name||localized(this.hass,'Comfort','Komfort')}</span>${activity.length?html`<span class="header-activity">${activity.map(a=>html`<span class="operation" style=${`--activity-color:${a.color}`}><ha-icon icon=${a.icon}></ha-icon>${localized(this.hass,a.en,a.hu)}</span>`)}</span>`:nothing}</span><span class="status"><span class="dot" aria-hidden="true"></span>${label}</span>${navigable?html`<ha-icon class="details-cue" icon="mdi:chevron-right"></ha-icon>`:nothing}`;
-    return html`<ha-card class="card" style=${`--tone:${tone}`}>
+    return html`<ha-card class=${`card ${c.display==='dashboard'?'dashboard':''}`} style=${`--tone:${tone}`}>
       ${navigable?html`<button class="header" aria-label=${`${c.name||localized(this.hass,'Comfort','Komfort')} · ${label}${activity.map(a=>` · ${localized(this.hass,a.en,a.hu)}`).join('')} · ${localized(this.hass,'Details and controls','Részletek és vezérlés')}`} @click=${()=>runAction(this,this.hass!,c.tap_action)}>${header}</button>`:html`<div class="header">${header}</div>`}
       <div class="metrics summary-metrics" style=${`--metric-columns:${c.pm25_entity?'repeat(3,minmax(0,1fr))':'repeat(2,minmax(0,1fr))'}`}>
         ${this.metric(c.temperature_entity,c.temperature_label||localized(this.hass,'Indoor','Bent'),1,'°C',result.metrics.temperature)}

@@ -20,6 +20,7 @@ interface Config {
   items?:LumaEntityItem[];
   accent_color?:string;
   tap_action?:LumaAction;
+  display?:"default"|"strip";
 }
 
 @customElement("luma-room-card")
@@ -37,7 +38,13 @@ export class LumaRoomCard extends LitElement implements LovelaceCard {
       .card{padding:12px}.top{grid-template-columns:34px minmax(0,1fr) 14px;gap:8px;min-height:64px;align-content:start}.icon{width:34px;height:34px;border-radius:11px}.icon ha-icon{--mdc-icon-size:20px}.room-copy{display:contents}.name{font-size:13px;line-height:1.3;overflow-wrap:anywhere}.env{grid-column:1/-1;grid-row:2;margin-top:0;line-height:1.4}.arrow{grid-column:3;grid-row:1;--mdc-icon-size:14px}
       .pills{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding-top:10px}.pill-control{width:100%;display:flex;flex-wrap:nowrap;gap:7px;padding:8px;min-height:44px;text-align:left}.pill-control .pill-state{font-size:11px;line-height:1.3;min-width:0;overflow-wrap:anywhere}.pill-control ha-icon{flex-shrink:0}.pill-control .action-cue{margin-left:auto}.pill-control[aria-pressed]::after{margin-left:auto;flex-shrink:0}.legacy .control-name{display:none}.pill-control:not(.legacy){flex-wrap:wrap}
     }
-  `,lumaSurfaceStyles,css`ha-card {background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--luma-surface)),color-mix(in srgb,var(--accent) 3%,var(--luma-surface)));}`];
+  `,lumaSurfaceStyles,css`ha-card {background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 11%,var(--luma-surface)),color-mix(in srgb,var(--accent) 3%,var(--luma-surface)));}
+    ha-card.strip{background:transparent;border:0;border-radius:0;box-shadow:none;padding:18px;min-height:145px}
+    .strip .top{grid-template-columns:22px minmax(0,1fr) 16px;gap:8px;align-items:start;min-height:68px}
+    .strip .icon{width:22px;height:22px;border-radius:0;background:transparent}.strip .icon ha-icon{--mdc-icon-size:18px}
+    .strip .name{font-size:13px}.strip .env{font-size:21px;font-weight:650;color:var(--primary-text-color);margin-top:13px;line-height:1.2}.strip .pills{padding-top:8px;gap:6px}.strip .pill-control{min-height:44px;padding:5px 7px;gap:3px;font-size:10px;flex-wrap:nowrap}.strip .pill-control .action-cue{display:none}.strip .pill-control .pill-state{white-space:nowrap}.strip .pill-control[aria-pressed]::after{display:none}
+    @container(max-width:240px){.strip .top{grid-template-columns:22px minmax(0,1fr) 14px;min-height:68px}.strip .env{grid-column:auto;grid-row:auto}.strip .pills{display:flex}.strip .pill-control{width:auto}.strip .legacy .control-name{display:inline}}
+  `];
 
   setConfig(c:Config){if(!c?.name||!c?.icon)throw new Error("Luma room requires a name and icon.");this.config={items:[],...c}}
   getCardSize(){return 2}
@@ -62,11 +69,13 @@ export class LumaRoomCard extends LitElement implements LovelaceCard {
     const action=c.tap_action||(c.path?{action:"navigate",navigation_path:c.path}as LumaAction:undefined);
     const interactive=action && action.action!=="none";
     const summary=html`<span class="icon"><ha-icon icon=${c.icon}></ha-icon></span><span class="room-copy"><span class="name">${c.name}</span><span class="env" style="display:block">${environment}</span></span>${interactive?html`<ha-icon class="arrow" aria-hidden="true" icon=${["navigate","url","more-info"].includes(action.action)?"mdi:chevron-right":"mdi:gesture-tap"}></ha-icon>`:nothing}`;
-    return html`<ha-card class="card" style=${`--accent:${c.accent_color||"var(--primary-color)"}`}>
+    return html`<ha-card class=${`card ${c.display==="strip"?"strip":""}`} style=${`--accent:${c.accent_color||"var(--primary-color)"}`}>
       ${interactive?html`<button class="top interactive" @click=${()=>runAction(this,this.hass!,action)}>${summary}</button>`:html`<div class="top">${summary}</div>`}
       <div class="pills">${items.length?items.map(item=>{
         const e=this.hass!.states[item.entity],active=this.active(item),tone=this.tone(item,active),itemAction=item.tap_action||{action:"more-info"} as LumaAction;
-        const content=html`<ha-icon aria-hidden="true" icon=${item.icon||entityIcon(e)}></ha-icon><span class="control-name">${item.name||localized(this.hass,"Status","Állapot")}</span>${item.show_state!==false?html`<span class="pill-state">${presentedState(this.hass!,e,item.state_map)}</span>`:nothing}`;
+        const stateText=presentedState(this.hass!,e,item.state_map);
+        const compactState=c.display==='strip'&&!c.items?.length&&item.entity.startsWith('light.')&&entityAvailable(e)?e.state==='on'?localized(this.hass,'On','Be'):e.state==='off'?localized(this.hass,'Off','Ki'):stateText:stateText;
+        const content=html`<ha-icon aria-hidden="true" icon=${item.icon||entityIcon(e)}></ha-icon><span class="control-name">${item.name||localized(this.hass,"Status","Állapot")}</span>${item.show_state!==false?html`<span class="pill-state">${compactState}</span>`:nothing}`;
         return itemAction.action==="none"?html`<span class="pill pill-status" style=${`--pill-color:${tone}`}>${content}</span>`:html`<button class=${`pill pill-control ${!c.items?.length?"legacy":""}`} aria-label=${`${item.name||localized(this.hass,"Status","Állapot")}: ${presentedState(this.hass!,e,item.state_map)}`} title=${`${item.name||localized(this.hass,"Status","Állapot")}: ${presentedState(this.hass!,e,item.state_map)}`} ?disabled=${!["more-info","navigate","url"].includes(itemAction.action)&&!entityAvailable(e)} aria-pressed=${itemAction.action==="toggle"&&entityAvailable(e)?String(active):nothing} style=${`--pill-color:${tone}`} @click=${()=>runAction(this,this.hass!,itemAction,item.entity)}>${content}<ha-icon class="action-cue" aria-hidden="true" icon=${["more-info","navigate","url"].includes(itemAction.action)?"mdi:chevron-right":"mdi:gesture-tap"}></ha-icon></button>`;
       }):html`<span class="empty">${localized(this.hass,"No active quick controls","Nincs aktív gyorsvezérlő")}</span>`}</div>
     </ha-card>`;

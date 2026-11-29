@@ -1,11 +1,14 @@
 import "./cards/luma-hero-card";
 import "./cards/luma-home-hero-card";
+import "./cards/luma-home-heading-card";
 import "./cards/luma-control-card";
 import "./cards/luma-light-fader-card";
 import "./cards/luma-wall-panel-card";
 import "./cards/luma-control-group-card";
 import "./cards/luma-metric-card";
+import "./cards/luma-metric-group-card";
 import "./cards/luma-room-card";
+import "./cards/luma-room-strip-card";
 import "./cards/luma-comfort-card";
 import "./cards/luma-thermostat-list-card";
 import "./cards/luma-climate-card";
@@ -17,6 +20,7 @@ import "./cards/luma-heading-card";
 import "./cards/luma-sensor-grid-card";
 import "./cards/luma-remote-card";
 import "./cards/luma-gate-card";
+import "./cards/luma-gate-group-card";
 import "./cards/luma-cover-card";
 import "./cards/luma-temperature-card";
 import "./cards/luma-disclosure-card";
@@ -46,6 +50,7 @@ import "./cards/luma-waste-card";
 import "./cards/luma-lawn-card";
 import "./cards/luma-battery-card";
 import "./cards/luma-layout-card";
+import "./cards/luma-dashboard-grid-card";
 import "./cards/luma-appliance-card";
 import "./cards/luma-entity-grid-card";
 import "./cards/luma-service-grid-card";
@@ -62,6 +67,11 @@ import "./cards/luma-ev-overview-card";
 import "./cards/luma-ev-solar-readiness-card";
 
 const cards = [
+  { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },
+  { type:"luma-home-heading-card", name:"Luma Home Heading", description:"A compact responsive greeting, current weather and optional clothing advice." },
+  { type:"luma-dashboard-grid-card", name:"Luma Dashboard Grid", description:"Responsive dashboard grid with per-card spans at desktop, tablet and mobile widths." },
+  { type:"luma-gate-group-card", name:"Luma Gate Group", description:"A compact group of individually confirmed gate controls with aggregate state." },
+  { type:"luma-room-strip-card", name:"Luma Room Strip", description:"A responsive shared surface for room summaries and existing room controls." },
   { type:"luma-light-fader-card", name:"Luma Light Fader", description:"Vertical touch brightness control with local drag feedback and one service call on release." },
   { type:"luma-wall-panel-card", name:"Luma Wall Panel", description:"Viewport-filling wall display with vertical light faders, scenes, shutter controls and shortcuts. Explicit-entity updates, no polling." },
   { type:"luma-daily-report-card", name:"Luma Daily Report", description:"Focused previous-day interpretation with a minimal hero presentation and full metadata, evidence and chronology in the shared detail sheet." },
@@ -176,7 +186,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.78.2 ",
+  "%c LUMA %c 0.79.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );
