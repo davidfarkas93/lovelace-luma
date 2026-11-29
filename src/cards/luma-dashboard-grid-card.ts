@@ -4,7 +4,7 @@ import {lumaTokens} from '../styles';
 import type {HomeAssistant,LovelaceCard} from '../types';
 
 interface Item {card:Record<string,unknown>;span?:number;tablet_span?:number;mobile_span?:number}
-interface Config {type:string;items:Item[];columns?:number;tablet_columns?:number;mobile_columns?:number;gap?:number}
+interface Config {type:string;items:Item[];columns?:number;tablet_columns?:number;mobile_columns?:number;gap?:number;bottom_padding?:number}
 type Child=HTMLElement&{hass?:HomeAssistant};
 @customElement('luma-dashboard-grid-card')
 export class LumaDashboardGridCard extends LitElement implements LovelaceCard {
@@ -25,5 +25,5 @@ export class LumaDashboardGridCard extends LitElement implements LovelaceCard {
  private count(n:unknown,fallback:number){const v=Number(n);return Number.isFinite(v)?Math.max(1,Math.min(12,Math.floor(v))):fallback}
  private async mount(){if(!this.container||!this.config)return;const generation=++this.generation,helpers=await window.loadCardHelpers?.();if(!helpers||generation!==this.generation)return;const c=this.config,cols=this.count(c.columns,4),tablet=this.count(c.tablet_columns,2),mobile=this.count(c.mobile_columns,1);this.childCards=[];const nodes=c.items.map(item=>{const holder=document.createElement('div');holder.className='item';const span=this.count(item.span,1);holder.style.setProperty('--span',String(Math.min(cols,span)));holder.style.setProperty('--tablet-span',String(Math.min(tablet,this.count(item.tablet_span,Math.min(span,tablet)))));holder.style.setProperty('--mobile-span',String(Math.min(mobile,this.count(item.mobile_span,1))));const card=helpers.createCardElement(item.card) as Child;card.hass=this.hass;this.childCards.push(card);holder.append(card);return holder});this.container.replaceChildren(...nodes)}
  disconnectedCallback(){++this.generation;super.disconnectedCallback()}
- render(){if(!this.config)return nothing;return html`<div class="grid" style=${`--columns:${this.count(this.config.columns,4)};--tablet:${this.count(this.config.tablet_columns,2)};--mobile:${this.count(this.config.mobile_columns,1)};--gap:${Math.max(0,Math.min(64,Number(this.config.gap??14))||0)}px`}><span></span></div>`}
+ render(){if(!this.config)return nothing;return html`<div class="grid" style=${`--columns:${this.count(this.config.columns,4)};--tablet:${this.count(this.config.tablet_columns,2)};--mobile:${this.count(this.config.mobile_columns,1)};--gap:${Math.max(0,Math.min(64,Number(this.config.gap??14))||0)}px;padding-bottom:${Math.max(0,Math.min(400,Number(this.config.bottom_padding??0))||0)}px`}><span></span></div>`}
 }

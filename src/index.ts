@@ -13,6 +13,7 @@ import "./cards/luma-comfort-card";
 import "./cards/luma-thermostat-list-card";
 import "./cards/luma-climate-card";
 import "./cards/luma-tab-card";
+import "./cards/luma-agenda-card";
 import "./cards/luma-active-card";
 import "./cards/luma-popup-card";
 import "./cards/luma-alarm-card";
@@ -67,6 +68,7 @@ import "./cards/luma-ev-overview-card";
 import "./cards/luma-ev-solar-readiness-card";
 
 const cards = [
+  { type:"luma-agenda-card", name:"Luma Agenda", description:"Compact next calendar events and shopping-list count with configurable detail cards." },
   { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },
   { type:"luma-home-heading-card", name:"Luma Home Heading", description:"A compact responsive greeting, current weather and optional clothing advice." },
   { type:"luma-dashboard-grid-card", name:"Luma Dashboard Grid", description:"Responsive dashboard grid with per-card spans at desktop, tablet and mobile widths." },
@@ -186,7 +188,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.79.2 ",
+  "%c LUMA %c 0.80.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );

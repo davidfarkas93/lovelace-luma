@@ -1668,11 +1668,15 @@ the state label still names the actual mode/activity. The menu supports arrow
 keys, Escape and outside dismissal. Selection remains authoritative to HA.
 Keyboard order follows direct modes → more modes → settings.
 
+### Agenda preview
+
+`custom:luma-agenda-card` displays the next event exposed by each entity in `calendar_entities` (at most two) and the incomplete-item count from `todo_entity`. `calendar_card` and `todo_card` supply the existing Lovelace cards used inside the detail sheet, so their full functionality is preserved. Missing entities display an unavailable message. The preview uses calendar entity state attributes; it is not a full event query.
+
 ### Responsive home overview
 
 A home overview can combine five reusable cards inside `custom:luma-dashboard-grid-card`.
 Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` with
-`card`, optional `span`, `tablet_span`, and `mobile_span` per item. Spans are clamped
+`card`, optional `span`, `tablet_span`, and `mobile_span` per item. Optional `bottom_padding` reserves space for a fixed navigation bar. Spans are clamped
  to the available columns. `luma-home-heading-card` accepts `weather_entity`, optional
 `name`, `weather_advice_entity` and `tap_action`. `luma-home-hero-card` supports
 `display: summary` for a compact state overview.
