@@ -36,3 +36,6 @@ export const CompactClimate:Story={render:()=>renderCard('custom:luma-climate-ca
 export const CompactClimateCooling:Story={render:()=>renderCard('custom:luma-climate-card',{...config.climate,variant:'compact'},{...entities,'climate.ac':{state:'cool',attributes:{...entities['climate.ac'].attributes,hvac_action:'cooling'}}},420)};
 
 export const CompactClimateModes:Story={render:()=>renderCard('custom:luma-climate-card',{...config.climate,variant:'compact',modes:[{mode:'off'},{mode:'cool'},{mode:'heat'},{mode:'dry'}]},entities,420)};
+
+// Dashboard-sized layout with an elevated reading: compare padding and dividers.
+export const DashboardWarning:Story={render:()=>renderCard('custom:luma-comfort-card',{...config,display:'dashboard'},{...entities,'sensor.pm':{state:24}},340)};
