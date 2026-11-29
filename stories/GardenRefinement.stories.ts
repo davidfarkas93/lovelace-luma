@@ -21,3 +21,5 @@ export const Active:Story={render:()=>renderCard('custom:luma-layout-card',garde
 export const Missing:Story={render:()=>renderCard('custom:luma-layout-card',garden,entities('missing'),680)};
 export const NoEvents:Story={render:()=>renderCard('custom:luma-camera-activity-card',camera,entities('empty'),680)};
 export const MainContext:Story={render:()=>renderCard('custom:luma-layout-card',{columns:1,cards:[{type:'custom:luma-home-hero-card',name:'Dávid',weather_entity:'weather.home'},{type:'custom:luma-layout-card',columns:2,tablet_columns:1,mobile_columns:1,cards:[{type:'custom:luma-layout-card',columns:1,cards:[{type:'custom:luma-comfort-card',name:'Komfort',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity',pm25_entity:'sensor.pm',pm25_label:'PM2.5 · Nappali'},{type:'custom:luma-room-card',name:'Nappali',icon:'mdi:sofa',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity',light_entity:'light.living',path:'#living'}]},garden]}]},entities(),1200)};
+
+export const DashboardThumbnail:Story={render:()=>renderCard('custom:luma-camera-activity-card',{...camera,display:'dashboard'},entities(),310)};

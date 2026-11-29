@@ -16,6 +16,8 @@ const states={
  'cover.garage':{state:'closed'},
  'sensor.mower':{state:'Docked'},
  'sensor.irrigation':{state:'Idle'},
+ 'vacuum.robot':{state:'docked'},
+ 'sensor.robot_battery':{state:100,attributes:{unit_of_measurement:'%'}},
  'calendar.family':{state:'off',attributes:{message:'Family gathering',start_time:'2026-12-03 10:00:00'}},
  'todo.shopping':{state:3},
 };
@@ -26,7 +28,7 @@ export const Overview:Story={render:()=>renderCard('custom:luma-dashboard-grid-c
   {card:{type:'custom:luma-comfort-card',display:'dashboard',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity'}},
   {card:{type:'custom:luma-gate-group-card',name:'Access',gates:[{entity:'cover.garage',name:'Garage',kind:'cover'}]}},
   {span:4,tablet_span:2,card:{type:'custom:luma-room-strip-card',name:'Rooms',rooms:[{name:'Living room',icon:'mdi:sofa',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity',light_entity:'light.living_room',cover_entity:'cover.blind'}]}},
-  {card:{type:'custom:luma-metric-group-card',name:'Garden',items:[{entity:'sensor.mower',name:'Mower',icon:'mdi:robot-mower'},{entity:'sensor.irrigation',name:'Irrigation',icon:'mdi:sprinkler'}]}},
+  {card:{type:'custom:luma-metric-group-card',name:'Garden and cleaning',items:[{entity:'sensor.mower',name:'Mower',icon:'mdi:robot-mower'},{entity:'sensor.irrigation',name:'Irrigation',icon:'mdi:sprinkler'},{entity:'vacuum.robot',name:'Robot vacuum',icon:'mdi:robot-vacuum',secondary_entity:'sensor.robot_battery',secondary_prefix:'Battery: ',secondary_suffix:'%'}]}},
   {card:{type:'custom:luma-metric-card',name:'Solar today',display:'dashboard',entity:'sensor.solar',secondary_entity:'sensor.forecast',secondary_prefix:'Forecast: ',comparison_visual:true,icon:'mdi:solar-panel'}},
   {card:{type:'custom:luma-agenda-card',calendar_entities:['calendar.family'],todo_entity:'todo.shopping',calendar_card:{type:'entities',entities:['calendar.family']},todo_card:{type:'entities',entities:['todo.shopping']}}},
  ]},states,1200)};
