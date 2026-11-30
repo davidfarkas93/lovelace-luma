@@ -56,7 +56,9 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
     @media(max-width:420px){ha-card{padding:13px}.summary{grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.icon{width:42px;height:42px;border-radius:14px}.actions{gap:5px}.action{padding:0 10px;font-size:12px}.action ha-icon{--mdc-icon-size:17px}}
     @media(max-width:420px){.compact .summary{grid-template-columns:38px minmax(0,1fr);grid-template-areas:"gate-icon gate-copy" "gate-icon gate-status";gap:3px 10px;padding:13px}.compact .icon{grid-area:gate-icon;align-self:center;width:38px;height:38px;border-radius:13px}.compact .copy{grid-area:gate-copy}.compact .title{white-space:normal;line-height:1.15}.compact .hint{margin-top:2px}.compact .status{grid-area:gate-status;justify-self:start;margin:2px 0 0;padding:4px 0;font-size:11px}.popover{padding:13px}.popover .actions{display:grid;grid-template-columns:minmax(0,1fr) auto}.popover .action{padding:0 12px}}
     @media(max-width:420px){.compact.tile .summary{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "status";gap:4px;padding:12px}.compact.tile .copy{grid-area:copy}.compact.tile .status{grid-area:status;padding:0}.compact.tile .hint{display:none}}
-    @media(max-width:599px){:host([mobile-home]) .compact.tile .summary{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"copy status";min-height:44px;padding:7px;gap:4px}:host([mobile-home]) .tile .title{font-size:10px;overflow-wrap:normal;word-break:normal}:host([mobile-home]) .tile .status{font-size:9px;overflow-wrap:normal;white-space:nowrap}}
+    .mobile-arrow{display:none}
+    @media(max-width:599px){:host([mobile-home]) .compact.tile .summary{grid-template-columns:minmax(0,1fr) minmax(0,auto) 12px;grid-template-areas:"copy status arrow";min-height:44px;padding:7px;gap:4px}:host([mobile-home]) .tile .title{font-size:10px;overflow-wrap:anywhere;word-break:normal}:host([mobile-home]) .tile .status{font-size:9px;max-width:64px;min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.2;text-align:right}:host([mobile-home]) .tile .mobile-arrow{display:block;grid-area:arrow;color:var(--luma-muted);--mdc-icon-size:13px}}
+    @media(max-width:599px){:host([mobile-home]) .compact.tile .summary.status-long{grid-template-columns:minmax(0,1fr) 12px;grid-template-areas:"copy arrow" "status arrow"}:host([mobile-home]) .tile .status-long .status{max-width:none;text-align:left}}
     @media(prefers-reduced-motion:reduce){ha-card,.action,.popover{animation:none;transition:none}}
   `,lumaSurfaceStyles];
 
@@ -124,10 +126,11 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
     };
     if(c.display==="popover"||c.display==="tile")return html`
       <ha-card class=${`compact ${c.display==="tile"?"tile":""}`} style=${`--tone:${tone}`}>
-        <button class="summary" aria-haspopup="dialog" aria-expanded=${this.popoverOpen} @click=${()=>this.toggleActionPopover()}>
+        <button class=${`summary ${unavailable?"status-long":""}`} aria-haspopup="dialog" aria-expanded=${this.popoverOpen} @click=${()=>this.toggleActionPopover()}>
           <span class="icon"><ha-icon icon=${icon}></ha-icon></span>
           <span class="copy"><span class="title">${c.name||localized(this.hass,"Gate","Kapu")}</span><span class="hint">${localize(this.hass,"tap_to_control")}</span></span>
           <span class="status"><span class="dot"></span>${localizedMap(this.hass,stateLabelsEn,stateLabelsHu,s)}</span>
+          ${c.display==='tile'?html`<ha-icon class="mobile-arrow" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>`:nothing}
         </button>
       </ha-card>
       ${this.popoverOpen?html`<button class="scrim" tabindex="-1" aria-label=${localize(this.hass,"dismiss")} @click=${()=>this.toggleActionPopover()}></button><section class="popover" style=${`--tone:${tone}`} role="dialog" aria-label=${`${c.name||localized(this.hass,"Gate","Kapu")} ${localized(this.hass,"controls","vezérlés")}`}>

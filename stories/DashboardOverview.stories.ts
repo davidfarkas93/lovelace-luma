@@ -81,3 +81,9 @@ export const ResponsiveMobileHome:Story={render:()=>bareGrid({columns:4,tablet_c
  {mobile_span:2,mobile_order:8,card:{type:'custom:luma-metric-card',name:'Napenergia',display:'dashboard',entity:'sensor.solar',secondary_entity:'sensor.forecast',comparison_visual:true,icon:'mdi:solar-panel'}},
  {mobile_span:2,mobile_order:9,card:{type:'custom:luma-agenda-card',name:'Napirend',calendar_entities:['calendar.family'],todo_entity:'todo.shopping',calendar_card:{type:'entities',entities:['calendar.family']},todo_card:{type:'entities',entities:['todo.shopping']}}}
 ]},{...noticeStates,'sensor.heating':{state:'heating'},'sensor.pm25':{state:10,attributes:{unit_of_measurement:'µg/m³'}},'sensor.bedroom':{state:21.6,attributes:{unit_of_measurement:'°C'}},'light.bedroom':{state:'off'},'cover.gate':{state:'closed'}})};
+const compactPair=(entities:Parameters<typeof createMockHass>[0])=>bareGrid({columns:2,tablet_columns:2,mobile_columns:2,items:[
+ {card:{type:'custom:luma-comfort-card',name:'Komfort',display:'dashboard',mobile_home:true,temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity',pm25_entity:'sensor.pm25',heating_entity:'sensor.heating',tap_action:{action:'navigate',navigation_path:'#comfort'}}},
+ {card:{type:'custom:luma-gate-group-card',name:'Bejutás',mobile_home:true,gates:[{entity:'cover.garage',name:'Garázs',kind:'cover'},{entity:'cover.gate',name:'Nagykapu',kind:'cover'}]}}
+]},entities);
+export const MobileCardsWarning:Story={render:()=>compactPair({...states,'sensor.temperature':{state:27,attributes:{unit_of_measurement:'°C'}},'sensor.pm25':{state:28,attributes:{unit_of_measurement:'µg/m³'}},'sensor.heating':{state:'heating'},'cover.gate':{state:'opening'}})};
+export const MobileCardsUnavailable:Story={render:()=>compactPair({...states,'sensor.temperature':{state:'unavailable'},'sensor.pm25':{state:'unavailable'},'cover.gate':{state:'unavailable'}})};
