@@ -18,7 +18,7 @@ export class LumaGateGroupCard extends LitElement implements LovelaceCard {
  .heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.name{font-size:var(--luma-text-sm);font-weight:750}.status{font-size:var(--luma-text-xs);font-weight:650;color:var(--tone);padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--tone) 12%,transparent)}
  .gates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gates>*{min-width:0}
  @media(max-width:420px){ha-card{padding:14px}}
- @container(max-width:240px){:host([mobile-home]) ha-card{padding:12px;gap:8px}:host([mobile-home]) .heading{flex-wrap:wrap;gap:4px}:host([mobile-home]) .status{padding:3px 6px}:host([mobile-home]) .gates{gap:4px}}
+ @container(max-width:240px){:host([mobile-home]) ha-card{padding:12px;gap:8px}:host([mobile-home]) .heading{flex-wrap:wrap;gap:4px}:host([mobile-home]) .status{padding:3px 6px}:host([mobile-home]) .gates{grid-template-columns:minmax(0,1fr);gap:6px}}
  `];
  setConfig(config:Config){if(!Array.isArray(config?.gates)||!config.gates.length||config.gates.some(g=>!g.entity))throw Error('Luma gate group requires gates with entities.');this.toggleAttribute("mobile-home",!!config.mobile_home);this.config=config}
  getCardSize(){return 2}
