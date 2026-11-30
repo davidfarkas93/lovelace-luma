@@ -953,6 +953,10 @@ it remains selectable in the Lovelace editor.
 
 To show the Home Hero's activity notices in a separate full-width dashboard-grid row, set `banners_location: separate` on the summary and add a second `luma-home-hero-card` with `display: notices` in its own full-width grid item. Give both cards the same notice-related configuration (`waste_*`, irrigation, appliances and `banners`); the notice card uses the same visibility rules and actions. It hides itself and its grid row when no notice is active. The default remains `banners_location: inline`.
 
+The dashboard grid accepts `mobile_columns`, per-item `mobile_span`, and optional `mobile_order`. Set an order for each item when rearranging the mobile view; lower values appear first, while tablet and desktop retain configuration order. A mobile two-column grid can combine full-width items with two compact cards using `mobile_span: 2` and `mobile_span: 1` respectively.
+
+For the compact mobile home layout, set `mobile_home: true` on the home summary, comfort, gate group, room strip and navigation cards. Their compact styles apply only at narrow widths; existing installations keep their previous appearance unless enabled. The room strip retains its configured room actions, and the gate buttons retain their confirmation and detail behavior.
+
 The Home Hero accepts optional `weather_advice_entity`, a sensor containing a short
 forecast-based clothing suggestion. Home Insights 0.10 also publishes a bounded,
 weather-only morning/afternoon/evening projection from today's remaining native

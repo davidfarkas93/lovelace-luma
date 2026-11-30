@@ -86,11 +86,12 @@ export class LumaComfortCard extends LitElement implements LovelaceCard {
     @container(max-width:270px){.header{flex-wrap:wrap}.status{order:3}.metrics{grid-template-columns:1fr}.metric{min-height:44px}.climate-header{flex-wrap:wrap}.climate-state{margin-left:0}.settings{margin-left:0}}
     .card.dashboard{box-sizing:border-box;height:100%;align-content:start;gap:12px}.dashboard .icon{display:none}.dashboard .header{gap:6px}.dashboard .summary-metrics{grid-template-columns:var(--metric-columns);--metric-gap:8px;gap:var(--metric-gap)}.dashboard .metric{padding:6px 4px;min-height:48px}.dashboard .metric-label{font-size:10px}.dashboard .metric-value{font-size:15px;gap:2px;padding:4px 5px;margin-left:-5px}.dashboard .unit{font-size:9px}
     @container(max-width:270px){.dashboard .summary-metrics{grid-template-columns:1fr}.dashboard .metric{min-height:40px}}
+    @container(max-width:240px){:host([mobile-home]) .card.dashboard{padding:12px;gap:6px}:host([mobile-home]) .dashboard .header{gap:4px;align-items:flex-start}:host([mobile-home]) .dashboard .header-copy{min-width:100%}:host([mobile-home]) .dashboard .name{font-size:12px;overflow-wrap:normal}:host([mobile-home]) .dashboard .status{font-size:10px}:host([mobile-home]) .dashboard .summary-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}:host([mobile-home]) .dashboard .metric{min-width:0;min-height:44px;padding:4px 2px}:host([mobile-home]) .dashboard .metric:last-child:nth-child(3){grid-column:1/-1}:host([mobile-home]) .dashboard .metric-label{font-size:9px;overflow-wrap:anywhere}:host([mobile-home]) .dashboard .metric-value{font-size:14px}}
   `,lumaRoomActivityStyles];
   setConfig(c:Config){
     if(!c?.temperature_entity||!c?.humidity_entity)throw Error('Luma comfort requires temperature and humidity entities.');
     if(c.climate&&!c.climate.entity?.startsWith('climate.'))throw Error('Luma comfort climate.entity must be a climate entity.');
-    this.toggleAttribute('dashboard',c.display==='dashboard');this.config=c;
+    this.toggleAttribute('dashboard',c.display==='dashboard');this.toggleAttribute('mobile-home',Boolean((c as Config & {mobile_home?:boolean}).mobile_home));this.config=c;
   }
   getCardSize(){return this.config?.climate?3:2}
   protected shouldUpdate(changed:PropertyValues<this>){

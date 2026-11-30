@@ -73,6 +73,7 @@ export class LumaNavbarCard extends LitElement implements LovelaceCard{
     .media-choices{display:grid;gap:8px}.media-choice{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px;border:0;border-radius:12px;color:var(--primary-text-color);background:color-mix(in srgb,var(--primary-text-color) 4%,transparent);text-align:left;font:inherit;cursor:pointer}.media-choice:hover{background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}.choice-copy{display:grid;gap:4px;flex:1;min-width:0}.choice-name{font-size:14px;font-weight:650}.choice-title{font-size:12px;color:var(--luma-muted);overflow-wrap:anywhere}.media-choice ha-icon{--mdc-icon-size:22px;color:var(--primary-color)}
     @media(max-width:767px){
       .primary{bottom:calc(6px + env(safe-area-inset-bottom))}
+      :host([mobile-home]) .primary a,:host([mobile-home]) .primary button{min-height:50px;gap:2px;font-size:10px}:host([mobile-home]) .primary .nav-icon{height:25px;width:46px}:host([mobile-home]) .primary ha-icon{--mdc-icon-size:20px}
       .primary-space,.host:not(.with-media){min-height:calc(96px + env(safe-area-inset-bottom))}
       .primary-space.with-media,.host.with-media{min-height:calc(148px + env(safe-area-inset-bottom))}
       .media-dock,.media-dock.grouped-media{display:none}
@@ -97,7 +98,7 @@ export class LumaNavbarCard extends LitElement implements LovelaceCard{
         popupHashes.add(hash);
       }
     }
-    this.config=c;this.locationChanged();void this.mount();
+    this.toggleAttribute("mobile-home",Boolean((c as Config & {mobile_home?:boolean}).mobile_home));this.config=c;this.locationChanged();void this.mount();
   }
   connectedCallback(){super.connectedCallback();for(const name of ["hashchange","location-changed","popstate"])window.addEventListener(name,this.locationChanged);this.locationChanged()}
   disconnectedCallback(){for(const name of ["hashchange","location-changed","popstate"])window.removeEventListener(name,this.locationChanged);super.disconnectedCallback()}
