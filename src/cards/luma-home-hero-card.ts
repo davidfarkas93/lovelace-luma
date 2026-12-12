@@ -665,8 +665,7 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         .summary .status .full-label { display: none; }
         .summary .status .compact-label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         :host([mobile-home]) .hero.summary { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; overflow: visible; }
-        :host([mobile-home]) .summary-title { display: none; }
-        :host([mobile-home]) .summary .status { margin-top: 0; }
+        :host([mobile-home]) .summary .status { margin-top: 8px; }
       }
       :host([hidden]){display:none!important}
       .standalone .banners,.standalone .banner-group{margin:0}.standalone .banners{display:grid;gap:8px}.standalone .banner{box-sizing:border-box;min-height:60px;grid-template-columns:36px auto minmax(0,1fr) auto;gap:12px;padding:10px 14px;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--item-color) 9%,var(--luma-surface)),var(--luma-surface));border-color:color-mix(in srgb,var(--item-color) 22%,var(--luma-border))}.standalone .banner>ha-icon:first-child{box-sizing:border-box;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--item-color) 14%,transparent);--mdc-icon-size:19px}.standalone .banner-label{font-size:12px;font-weight:700}.standalone .banner-state{font-size:12px;white-space:normal;overflow-wrap:anywhere}.standalone .banner-action{min-height:40px;padding:8px 14px;font-size:12px;font-weight:700}.standalone .banner-summary{min-height:60px;border-radius:16px}.standalone .banner-group[open] .banners{margin-top:8px}

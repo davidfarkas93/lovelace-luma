@@ -80,6 +80,7 @@ const summaryStory = (width: number): Story => ({
       return card;
     });
     const root = hero.shadowRoot!;
+    await expect(root.querySelector('h2.summary-title')).toBeVisible();
     const attention = root.querySelector<HTMLButtonElement>('.attention')!;
     const alertText = () => attention.getAttribute('aria-label');
     const clearLabel = /^(No alerts|Nincs jelzés)$/;
