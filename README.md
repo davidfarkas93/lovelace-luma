@@ -204,6 +204,7 @@ the OCPP value alone does not identify who sent the command.
 | `custom:luma-disclosure-card` | Compact expandable container for related controls |
 | `custom:luma-temperature-card` | Comfort-colored temperature hero and comparable room scale |
 | `custom:luma-energy-flow-card` | Animated solar, optional measured home load, and configurable-sign grid power flow |
+| `custom:luma-energy-overview-card` | Compact live power balance and daily production, consumption, and forecast |
 | `custom:luma-energy-mix-card` | Live or session energy-source split with a Luma rail, totals and percentages |
 | `custom:luma-history-card` | Recorder lines, calendar-aligned bars, attribute series and shaded activity intervals |
 | `custom:luma-session-browser-card` | Swipeable completed-session browser combining Recorder events with a retained recent-session fallback |
@@ -1707,6 +1708,29 @@ Keyboard order follows direct modes → more modes → settings.
 ### Agenda preview
 
 `custom:luma-agenda-card` displays the next event exposed by each entity in `calendar_entities` (at most two) and the incomplete-item count from `todo_entity`. `calendar_card` and `todo_card` supply the existing Lovelace cards used inside the detail sheet, so their full functionality is preserved. Missing entities display an unavailable message. The preview uses calendar entity state attributes; it is not a full event query.
+
+### Energy overview
+
+The energy overview card pairs live readings with two stacked bars that use a
+shared power scale. The supply bar shows solar production and any grid import.
+The use bar shows measured household load and any grid export. Both sides use
+their own measurements and can have different lengths. Missing values suppress
+the affected bar. Use production, load, and grid sensors in W, kW, or MW.
+
+```yaml
+type: custom:luma-energy-overview-card
+solar_entity: sensor.solar_power
+load_entity: sensor.house_power
+grid_entity: sensor.grid_power
+grid_export_positive: false # Set this when positive grid values mean import.
+production_today_entity: sensor.solar_energy_today
+consumption_today_entity: sensor.house_energy_today
+forecast_today_entity: sensor.solar_forecast_today
+```
+
+The optional daily readings accept Wh, kWh, or MWh. If production and a positive
+forecast are available, the forecast reading also shows the share reached so far.
+Each reading opens native More Info for its source.
 
 ### Responsive home overview
 

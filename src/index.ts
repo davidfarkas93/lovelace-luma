@@ -27,6 +27,7 @@ import "./cards/luma-cover-group-card";
 import "./cards/luma-temperature-card";
 import "./cards/luma-disclosure-card";
 import "./cards/luma-energy-flow-card";
+import "./cards/luma-energy-overview-card";
 import "./cards/luma-energy-mix-card";
 import "./cards/luma-navigation-card";
 import "./cards/luma-navbar-card";
@@ -119,6 +120,7 @@ const cards = [
   { type:"luma-homelab-hero-card", name:"Luma Homelab Hero", description:"A dynamic Homelab health hero aggregating Kuma, Komodo and infrastructure incidents." },
   { type:"luma-history-card", name:"Luma History", description:"Recorder history and calendar statistics with attribute series, activity shading, range selection and touch inspection." },
   { type:"luma-energy-flow-card", name:"Luma Energy Flow", description:"Live solar, home and grid power flow." },
+  { type:"luma-energy-overview-card", name:"Luma Energy Overview", description:"Measured solar, home and grid balance with a compact daily summary." },
   { type:"luma-energy-mix-card", name:"Luma Energy Mix", description:"A polished live or session energy-source split with totals and percentages." },
   { type:"luma-navigation-card", name:"Luma Navigation", description:"A polished contextual navigation card." },
   { type:"luma-disclosure-card", name:"Luma Disclosure", description:"A compact expandable container for related controls." },
