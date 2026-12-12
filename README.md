@@ -171,7 +171,9 @@ cards accept optional `language: hu` or `language: en`; otherwise they follow HA
 For a household charging page, use `display: simple` on the EV overview and
 EV control cards and supply the OCPP `charger_status_entity` to both. The
 overview leads with the connector or charging state and shows automatic mode
-in a single row. An optional `mode_details_hash` opens a popup containing the
+in a single row. In Solar mode that row also shows today's outlook from the
+controller's readiness reading, including the upcoming window when available.
+An optional `mode_details_hash` opens a popup containing the
 mode selector with `display: plain`. The control card shows the saved limit
 and duration, then the confirmed one-time action. Editing those settings is a
 disclosure. Supply `ocpp_connected_entity` to the control as well to disable

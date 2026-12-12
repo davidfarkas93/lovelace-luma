@@ -60,7 +60,14 @@ function simplePage(charger: string, patch: Record<string, EntityDefinition> = {
 
 const idle = { "sensor.ev_controller_state": { state: "IDLE" }, "sensor.ev_charging_power": { state: 0, attributes: { unit_of_measurement: "W" } }, "sensor.ev_ownership": { state: "unknown" } };
 const pageParameters = { layout: "fullscreen" };
-export const SimpleUnplugged: Story = { parameters: pageParameters, render: () => simplePage("Available", idle) };
+export const SimpleUnplugged: Story = { parameters: pageParameters, render: () => simplePage("Available", {
+  ...idle, "sensor.ev_solar_readiness": { state: "too_late_today" },
+}) };
+export const SimpleSolarLater: Story = { parameters: pageParameters, render: () => simplePage("Available", {
+  ...idle, "sensor.ev_solar_readiness": { state: "connect_and_wait" },
+  "sensor.ev_window_start": { state: new Date(Date.now() + 30 * 60_000).toISOString() },
+  "sensor.ev_window_end": { state: new Date(Date.now() + 90 * 60_000).toISOString() },
+}) };
 export const SimpleWaiting: Story = { parameters: pageParameters, render: () => simplePage("Preparing", { ...idle, "sensor.ev_solar_readiness": { state: "connect_and_wait" } }) };
 export const SimpleCharging: Story = { parameters: pageParameters, render: () => simplePage("Charging", {
   "sensor.ev_ownership": { state: "charge_now" },

@@ -90,8 +90,11 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     .quick-status h2{margin:0;font-size:clamp(20px,4vw,25px);line-height:1.15;letter-spacing:-.025em}
     .quick-status p{margin:5px 0 0;color:var(--luma-muted);font-size:13px;line-height:1.4}
     .quick-mode{display:flex;align-items:center;gap:7px;min-height:42px;width:100%;padding:7px 3px 0;border:0;border-top:1px solid var(--luma-border);background:transparent;text-align:left;font-size:12px;color:var(--luma-muted)}
+    .quick-mode-copy{display:grid;gap:4px;min-width:0}
+    .quick-mode-label{display:flex;flex-wrap:wrap;gap:3px 7px}
+    .quick-outlook{font-size:11px;line-height:1.4;color:var(--luma-muted)}
     .quick-mode strong{color:var(--primary-text-color);font-weight:var(--luma-weight-strong)}
-    .quick-mode ha-icon{--mdc-icon-size:16px;margin-inline-start:auto}
+    .quick-mode ha-icon{--mdc-icon-size:16px;margin-inline-start:auto;flex:none}
     button.quick-mode:hover{color:var(--primary-text-color)}
     .fact-label{white-space:normal;overflow:visible;line-height:1.4}.visual-head{flex-wrap:wrap}.hero{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"icon eyebrow" "icon title" "icon detail"}
     button:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
@@ -253,15 +256,17 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     };
     const online = state(config.ocpp_connected_entity);
     const mode = state(config.base_mode_entity);
+    const readiness = state(config.readiness_entity);
+    const stale = state(config.telemetry_stale_entity) === "on";
     const watts = powerWatts(this.entity(config.charging_power_entity));
     const charger = state(config.charger_status_entity);
     const result = quickChargingState({
       charger, controller: state(config.controller_state_entity),
       online: online === "on" ? true : online === "off" ? false : undefined,
-      watts, mode, readiness: state(config.readiness_entity),
+      watts, mode, readiness,
       armed: state(config.charge_now_armed_entity) === "on",
       restartInhibited: state(config.restart_inhibited_entity) === "on",
-      stale: state(config.telemetry_stale_entity) === "on",
+      stale,
     });
     const [en, hu, detailEn, detailHu, icon, tone] = quickLabels[result];
     const remaining = config.charge_now_remaining_entity ? entityMeasurement(this.entity(config.charge_now_remaining_entity)) : null;
@@ -269,13 +274,17 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     const power = result === "charging" && watts !== null && watts >= 100 ? this.formatPower(watts) : "";
     const time = result === "charging" && chargeNow && remaining !== null && remaining > 0
       ? localized(language, `${this.formatDurationSeconds(remaining, true)} left`, `${this.formatDurationSeconds(remaining, true)} van hátra`) : "";
+    const outlook = mode === "Solar" ? this.quickSolarOutlook(stale ? undefined : readiness) : "";
     const detail = result === "armed" && charger === "Available"
       ? localized(language, "Plug in the car to start charging.", "Csatlakoztasd az autót, és elindul a töltés.")
-      : [power, time].filter(Boolean).join(" · ") || localized(language, detailEn, detailHu);
+      : [power, time].filter(Boolean).join(" · ") || (result === "solarFinished" && outlook ? "" : localized(language, detailEn, detailHu));
     const modeLabel = mode === "Solar" ? localized(language, "When there’s enough sunshine", "Ha van elég napenergia")
       : mode === "Always" ? localized(language, "When the car is plugged in", "Csatlakoztatáskor")
       : mode === "Off" ? localized(language, "Off", "Kikapcsolva") : localized(language, "Unknown", "Ismeretlen");
-    const modeContent = html`<span>${localized(language, "Automatic charging", "Automatikus töltés")}</span><strong>${modeLabel}</strong>`;
+    const modeContent = html`<span class="quick-mode-copy">
+      <span class="quick-mode-label"><span>${localized(language, "Automatic charging", "Automatikus töltés")}</span><strong>${modeLabel}</strong></span>
+      ${outlook ? html`<span class="quick-outlook">${outlook}</span>` : nothing}
+    </span>`;
     const stopEntity = this.entity(config.stop_entity);
     const canStop = result === "charging" && stopEntity && stopEntity.state !== "unavailable" && !stopEntity.attributes.restored;
     return html`<ha-card class="simple" style=${`--tone:${tone}`}>
@@ -291,6 +300,30 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
           ? localized(language, "Tap again to stop charging", "Koppints újra a leállításhoz") : localized(language, "Stop charging", "Töltés leállítása")}</button>` : nothing}
       ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
     </ha-card>`;
+  }
+
+  private quickSolarOutlook(readiness?: string): string {
+    const language = this.languageHass;
+    if (readiness === "ready_now") return localized(language, "Enough solar power now", "Most van elég napenergia");
+    if (readiness === "connect_and_wait") {
+      const { window_start_entity, window_end_entity } = this.config!;
+      const start = entityAvailable(this.entity(window_start_entity)) ? this.date(window_start_entity) : undefined;
+      const end = entityAvailable(this.entity(window_end_entity)) ? this.date(window_end_entity) : undefined;
+      const expected = localized(language, "Enough solar power expected later today", "Ma később várható elég napenergia");
+      const now = new Date();
+      if (!start || !end || start <= now || end <= start) return expected;
+      const timeZone = this.hass?.config?.time_zone;
+      const day = new Intl.DateTimeFormat("en", { timeZone });
+      if (day.format(start) !== day.format(now)) return expected;
+      const format = new Intl.DateTimeFormat(language?.locale?.language, {
+        hour: "2-digit", minute: "2-digit", timeZone,
+      });
+      return `${expected} · ${format.format(start)}–${format.format(end)}`;
+    }
+    if (readiness === "too_late_today") return localized(language, "Enough solar power is no longer expected today", "Ma már nem várható elég napenergia");
+    if (readiness === "marginal") return localized(language, "Solar charging is uncertain today", "A mai napelemes töltés bizonytalan");
+    if (readiness === "learning") return localized(language, "Not enough data for today’s outlook yet", "Még nincs elég adat a mai becsléshez");
+    return localized(language, "Today’s solar outlook is unavailable", "A mai napelemes becslés nem elérhető");
   }
 
   private chargingBody() {
