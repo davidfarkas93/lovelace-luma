@@ -1138,14 +1138,14 @@ commands; `scripts/check-comfort.mjs` covers assessment and activity semantics.
 
 ## Thermostat summary
 
-Use `variant: thermostat` on `custom:luma-climate-card` for a compact,
-read-only room tile matching adjacent control heights (70px mobile, 80px desktop),
-with inline **Now**, **Target** and actual **Heating / Not heating /
-Off** status. Only `hvac_action: heating` gets the active warm tint; `heat` mode
-alone never implies activity. Missing action is explicitly unknown. Missing,
-unavailable and restored entities show no stale temperature values. Temperatures
-use Home Assistant's temperature unit and locale. Clicking or keyboard-activating
-the tile opens the thermostat's native More Info controls.
+Use `variant: thermostat` on `custom:luma-climate-card` for a read-only room
+tile with **Now**, **Target**, and the thermostat's heating status. The tile
+grows with its content and hides the decorative icon on narrow cards. A thermostat
+with `hvac_action: heating` displays **Requests heat** with a warm tint. A
+missing action displays an unknown status. Missing, unavailable, and restored
+entities display a dash for temperature. Readings use Home Assistant's
+temperature unit and locale. Click the tile or activate it with the keyboard
+to open the thermostat's native More Info controls.
 
 ```yaml
 type: custom:luma-climate-card

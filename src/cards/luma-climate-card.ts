@@ -48,51 +48,56 @@ export class LumaClimateCard extends LitElement implements LovelaceCard {
       .thermostat-shell { container-type: inline-size; border: 0; background: transparent; box-shadow: none; overflow: visible; }
       .thermostat {
         display: grid;
-        grid-template-columns: 46px minmax(0, 1fr);
+        grid-template-columns: 44px minmax(0, 1fr) 16px;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         width: 100%;
-        height: 80px;
-        box-sizing: border-box;
-        padding: 16px;
+        min-height: 90px;
+        padding: 12px;
         text-align: left;
         color: var(--primary-text-color);
         font: inherit;
-        border: 1px solid color-mix(in srgb, var(--tone) var(--border-mix), transparent);
+        border: 1px solid var(--luma-border);
         border-radius: var(--luma-radius-card);
-        background: linear-gradient(145deg, color-mix(in srgb, var(--tone) var(--mix), var(--luma-surface)), color-mix(in srgb, var(--tone) 2%, var(--luma-surface)) 72%);
-        box-shadow: 0 13px 34px color-mix(in srgb, var(--tone) var(--shadow-mix), transparent);
-        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        background: linear-gradient(145deg, color-mix(in srgb, var(--tone) var(--mix), var(--luma-surface)), var(--luma-surface) 80%);
         cursor: pointer;
       }
-      .thermostat:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--tone) 28%, transparent); box-shadow: 0 17px 40px color-mix(in srgb, var(--tone) 14%, transparent); }
-      .thermostat:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 3px; }
-      .thermostat-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: var(--tone); background: color-mix(in srgb, var(--tone) var(--icon-mix), transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 8%, transparent); }
-      .thermostat-icon ha-icon { --mdc-icon-size: 23px; }
-      .thermostat-copy { min-width: 0; }
-      .thermostat-header { display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; }
-      .thermostat-header .name { flex: 1; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .temperatures { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 7px; margin-top: 4px; white-space: nowrap; width: 100%; }
-      .temperatures > div { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-      .temperature-label { font-size: 8px; line-height: 1; color: var(--luma-muted); }
-      .temperature-value { font-size: 12px; font-weight: var(--luma-weight-strong); line-height: 1.1; font-variant-numeric: tabular-nums; }
-      .target .temperature-value { font-weight: 600; }
-      .operation { display: inline-flex; align-items: center; min-width: 0; max-width: 60%; padding: 3px 5px; border-radius: 999px; font-size: 9px; font-weight: 700; color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, transparent); }
-      .operation-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .operation ha-icon { display: none; --mdc-icon-size: 11px; }
-      @container (max-width: 210px) {
-        .operation-text { display: none; }
-        .operation ha-icon { display: inline-grid; }
-        .operation { padding: 3px; }
+      .thermostat:hover { border-color: color-mix(in srgb, var(--tone) 25%, var(--luma-border)); }
+      .thermostat:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+      .thermostat-icon {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--luma-radius-control);
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 12%, transparent);
       }
-      @container (max-width: 155px) {
-        .temperature-unit { display: none; }
-        .temperatures { gap: 4px; }
+      .thermostat-icon ha-icon { --mdc-icon-size: 22px; }
+      .thermostat-copy, .thermostat-header { min-width: 0; }
+      .thermostat-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+      .thermostat-header .name { font-size: 14px; font-weight: 650; overflow-wrap: anywhere; }
+      .temperatures {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        margin-top: 6px;
       }
-      @media (max-width: 599px) {
-        .thermostat { grid-template-columns: 42px minmax(0, 1fr); height: 70px; padding: 13px; }
-        .thermostat-icon { width: 42px; height: 42px; border-radius: 14px; }
+      .temperatures > span { display: grid; gap: 2px; }
+      .temperature-label { font-size: 10px; color: var(--luma-muted); }
+      .temperature-value { font-size: 15px; line-height: 1.2; font-weight: 560; font-variant-numeric: tabular-nums; }
+      .operation { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--luma-muted); }
+      .operation::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); flex: none; }
+      .thermostat-arrow { --mdc-icon-size: 16px; color: var(--luma-muted); }
+      @container (max-width: 240px) {
+        .thermostat { grid-template-columns: 34px minmax(0, 1fr) 14px; gap: 8px; padding: 10px; }
+        .thermostat-icon { width: 34px; height: 34px; }
       }
+      @container (max-width: 180px) {
+        .thermostat { grid-template-columns: minmax(0, 1fr) 14px; }
+        .thermostat-icon { display: none; }
+      }
+      .standalone-climate { padding: 8px; border-radius: var(--luma-radius-card); }
       .card {
         display: grid;
         grid-template-columns: 44px minmax(110px, 1fr) auto;
@@ -240,7 +245,7 @@ export class LumaClimateCard extends LitElement implements LovelaceCard {
   }
   render() {
     if (!this.hass || !this.config) return nothing;
-    if (this.config.variant === "compact") return html`<luma-climate-control .hass=${this.hass} .config=${this.config} .compact=${true} .alwaysVisible=${true}></luma-climate-control>`;
+    if (this.config.variant === "compact") return html`<ha-card class="standalone-climate"><luma-climate-control .hass=${this.hass} .config=${this.config} .compact=${true} .alwaysVisible=${true}></luma-climate-control></ha-card>`;
     if (this.config.variant === "thermostat") return this.renderThermostat();
     const e = this.hass.states[this.config.entity],
       mode = e?.state || "unknown",
@@ -304,15 +309,21 @@ export class LumaClimateCard extends LitElement implements LovelaceCard {
     const format = (value: number | undefined) => value === undefined ? "—" : value.toLocaleString(hass.locale?.language || "en", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
     const unit = hass.config?.unit_system?.temperature || "°C";
     const name = config.name || localized(hass, "Heating", "Fűtés");
-    return html`<ha-card class="thermostat-shell"><button class="thermostat" style=${`--tone:${tone};--mix:${summary.active?'13%':'1.5%'};--border-mix:${summary.active?'22%':'7%'};--shadow-mix:${summary.active?'12%':'2%'};--icon-mix:${summary.active?'21%':'6%'}`}
-      aria-label=${`${name} · ${localized(hass, summary.en, summary.hu)} · ${localized(hass, "Now", "Most")}: ${format(summary.current)} ${unit} · ${localized(hass, "Target", "Cél")}: ${format(summary.target)} ${unit} · ${localized(hass, "Settings", "Beállítások")}`}
+    const operation = summary.active
+      ? localized(hass, "Requests heat", "Fűtést kér")
+      : localized(hass, summary.en, summary.hu);
+    return html`<ha-card class="thermostat-shell"><button class="thermostat" style=${`--tone:${tone};--mix:${summary.active?'8%':'1.5%'}`}
+      aria-label=${`${name} · ${operation} · ${localized(hass, "Now", "Most")}: ${format(summary.current)} ${unit} · ${localized(hass, "Target", "Cél")}: ${format(summary.target)} ${unit} · ${localized(hass, "Settings", "Beállítások")}`}
       @click=${() => runAction(this, hass, { action: "more-info" }, config.entity)}>
       <span class="thermostat-icon"><ha-icon icon=${config.icon || "mdi:radiator"}></ha-icon></span>
-      <span class="thermostat-copy"><span class="thermostat-header"><span class="name">${name}</span><span class="operation" title=${localized(hass, summary.en, summary.hu)}><ha-icon icon=${summary.icon}></ha-icon><span class="operation-text">${localized(hass, summary.en, summary.hu)}</span></span></span>
-      <div class="temperatures">
-        <div><span class="temperature-label">${localized(hass, "Now", "Most")}<span class="temperature-unit"> · ${unit}</span></span><span class="temperature-value">${format(summary.current)}</span></div>
-        <div class="target"><span class="temperature-label">${localized(hass, "Target", "Cél")}<span class="temperature-unit"> · ${unit}</span></span><span class="temperature-value">${format(summary.target)}</span></div>
-      </div></span>
+      <span class="thermostat-copy">
+        <span class="thermostat-header"><span class="name">${name}</span><span class="operation">${operation}</span></span>
+        <span class="temperatures">
+          <span><span class="temperature-label">${localized(hass, "Now", "Most")} · ${unit}</span><span class="temperature-value">${format(summary.current)}</span></span>
+          <span><span class="temperature-label">${localized(hass, "Target", "Cél")} · ${unit}</span><span class="temperature-value">${format(summary.target)}</span></span>
+        </span>
+      </span>
+      <ha-icon class="thermostat-arrow" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
     </button></ha-card>`;
   }
 }
