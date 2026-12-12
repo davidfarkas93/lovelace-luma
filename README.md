@@ -446,6 +446,20 @@ icon: mdi:sofa
 details_hash: living-room-shades
 ```
 
+In the details sheet, place one `variant: row` card per cover inside an
+unsurfaced single-column layout. Rows use separators on the sheet's shared
+surface. Each row opens the cover's More Info from its title. Pair a row with an
+`automation_entity` to show an automation switch. Long-press the switch to
+open the automation's More Info.
+
+```yaml
+type: custom:luma-cover-group-card
+variant: row
+entity: cover.living_room_left_shade
+name: Left window
+automation_entity: automation.living_room_left_shade
+```
+
 `luma-gate-card` defaults to permanently visible controls with second-tap
 confirmation. Set `display: popover` for compact overview cards: the first tap
 opens a control surface anchored to that card, and the labelled confirmation

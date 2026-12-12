@@ -1,6 +1,7 @@
 import { css, html, LitElement, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { entityName, runAction } from "../helpers";
+import { HoldGesture } from "../hold-gesture";
 import { localize, localized } from "../localize";
 import { entityAvailable, entityMeasurement, finiteMeasurement, formatNumber, missingLabel, presentedState } from "../presentation";
 import { lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
@@ -11,7 +12,8 @@ interface Config {
   entity: string;
   name?: string;
   icon?: string;
-  variant?: "standard" | "master";
+  variant?: "standard" | "master" | "row";
+  automation_entity?: string;
   open_count_entity?: string;
   details_hash?: string;
   confirm_open?: boolean;
@@ -32,7 +34,10 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
   @state() private pending?: Control["key"];
   @state() private busy = false;
   @state() private failed = false;
+  @state() private automationBusy = false;
+  @state() private automationFailed = false;
   private confirmTimer?: number;
+  private automationPress = new HoldGesture();
 
   static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, css`
     :host { container-type: inline-size; height: 100%; min-width: 0; }
@@ -62,6 +67,52 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
     button:not(:disabled):hover { background: var(--luma-hover-surface); }
     button[data-confirming] { color: var(--primary-color); background: color-mix(in srgb, var(--primary-color) 14%, transparent); }
     .error { margin: 0; color: var(--luma-state-error); font-size: var(--luma-text-sm); }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) max-content max-content;
+      align-items: center;
+      gap: 8px 12px;
+      min-width: 0;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--luma-border);
+    }
+    :host(:last-child) .row { border-bottom-color: transparent; }
+    .row-label {
+      display: flex;
+      justify-content: flex-start;
+      gap: 9px;
+      width: 100%;
+      min-width: 0;
+      padding: 4px;
+      text-align: left;
+      background: transparent;
+    }
+    .row .room-icon { display: grid; width: 34px; height: 34px; flex: none; --mdc-icon-size: 19px; }
+    .row-copy { display: grid; gap: 3px; min-width: 0; }
+    .row-name { font-size: 13px; overflow-wrap: anywhere; }
+    .row-reading { color: var(--luma-muted); font-size: 11px; font-weight: var(--luma-weight-medium); }
+    .row .actions { grid-column: 2; grid-row: 1; grid-template-columns: repeat(3, 44px); gap: 4px; }
+    .row .actions button { padding: 0; }
+    .row .actions button span { display: none; }
+    .automation {
+      grid-column: 3; grid-row: 1; gap: 7px; padding: 4px 8px;
+      color: var(--luma-muted); background: transparent; font-size: 11px;
+    }
+    .automation[aria-checked="true"] { color: var(--primary-text-color); }
+    .automation-track {
+      display: flex; align-items: center; flex: none; width: 26px; height: 15px; padding: 2px;
+      border-radius: 999px; background: var(--luma-control-border);
+    }
+    .automation-track::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--luma-muted); }
+    .automation[aria-checked="true"] .automation-track { justify-content: flex-end; background: color-mix(in srgb, var(--primary-color) 20%, var(--luma-surface)); }
+    .automation[aria-checked="true"] .automation-track::before { background: var(--primary-color); }
+    .row .error { grid-column: 1 / -1; padding-inline: 8px; }
+    @container (max-width: 460px) {
+      .row { grid-template-columns: minmax(0, 1fr) max-content; column-gap: 4px; }
+      .row .actions { grid-column: 1 / -1; grid-row: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-inline: 4px; }
+      .row .actions button span { display: inline; }
+      .automation { grid-column: 2; }
+    }
     @container (max-width: 255px) {
       ha-card { gap: 8px; padding: 10px 8px; }
       .header { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; }
@@ -82,8 +133,10 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
   setConfig(config: Config): void {
     if (!config?.entity?.startsWith("cover.")) throw new Error("A cover entity is required.");
     if (config.details_hash && !/^[a-z\d_-]+$/i.test(config.details_hash)) throw new Error("Invalid cover details hash.");
+    if (config.automation_entity && !config.automation_entity.startsWith("automation.")) throw new Error("An automation entity is required for the automation switch.");
     this.clearConfirmation();
     this.failed = false;
+    this.automationFailed = false;
     this.config = config;
   }
 
@@ -91,6 +144,7 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
 
   disconnectedCallback(): void {
     this.clearConfirmation();
+    this.automationPress.cancel();
     super.disconnectedCallback();
   }
 
@@ -140,6 +194,53 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
     }
   }
 
+  private async setAutomation(entityId: string): Promise<void> {
+    const config = this.config;
+    const hass = this.hass;
+    const entity = hass?.states[entityId];
+    if (!hass || !entityAvailable(entity) || !["on", "off"].includes(entity.state) || this.automationBusy) return;
+    this.automationBusy = true;
+    this.automationFailed = false;
+    try {
+      await hass.callService("automation", entity.state === "on" ? "turn_off" : "turn_on", undefined, { entity_id: entityId });
+    } catch {
+      if (this.config === config) this.automationFailed = true;
+    } finally {
+      this.automationBusy = false;
+    }
+  }
+
+  private renderActions(hass: HomeAssistant, name: string) {
+    return html`<div class="actions">
+      ${controls.map((control) => {
+        const confirming = this.pending === control.key;
+        const nameLabel = localized(hass, control.label[0], control.label[1]);
+        const label = confirming ? localize(hass, "confirm") : nameLabel;
+        const actionLabel = `${name} · ${nameLabel}${confirming ? ` · ${label}` : ""}`;
+        return html`<button type="button" title=${actionLabel} aria-label=${actionLabel} ?data-confirming=${confirming}
+          ?disabled=${this.busy || !this.supports(control)} @click=${() => this.activate(control)}>
+          <ha-icon icon=${confirming ? "mdi:check" : control.icon} aria-hidden="true"></ha-icon><span>${label}</span>
+        </button>`;
+      })}
+    </div>`;
+  }
+
+  private renderAutomation(hass: HomeAssistant, name: string, entityId: string) {
+    const entity = hass.states[entityId];
+    const ready = entityAvailable(entity) && ["on", "off"].includes(entity.state);
+    const label = localized(hass, "Automation", "Automatika");
+    const title = `${name} · ${label}${ready ? "" : ` · ${missingLabel(hass, entity)}`}`;
+    return html`<button type="button" class="automation" role=${ready ? "switch" : nothing} aria-label=${title} title=${title}
+      aria-checked=${ready ? String(entity.state === "on") : nothing} ?disabled=${!ready || this.automationBusy}
+      @pointerdown=${(event: PointerEvent) => this.automationPress.start(event, () => {
+        void runAction(this, hass, { action: "more-info" }, entityId);
+      })}
+      @pointerleave=${() => this.automationPress.cancel()}
+      @click=${(event: MouseEvent) => { if (this.automationPress.allowsClick(event)) void this.setAutomation(entityId); }}>
+      <span>${label}</span>${ready ? html`<span class="automation-track" aria-hidden="true"></span>` : html`<span aria-hidden="true">—</span>`}
+    </button>`;
+  }
+
   render() {
     const { config, hass, cover } = this;
     if (!config || !hass) return nothing;
@@ -156,34 +257,40 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
       : cover?.state === "opening" ? "var(--luma-state-success)"
       : cover?.state === "closing" ? "var(--luma-state-warning)" : "var(--primary-color)";
     const detailsLabel = `${name} · ${localize(hass, "details")}`;
+    const positionLabel = position === null ? "" : `${formatNumber(hass, position, 0)}%`;
+    const icon = config.icon || "mdi:window-shutter";
+
+    if (config.variant === "row") {
+      const stateText = [status, positionLabel].filter(Boolean).join(" · ");
+      const moreInfo = localized(hass, "More info", "További információ");
+      return html`<div class="row" style=${`--tone:${tone}`}>
+        <button type="button" class="row-label" aria-label=${`${name} · ${stateText} · ${moreInfo}`}
+          @click=${() => runAction(this, hass, { action: "more-info" }, config.entity)}>
+          <span class="room-icon" aria-hidden="true"><ha-icon icon=${icon}></ha-icon></span>
+          <span class="row-copy"><span class="row-name">${name}</span><span class="row-reading">${stateText}</span></span>
+        </button>
+        ${this.renderActions(hass, name)}
+        ${config.automation_entity ? this.renderAutomation(hass, name, config.automation_entity) : nothing}
+        ${this.failed || this.automationFailed ? html`<p class="error" role="status">${localized(hass, "The command failed", "A parancs nem sikerült")}</p>` : nothing}
+      </div>`;
+    }
 
     return html`
       <ha-card class=${config.variant === "master" ? "master" : ""} style=${`--tone:${tone}`}>
         <div class="header">
-          <span class="room-icon" aria-hidden="true"><ha-icon icon=${config.icon || "mdi:window-shutter"}></ha-icon></span>
+          <span class="room-icon" aria-hidden="true"><ha-icon icon=${icon}></ha-icon></span>
           <h2>${name}</h2>
           ${config.details_hash ? html`<button type="button" class="details-trigger" aria-label=${detailsLabel} title=${detailsLabel}
             @click=${() => runAction(this, hass, { action: "navigate", navigation_path: `#${config.details_hash}` })}><ha-icon icon="mdi:tune-variant" aria-hidden="true"></ha-icon></button>` : nothing}
         </div>
         <div class="reading">
           <span>${status}</span>
-          ${position === null ? nothing : html`<span class="position">${formatNumber(hass, position, 0)}%</span>`}
+          ${position === null ? nothing : html`<span class="position">${positionLabel}</span>`}
         </div>
         <div class="track">
           ${position === null ? nothing : html`<progress max="100" .value=${position} aria-label=${localized(hass, "Cover position", "Redőnyállás")}></progress>`}
         </div>
-        <div class="actions">
-          ${controls.map((control) => {
-            const confirming = this.pending === control.key;
-            const nameLabel = localized(hass, control.label[0], control.label[1]);
-            const label = confirming ? localize(hass, "confirm") : nameLabel;
-            const actionLabel = `${name} · ${nameLabel}${confirming ? ` · ${label}` : ""}`;
-            return html`<button type="button" title=${actionLabel} aria-label=${actionLabel} ?data-confirming=${confirming}
-              ?disabled=${this.busy || !this.supports(control)} @click=${() => this.activate(control)}>
-              <ha-icon icon=${confirming ? "mdi:check" : control.icon} aria-hidden="true"></ha-icon><span>${label}</span>
-            </button>`;
-          })}
-        </div>
+        ${this.renderActions(hass, name)}
         ${this.failed ? html`<p class="error" role="status">${localized(hass, "The command failed", "A parancs nem sikerült")}</p>` : nothing}
       </ha-card>`;
   }

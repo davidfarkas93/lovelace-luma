@@ -34,6 +34,13 @@ export const Unavailable: Story = {
   }, 420),
 };
 
+export const DetailRow: Story = {
+  render: () => renderCard(type, { ...room, variant: "row", automation_entity: "automation.study_shade" }, {
+    "cover.study": { state: "closing", attributes: attributes(42) },
+    "automation.study_shade": { state: "on" },
+  }, 720),
+};
+
 export const Dashboard: Story = {
   render: () => {
     const rooms = [
@@ -51,6 +58,10 @@ export const Dashboard: Story = {
       const position = index % 2 === 0 ? 0 : 55;
       states[shade.entity] = { state: position === 0 ? "closed" : "open", attributes: attributes(position) };
     }
+    states["cover.lounge_left"] = { state: "open", attributes: attributes(70) };
+    states["cover.lounge_right"] = { state: "closed", attributes: attributes(0) };
+    states["automation.lounge_left"] = { state: "on" };
+    states["automation.lounge_right"] = { state: "off" };
     const page = document.createElement("luma-layout-card") as LovelaceCard;
     page.style.width = "min(1180px, calc(100vw - 32px))";
     page.setConfig({
@@ -66,7 +77,13 @@ export const Dashboard: Story = {
         },
         ...rooms.map((shade, index) => ({
           type: "custom:luma-popup-card", hash: `shade-${index}`, name: shade.name, icon: shade.icon,
-          cards: [{ type, entity: shade.entity, name: "Window shade" }],
+          cards: index === 0 ? [{
+            type: "custom:luma-layout-card", columns: 1, gap: 0,
+            cards: [
+              { type, variant: "row", entity: "cover.lounge_left", name: "Left window", automation_entity: "automation.lounge_left" },
+              { type, variant: "row", entity: "cover.lounge_right", name: "Right window", automation_entity: "automation.lounge_right" },
+            ],
+          }] : [{ type, variant: "row", entity: shade.entity, name: "Window shade" }],
         })),
       ],
     });
