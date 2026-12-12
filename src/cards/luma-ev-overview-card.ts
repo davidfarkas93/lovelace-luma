@@ -84,6 +84,13 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     .visual{display:grid;gap:9px;padding:13px 14px;border-radius:17px;background:color-mix(in srgb,var(--primary-text-color) 3.5%,transparent)}.visual-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px}.visual-title{display:flex;align-items:center;gap:7px;font-weight:720}.visual-title ha-icon{--mdc-icon-size:17px;color:var(--tone)}.visual-note{color:var(--luma-muted);font-size:9px;font-weight:680}.rail{position:relative;display:flex;height:12px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent);overflow:hidden}.segment{height:100%;min-width:0;border-radius:999px;background:var(--segment);transition:flex-basis .35s ease}.segment+.segment{margin-left:3px}.mix-labels{display:flex;justify-content:space-between;gap:12px;color:var(--luma-muted);font-size:9px;font-weight:680}.mix-labels span{display:flex;align-items:center;gap:5px}.dot{width:7px;height:7px;border-radius:50%;background:var(--dot)}
     .timeline{position:relative;height:39px;padding-top:18px}.day-rail{position:relative;height:10px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}.window{position:absolute;top:0;bottom:0;left:var(--start);width:var(--width);min-width:3px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--warning-color) 78%,white),var(--success-color))}.now{position:absolute;top:-5px;bottom:-5px;left:var(--now);width:2px;border-radius:2px;background:var(--primary-text-color);transform:translateX(-1px)}.edge{position:absolute;top:0;left:var(--edge);transform:translateX(-50%);font-size:9px;font-weight:720;white-space:nowrap}.axis{position:absolute;right:0;bottom:0;left:0;display:flex;justify-content:space-between;color:var(--luma-muted);font-size:7px;font-weight:650}
     .power{grid-area:title;font-size:38px;line-height:1.1;font-weight:780;letter-spacing:-.03em}.stop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px;border:1px solid color-mix(in srgb,var(--error-color) 22%,transparent);border-radius:var(--luma-radius-control);background:color-mix(in srgb,var(--error-color) 8%,transparent);color:var(--error-color);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.stop:disabled{opacity:.45;cursor:default}.error{color:var(--error-color);font-size:12px}
+    .power{font-variant-numeric:tabular-nums;white-space:nowrap}
+    .charging-sources .visual-head{display:grid;grid-template-columns:minmax(0,1fr) 9.5em}
+    .charging-sources .visual-note{text-align:end;font-variant-numeric:tabular-nums}
+    .charging-sources .mix-labels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .charging-sources .mix-labels > div{display:grid;align-content:start;gap:2px}
+    .charging-sources .mix-labels .dot{flex:none}
+    .source-power{padding-inline-start:12px;color:var(--primary-text-color);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .simple{gap:12px}
     .quick-status{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:12px}
     .quick-status .icon{grid-area:auto;width:46px;height:46px;border-radius:var(--luma-radius-control);--mdc-icon-size:24px}
@@ -236,6 +243,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     const charging = presentation.kind === "charging";
     const ownership = this.stateOf(this.config.ownership_entity);
     const transaction = !["", "unknown", "unavailable", "none"].includes(ownership);
+    const canStop = transaction || (power ?? 0) >= 100;
     const start = this.date(this.config.window_start_entity), end = this.date(this.config.window_end_entity);
     return html`<ha-card style=${`--tone:${presentation.tone}`}>
       <button class="hero" @click=${()=>this.moreInfo(presentation.source)}>
@@ -243,7 +251,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
         <span class="eyebrow">${charging ? presentation.title : presentation.eyebrow}</span><strong class=${charging ? "power" : "title"}>${charging ? this.formatPower(power) : presentation.title}</strong>${!charging || this.stateOf(this.config.controller_state_entity) === "LOW_PV_GRACE" ? html`<span class="detail">${presentation.detail}</span>` : nothing}
       </button>
       ${charging ? this.chargingBody() : presentation.kind === "waiting" && this.stateOf(this.config.base_mode_entity) === "Solar" && !this.isOn(this.config.charge_now_armed_entity) && start && end ? this.solarBody(start,end) : nothing}
-      ${this.config.stop_entity && (transaction || (power ?? 0) >= 100) ? html`<button class="stop" ?disabled=${this.stopping || this.stateOf(this.config.controller_state_entity) === "STOP_PENDING" || (this.config.ocpp_connected_entity && !this.isOn(this.config.ocpp_connected_entity))} @click=${()=>this.stop()}><ha-icon icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>${this.stopping ? localized(this.languageHass,"Sending stop…","Leállítás küldése…") : this.confirmingStop ? localized(this.languageHass,"Tap again to stop charging","Koppints újra a leállításhoz") : localized(this.languageHass,"Stop charging","Töltés leállítása")}</button>` : nothing}
+      ${this.config.stop_entity && (charging || canStop) ? html`<button class="stop" ?disabled=${!canStop || this.stopping || this.stateOf(this.config.controller_state_entity) === "STOP_PENDING" || (this.config.ocpp_connected_entity && !this.isOn(this.config.ocpp_connected_entity))} @click=${()=>this.stop()}><ha-icon icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>${this.stopping ? localized(this.languageHass,"Sending stop…","Leállítás küldése…") : this.confirmingStop ? localized(this.languageHass,"Tap again to stop charging","Koppints újra a leállításhoz") : localized(this.languageHass,"Stop charging","Töltés leállítása")}</button>` : nothing}
       ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
     </ha-card>`;
   }
@@ -327,14 +335,42 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
   }
 
   private chargingBody() {
-    const pv = this.numeric(this.config!.pv_power_entity), grid = this.numeric(this.config!.grid_power_entity);
-    const total = (pv || 0)+(grid || 0), pvPct = total > 0 ? (pv || 0)/total*100 : 0, gridPct = total > 0 ? (grid || 0)/total*100 : 0;
-    const chargeNow = this.config!.charge_now_active_entity && this.isOn(this.config!.charge_now_active_entity);
-    const remaining = this.numeric(this.config!.charge_now_remaining_entity);
+    const { charge_now_active_entity, charge_now_remaining_entity, pv_power_entity, grid_power_entity } = this.config!;
+    const chargeNow = this.isOn(charge_now_active_entity);
+    const remaining = this.numeric(charge_now_remaining_entity);
     return html`
-      ${chargeNow && remaining !== undefined ? html`<div class="facts" style="--fact-count:1">${this.fact(this.config!.charge_now_remaining_entity!,"mdi:timer-sand",localized(this.languageHass,"Time remaining","Hátralévő idő"),this.formatDurationSeconds(remaining),"var(--warning-color)")}</div>` : nothing}
-      ${pv !== undefined && grid !== undefined ? html`<div class="visual"><div class="visual-head"><span class="visual-title"><ha-icon icon="mdi:chart-donut"></ha-icon>${localized(this.languageHass,"Current charging source","Pillanatnyi töltési forrás")}</span><span class="visual-note">${Math.round(pvPct)}% ${localized(this.languageHass,"Solar","napenergia")}</span></div><div class="rail"><span class="segment" style=${`--segment:#58b984;flex-basis:${pvPct}%`}></span><span class="segment" style=${`--segment:#f4a62a;flex-basis:${gridPct}%`}></span></div><div class="mix-labels"><span><i class="dot" style="--dot:#58b984"></i>${localized(this.languageHass,"Solar","Napenergia")} · ${this.formatPower(pv)}</span><span><i class="dot" style="--dot:#f4a62a"></i>${localized(this.languageHass,"Grid","Hálózat")} · ${this.formatPower(grid)}</span></div></div>` : nothing}
+      ${chargeNow && charge_now_remaining_entity ? html`
+        <div class="facts" style="--fact-count:1">${this.fact(charge_now_remaining_entity,"mdi:timer-sand",localized(this.languageHass,"Time remaining","Hátralévő idő"),this.formatDurationSeconds(remaining),"var(--warning-color)")}</div>` : nothing}
+      ${pv_power_entity && grid_power_entity ? this.chargingSources(this.numeric(pv_power_entity), this.numeric(grid_power_entity)) : nothing}
     `;
+  }
+
+  private chargingSources(pv?: number, grid?: number) {
+    const total = pv !== undefined && grid !== undefined ? pv + grid : 0;
+    const pvPct = total > 0 ? (pv ?? 0) / total * 100 : 0;
+    const note = total > 0 ? `${Math.round(pvPct)}% ${localized(this.languageHass,"Solar","napenergia")}` : "—";
+    return html`
+      <div class="visual charging-sources">
+        <div class="visual-head">
+          <span class="visual-title"><ha-icon icon="mdi:chart-donut"></ha-icon>${localized(this.languageHass,"Current charging source","Pillanatnyi töltési forrás")}</span>
+          <span class="visual-note">${note}</span>
+        </div>
+        <div class="rail" aria-hidden="true">
+          ${total > 0 ? html`
+            <span class="segment" style=${`--segment:#58b984;flex-basis:${pvPct}%`}></span>
+            <span class="segment" style=${`--segment:#f4a62a;flex-basis:${100 - pvPct}%`}></span>` : nothing}
+        </div>
+        <div class="mix-labels">
+          <div>
+            <span><i class="dot" style="--dot:#58b984"></i>${localized(this.languageHass,"Solar","Napenergia")}</span>
+            <strong class="source-power">${this.formatPower(pv)}</strong>
+          </div>
+          <div>
+            <span><i class="dot" style="--dot:#f4a62a"></i>${localized(this.languageHass,"Grid","Hálózat")}</span>
+            <strong class="source-power">${this.formatPower(grid)}</strong>
+          </div>
+        </div>
+      </div>`;
   }
 
   private solarBody(start:Date,end:Date) {
