@@ -168,6 +168,15 @@ submission, and honors their limits and step. The mode selector adapts to its
 container width and keeps the selected mode explanation visible. All three EV
 cards accept optional `language: hu` or `language: en`; otherwise they follow HA.
 
+For a household charging page, use `display: simple` on the EV overview and
+EV control cards and supply the OCPP `charger_status_entity` to both. The
+overview leads with the connector or charging state and shows automatic mode
+in a single row. An optional `mode_details_hash` opens a popup containing the
+mode selector with `display: plain`. The control card shows the saved limit
+and duration, then the confirmed one-time action. Editing those settings is a
+disclosure. Supply `ocpp_connected_entity` to the control as well to disable
+starting while the charger is disconnected.
+
 The session browser, period statistics and energy mix also accept `language` and
 adapt to their container width, including desktop half-columns. Session history
 supports `completed_only: true` to keep an active charge out of the completed

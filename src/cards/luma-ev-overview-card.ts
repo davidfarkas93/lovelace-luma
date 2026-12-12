@@ -1,8 +1,11 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
+import { powerWatts } from "../energy-overview";
+import { quickChargingState } from "../ev-quick";
 import { localized, localizedMap } from "../localize";
-import { lumaTokens } from "../styles";
+import { entityAvailable, entityMeasurement } from "../presentation";
+import { lumaInteractionStyles, lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -30,6 +33,9 @@ interface Config {
   title?: string;
   language?: string;
   stop_entity?: string;
+  display?: "simple";
+  charger_status_entity?: string;
+  mode_details_hash?: string;
 }
 
 interface Presentation {
@@ -42,6 +48,25 @@ interface Presentation {
   kind: "charging" | "waiting" | "attention" | "offline";
 }
 
+const quickLabels = {
+  offline: ["Charger offline", "A töltő nem elérhető", "Charging status is unavailable.", "A töltés állapota nem látszik.", "mdi:ev-station-off", "var(--error-color)"],
+  fault: ["Charging fault", "Töltési hiba", "Open charging details for more information.", "A részletes nézetben ellenőrizheted a hibát.", "mdi:alert-circle-outline", "var(--error-color)"],
+  stopping: ["Stopping", "A töltés leáll", "Wait for the charger to stop.", "Várd meg, amíg a töltő leáll.", "mdi:stop-circle-outline", "var(--warning-color)"],
+  charging: ["Charging", "Tölt az autó", "", "", "mdi:car-electric", "var(--success-color)"],
+  starting: ["Starting", "A töltés indul", "Waiting for the car to start charging.", "A töltő az autó visszajelzésére vár.", "mdi:progress-clock", "var(--primary-color)"],
+  finished: ["Charging finished", "A töltés befejeződött", "", "", "mdi:check-circle-outline", "var(--success-color)"],
+  reconnect: ["Waiting for reconnection", "Újracsatlakoztatásra vár", "Unplug and reconnect for the next automatic charge.", "Az automatikus indításhoz húzd ki, majd dugd vissza a kábelt.", "mdi:ev-plug-type2", "var(--warning-color)"],
+  armed: ["Ready for one-time charging", "Az egyszeri töltés elő van készítve", "It will start when the car is ready.", "Elindul, amint az autó készen áll.", "mdi:timer-sand", "var(--primary-color)"],
+  unplugged: ["Car not plugged in", "Az autó nincs csatlakoztatva", "Plug in the car to charge.", "Csatlakoztasd a kábelt a töltéshez.", "mdi:ev-plug-type2", "var(--primary-color)"],
+  vehiclePaused: ["The car paused charging", "Az autó szünetelteti a töltést", "Check the car’s charging settings.", "Az autó töltési beállításait érdemes megnézni.", "mdi:pause-circle-outline", "var(--warning-color)"],
+  unknown: ["Charging status unknown", "Nem ismert a töltés állapota", "There is no fresh status from the charger.", "A töltőtől nincs friss állapotadat.", "mdi:help-circle-outline", "var(--luma-muted)"],
+  manual: ["Not charging", "Az autó nem tölt", "You can start a one-time charge below.", "Lent indíthatsz egyszeri töltést.", "mdi:power", "var(--luma-muted)"],
+  solarDataMissing: ["Waiting for energy data", "A töltő mérési adatra vár", "Automatic solar charging needs fresh measurements.", "A napelemes töltéshez friss mérés kell.", "mdi:solar-power", "var(--warning-color)"],
+  solarFinished: ["Not charging", "Az autó nem tölt", "No more useful solar energy is expected today.", "Ma már nem várható elég napenergia a töltéshez.", "mdi:weather-sunset-down", "var(--luma-muted)"],
+  waitingForSolar: ["Waiting for solar", "Napenergiára vár", "Charging will start when there is enough solar energy.", "Elég napenergiánál elindul a töltés.", "mdi:solar-power", "var(--primary-color)"],
+  waiting: ["Not charging", "Az autó nem tölt", "", "", "mdi:ev-station", "var(--luma-muted)"],
+} as const;
+
 @customElement("luma-ev-overview-card")
 export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
   @property({ attribute: false }) hass?: HomeAssistant;
@@ -51,7 +76,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
   @state() private stopError = "";
   private stopTimer?: number;
 
-  static styles = [lumaTokens, css`
+  static styles = [lumaTokens, lumaInteractionStyles, css`
     :host{display:block;min-width:0}
     ha-card{display:grid;gap:16px;padding:18px;border:1px solid color-mix(in srgb,var(--tone) 18%,var(--luma-border));border-radius:var(--luma-radius-hero);background:radial-gradient(circle at 94% 3%,color-mix(in srgb,var(--tone) 11%,transparent),transparent 37%),linear-gradient(145deg,color-mix(in srgb,var(--tone) 6%,var(--luma-surface)),var(--luma-surface) 70%);box-shadow:var(--luma-shadow);overflow:hidden}
     .hero{appearance:none;display:grid;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"icon eyebrow chips" "icon title chips" "icon detail chips";align-items:center;gap:2px 13px;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.icon{grid-area:icon;display:grid;place-items:center;width:52px;height:52px;border-radius:17px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}.icon ha-icon{--mdc-icon-size:27px}.eyebrow{grid-area:eyebrow;color:var(--luma-muted);font-size:9px;font-weight:760;letter-spacing:.065em;text-transform:uppercase}.title{grid-area:title;font-size:22px;font-weight:780;letter-spacing:-.025em;line-height:1.15}.detail{grid-area:detail;margin-top:2px;color:var(--luma-muted);font-size:11px;line-height:1.4}.chips{grid-area:chips;display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}.chip{display:flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--tone) 10%,transparent);color:var(--tone);font-size:9px;font-weight:720;white-space:nowrap}.chip.secondary{background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);color:var(--luma-muted)}.chip ha-icon{--mdc-icon-size:14px}
@@ -59,6 +84,15 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     .visual{display:grid;gap:9px;padding:13px 14px;border-radius:17px;background:color-mix(in srgb,var(--primary-text-color) 3.5%,transparent)}.visual-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:10px}.visual-title{display:flex;align-items:center;gap:7px;font-weight:720}.visual-title ha-icon{--mdc-icon-size:17px;color:var(--tone)}.visual-note{color:var(--luma-muted);font-size:9px;font-weight:680}.rail{position:relative;display:flex;height:12px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent);overflow:hidden}.segment{height:100%;min-width:0;border-radius:999px;background:var(--segment);transition:flex-basis .35s ease}.segment+.segment{margin-left:3px}.mix-labels{display:flex;justify-content:space-between;gap:12px;color:var(--luma-muted);font-size:9px;font-weight:680}.mix-labels span{display:flex;align-items:center;gap:5px}.dot{width:7px;height:7px;border-radius:50%;background:var(--dot)}
     .timeline{position:relative;height:39px;padding-top:18px}.day-rail{position:relative;height:10px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 8%,transparent)}.window{position:absolute;top:0;bottom:0;left:var(--start);width:var(--width);min-width:3px;border-radius:999px;background:linear-gradient(90deg,color-mix(in srgb,var(--warning-color) 78%,white),var(--success-color))}.now{position:absolute;top:-5px;bottom:-5px;left:var(--now);width:2px;border-radius:2px;background:var(--primary-text-color);transform:translateX(-1px)}.edge{position:absolute;top:0;left:var(--edge);transform:translateX(-50%);font-size:9px;font-weight:720;white-space:nowrap}.axis{position:absolute;right:0;bottom:0;left:0;display:flex;justify-content:space-between;color:var(--luma-muted);font-size:7px;font-weight:650}
     .power{grid-area:title;font-size:38px;line-height:1.1;font-weight:780;letter-spacing:-.03em}.stop{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px;border:1px solid color-mix(in srgb,var(--error-color) 22%,transparent);border-radius:var(--luma-radius-control);background:color-mix(in srgb,var(--error-color) 8%,transparent);color:var(--error-color);font:inherit;font-size:12px;font-weight:700;cursor:pointer}.stop:disabled{opacity:.45;cursor:default}.error{color:var(--error-color);font-size:12px}
+    .simple{gap:12px}
+    .quick-status{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:12px}
+    .quick-status .icon{grid-area:auto;width:46px;height:46px;border-radius:var(--luma-radius-control);--mdc-icon-size:24px}
+    .quick-status h2{margin:0;font-size:clamp(20px,4vw,25px);line-height:1.15;letter-spacing:-.025em}
+    .quick-status p{margin:5px 0 0;color:var(--luma-muted);font-size:13px;line-height:1.4}
+    .quick-mode{display:flex;align-items:center;gap:7px;min-height:42px;width:100%;padding:7px 3px 0;border:0;border-top:1px solid var(--luma-border);background:transparent;text-align:left;font-size:12px;color:var(--luma-muted)}
+    .quick-mode strong{color:var(--primary-text-color);font-weight:var(--luma-weight-strong)}
+    .quick-mode ha-icon{--mdc-icon-size:16px;margin-inline-start:auto}
+    button.quick-mode:hover{color:var(--primary-text-color)}
     .fact-label{white-space:normal;overflow:visible;line-height:1.4}.visual-head{flex-wrap:wrap}.hero{grid-template-columns:52px minmax(0,1fr);grid-template-areas:"icon eyebrow" "icon title" "icon detail"}
     button:focus-visible{outline:2px solid var(--tone);outline-offset:2px}
     @media(max-width:700px){ha-card{gap:13px;padding:15px}.hero{grid-template-columns:46px minmax(0,1fr);grid-template-areas:"icon eyebrow" "icon title" "icon detail" "chips chips";gap:2px 11px}.icon{width:46px;height:46px;border-radius:15px}.icon ha-icon{--mdc-icon-size:24px}.title{font-size:18px}.detail{font-size:10px}.chips{justify-content:flex-start;margin-top:8px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.fact:last-child:nth-child(odd){grid-column:1/-1}.visual{padding:12px}.mix-labels{flex-wrap:wrap}}
@@ -72,6 +106,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
       "window_remaining_entity",
     ];
     if (!config || required.some((key) => !config[key])) throw Error("EV overview entities required");
+    if (config.mode_details_hash && !/^[a-z\d_-]+$/i.test(config.mode_details_hash)) throw Error("Invalid charging mode details hash");
     this.config = config;
   }
 
@@ -167,11 +202,12 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     if (value === undefined) return "—";
     return value >= 1000 ? `${(value / 1000).toLocaleString(this.languageHass?.locale?.language || undefined,{minimumFractionDigits:1,maximumFractionDigits:1})} kW` : `${Math.round(value)} W`;
   }
-  private formatDurationSeconds(value?: number) {
+  private formatDurationSeconds(value?: number, long = false) {
     if (value === undefined) return "—";
     const minutes = Math.max(0,Math.ceil(value / 60));
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
-    if (!hours) return localized(this.languageHass, `${rest} min`, `${rest} p`);
+    if (!hours) return localized(this.languageHass, `${rest} min`, long ? `${rest} perc` : `${rest} p`);
+    if (long) return localized(this.languageHass, `${hours} h${rest ? ` ${rest} min` : ""}`, `${hours} óra${rest ? ` ${rest} perc` : ""}`);
     return localized(this.languageHass, `${hours} h${rest ? ` ${rest} min` : ""}`, `${hours} ó${rest ? ` ${rest} p` : ""}`);
   }
   private time(date?: Date) { return date ? new Intl.DateTimeFormat(this.languageHass?.locale?.language || undefined,{hour:"2-digit",minute:"2-digit"}).format(date) : "—"; }
@@ -191,6 +227,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
 
   render() {
     if (!this.hass || !this.config) return nothing;
+    if (this.config.display === "simple") return this.renderSimple();
     const presentation = this.presentation();
     const power = this.numeric(this.config.charging_power_entity);
     const charging = presentation.kind === "charging";
@@ -204,6 +241,54 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
       </button>
       ${charging ? this.chargingBody() : presentation.kind === "waiting" && this.stateOf(this.config.base_mode_entity) === "Solar" && !this.isOn(this.config.charge_now_armed_entity) && start && end ? this.solarBody(start,end) : nothing}
       ${this.config.stop_entity && (transaction || (power ?? 0) >= 100) ? html`<button class="stop" ?disabled=${this.stopping || this.stateOf(this.config.controller_state_entity) === "STOP_PENDING" || (this.config.ocpp_connected_entity && !this.isOn(this.config.ocpp_connected_entity))} @click=${()=>this.stop()}><ha-icon icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>${this.stopping ? localized(this.languageHass,"Sending stop…","Leállítás küldése…") : this.confirmingStop ? localized(this.languageHass,"Tap again to stop charging","Koppints újra a leállításhoz") : localized(this.languageHass,"Stop charging","Töltés leállítása")}</button>` : nothing}
+      ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
+    </ha-card>`;
+  }
+
+  private renderSimple() {
+    const config = this.config!, hass = this.hass!, language = this.languageHass;
+    const state = (id?: string) => {
+      const entity = this.entity(id);
+      return entityAvailable(entity) ? entity.state : undefined;
+    };
+    const online = state(config.ocpp_connected_entity);
+    const mode = state(config.base_mode_entity);
+    const watts = powerWatts(this.entity(config.charging_power_entity));
+    const charger = state(config.charger_status_entity);
+    const result = quickChargingState({
+      charger, controller: state(config.controller_state_entity),
+      online: online === "on" ? true : online === "off" ? false : undefined,
+      watts, mode, readiness: state(config.readiness_entity),
+      armed: state(config.charge_now_armed_entity) === "on",
+      restartInhibited: state(config.restart_inhibited_entity) === "on",
+      stale: state(config.telemetry_stale_entity) === "on",
+    });
+    const [en, hu, detailEn, detailHu, icon, tone] = quickLabels[result];
+    const remaining = config.charge_now_remaining_entity ? entityMeasurement(this.entity(config.charge_now_remaining_entity)) : null;
+    const chargeNow = state(config.charge_now_active_entity) === "on";
+    const power = result === "charging" && watts !== null && watts >= 100 ? this.formatPower(watts) : "";
+    const time = result === "charging" && chargeNow && remaining !== null && remaining > 0
+      ? localized(language, `${this.formatDurationSeconds(remaining, true)} left`, `${this.formatDurationSeconds(remaining, true)} van hátra`) : "";
+    const detail = result === "armed" && charger === "Available"
+      ? localized(language, "Plug in the car to start charging.", "Csatlakoztasd az autót, és elindul a töltés.")
+      : [power, time].filter(Boolean).join(" · ") || localized(language, detailEn, detailHu);
+    const modeLabel = mode === "Solar" ? localized(language, "When there’s enough sunshine", "Ha van elég napenergia")
+      : mode === "Always" ? localized(language, "When the car is plugged in", "Csatlakoztatáskor")
+      : mode === "Off" ? localized(language, "Off", "Kikapcsolva") : localized(language, "Unknown", "Ismeretlen");
+    const modeContent = html`<span>${localized(language, "Automatic charging", "Automatikus töltés")}</span><strong>${modeLabel}</strong>`;
+    const stopEntity = this.entity(config.stop_entity);
+    const canStop = result === "charging" && stopEntity && stopEntity.state !== "unavailable" && !stopEntity.attributes.restored;
+    return html`<ha-card class="simple" style=${`--tone:${tone}`}>
+      <div class="quick-status">
+        <span class="icon" aria-hidden="true"><ha-icon icon=${icon}></ha-icon></span>
+        <div><h2>${localized(language, en, hu)}</h2>${detail ? html`<p>${detail}</p>` : nothing}</div>
+      </div>
+      ${config.mode_details_hash ? html`<button type="button" class="quick-mode"
+        @click=${() => runAction(this, hass, { action: "navigate", navigation_path: `#${config.mode_details_hash}` })}>
+        ${modeContent}<ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></button>` : html`<div class="quick-mode">${modeContent}</div>`}
+      ${canStop ? html`<button class="stop" ?disabled=${this.stopping} @click=${() => this.stop()}><ha-icon icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>
+        ${this.stopping ? localized(language, "Sending stop…", "Leállítás küldése…") : this.confirmingStop
+          ? localized(language, "Tap again to stop charging", "Koppints újra a leállításhoz") : localized(language, "Stop charging", "Töltés leállítása")}</button>` : nothing}
       ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
     </ha-card>`;
   }
