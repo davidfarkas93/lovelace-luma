@@ -200,6 +200,7 @@ the OCPP value alone does not identify who sent the command.
 | `custom:luma-remote-card` | Android TV remote with a large D-pad, integrated playback rail and app shortcuts |
 | `custom:luma-gate-card` | Gate and garage controls with inline confirmation or an anchored action popover |
 | `custom:luma-cover-card` | Cover position, motion state, progress bar and open/stop/close controls |
+| `custom:luma-cover-group-card` | Responsive room and whole-home shade controls with a details sheet shortcut |
 | `custom:luma-disclosure-card` | Compact expandable container for related controls |
 | `custom:luma-temperature-card` | Comfort-colored temperature hero and comparable room scale |
 | `custom:luma-energy-flow-card` | Animated solar, optional measured home load, and configurable-sign grid power flow |
@@ -429,6 +430,21 @@ media_players:
 `luma-cover-card` supports `master`, `group`, and `compact` variants, allowing
 the same behavior and visual language to cover whole-house, room, and individual
 shutter controls. Destructive group actions can use inline second-tap confirmation.
+
+Use `luma-cover-group-card` for the room or whole-home cards in a dashboard grid.
+It shows the cover state and published position, with compact icon controls when
+space is limited. It disables unsupported commands and omits the position when
+the cover has no current measurement. `details_hash` links to a `luma-popup-card`
+on the same view. Use `variant: master` for the whole-home card and optionally
+provide an `open_count_entity` and confirmation for raising or lowering the group.
+
+```yaml
+type: custom:luma-cover-group-card
+entity: cover.living_room_shades
+name: Living room
+icon: mdi:sofa
+details_hash: living-room-shades
+```
 
 `luma-gate-card` defaults to permanently visible controls with second-tap
 confirmation. Set `display: popover` for compact overview cards: the first tap

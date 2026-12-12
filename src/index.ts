@@ -23,6 +23,7 @@ import "./cards/luma-remote-card";
 import "./cards/luma-gate-card";
 import "./cards/luma-gate-group-card";
 import "./cards/luma-cover-card";
+import "./cards/luma-cover-group-card";
 import "./cards/luma-temperature-card";
 import "./cards/luma-disclosure-card";
 import "./cards/luma-energy-flow-card";
@@ -123,6 +124,7 @@ const cards = [
   { type:"luma-disclosure-card", name:"Luma Disclosure", description:"A compact expandable container for related controls." },
   { type:"luma-temperature-card", name:"Luma Temperature", description:"A visual room-temperature comparison with comfort-aware color and scale." },
   { type:"luma-cover-card", name:"Luma Cover", description:"A responsive cover controller with position, motion state, progress and confirmation." },
+  { type:"luma-cover-group-card", name:"Luma Cover Group", description:"A room or whole-home shutter control with live position and a shortcut to its details sheet." },
   { type:"luma-gate-card", name:"Luma Gate", description:"A confirmed gate and garage controller." },
   { type:"luma-remote-card", name:"Luma Remote", description:"A compact Android TV remote controller." },
   { type:"luma-sensor-grid-card", name:"Luma Sensor Grid", description:"A responsive sensor summary with collapsible normal states and visible exceptions." },
@@ -188,7 +190,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.82.4 ",
+  "%c LUMA %c 0.83.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );
