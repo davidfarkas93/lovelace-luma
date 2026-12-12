@@ -4,9 +4,12 @@ import '../src/index';
 import { renderCard } from '../storybook/render-card';
 import { html } from 'lit';
 import { ref } from 'lit/directives/ref.js';
-import { createMockHass } from '../storybook/mock-hass';
+import { createMockHass, type ServiceCall } from '../storybook/mock-hass';
 import type { LovelaceCard } from '../src/types';
 import type { LumaHomeHeroCard } from '../src/cards/luma-home-hero-card';
+import type { LumaGateCard } from '../src/cards/luma-gate-card';
+import type { LumaGateGroupCard } from '../src/cards/luma-gate-group-card';
+import type { LumaBottomSheet } from '../src/components/luma-bottom-sheet';
 
 const meta:Meta={title:'Design review/Dashboard overview'};
 export default meta;
@@ -136,3 +139,95 @@ const compactPair=(entities:Parameters<typeof createMockHass>[0])=>bareGrid({col
 ]},entities);
 export const MobileCardsWarning:Story={render:()=>compactPair({...states,'sensor.temperature':{state:27,attributes:{unit_of_measurement:'°C'}},'sensor.pm25':{state:28,attributes:{unit_of_measurement:'µg/m³'}},'sensor.heating':{state:'heating'},'cover.gate':{state:'opening'}})};
 export const MobileCardsUnavailable:Story={render:()=>compactPair({...states,'sensor.temperature':{state:'unavailable'},'sensor.pm25':{state:'unavailable'},'cover.gate':{state:'unavailable'}})};
+
+const accessGroup = (width: number): Story => {
+  const calls = new WeakMap<LumaGateGroupCard, ServiceCall[]>();
+  const gateId = 'cover.driveway';
+  return {
+    render: () => {
+      const card = document.createElement('luma-gate-group-card') as LumaGateGroupCard;
+      card.style.width = `min(${width}px, 100%)`;
+      card.setConfig({ type: 'custom:luma-gate-group-card', mobile_home: true, gates: [
+        { entity: 'switch.garage_impulse', state_entity: 'binary_sensor.garage_open', kind: 'switch', name: 'Garázs' },
+        { entity: gateId, name: 'Nagykapu', pedestrian_entity: 'button.pedestrian' },
+      ] });
+      const log: ServiceCall[] = [];
+      calls.set(card, log);
+      card.hass = createMockHass({
+        'switch.garage_impulse': { state: 'off' },
+        'binary_sensor.garage_open': { state: 'off' },
+        [gateId]: { state: 'closed', attributes: { supported_features: 11, current_position: 0 } },
+        'button.pedestrian': { state: 'unknown' },
+      }, call => log.push(call));
+      return card;
+    },
+    play: async ({ canvasElement }) => {
+      const group = canvasElement.querySelector<LumaGateGroupCard>('luma-gate-group-card')!;
+      const gates = await waitFor(() => {
+        const cards = group.shadowRoot?.querySelectorAll<LumaGateCard>('luma-gate-card');
+        if (!cards?.[1]?.shadowRoot?.querySelector('.quick-control')) throw Error('Waiting for gate controls');
+        return cards;
+      });
+      const log = calls.get(group)!;
+      const [garage, gate] = gates;
+      const root = gate.shadowRoot!;
+      const button = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!;
+      const quick = button('.quick-control');
+      const details = button('.gate-details');
+      const sheet = root.querySelector<LumaBottomSheet>('luma-bottom-sheet')!;
+      const initial = group.hass!;
+      const refresh = async (state: string) => {
+        group.hass = { ...initial, states: { ...initial.states, [gateId]: { ...initial.states[gateId], state } } };
+        await group.updateComplete;
+        await gate.updateComplete;
+      };
+      const tap = async (control: HTMLButtonElement, card = gate) => {
+        control.click();
+        await card.updateComplete;
+      };
+      const service = () => log.at(-1)?.service;
+
+      await tap(quick);
+      await expect(log).toHaveLength(0);
+      await expect(quick.getAttribute('aria-label')).toMatch(/(Open|Nyitás)\?$/);
+      await expect(sheet.open).toBe(false);
+      await tap(quick);
+      await expect(service()).toBe('open_cover');
+      await expect(log).toHaveLength(1);
+
+      await tap(quick);
+      await refresh('opening');
+      await tap(quick);
+      await expect(log).toHaveLength(1);
+      await expect(quick.getAttribute('aria-label')).toMatch(/(Close|Zárás)\?$/);
+      await tap(quick);
+      await expect(service()).toBe('close_cover');
+      await expect(log).toHaveLength(2);
+
+      await tap(details);
+      await waitFor(() => expect(sheet.shadowRoot?.querySelector('dialog[open]')).not.toBeNull());
+      await tap(button('[data-command="stop"]'));
+      await expect(service()).toBe('stop_cover');
+      await expect(log).toHaveLength(3);
+      const pedestrian = button('[data-command="walk"]');
+      await tap(pedestrian);
+      await expect(log).toHaveLength(3);
+      await tap(pedestrian);
+      await expect(log.at(-1)).toMatchObject({ domain: 'button', service: 'press', target: { entity_id: 'button.pedestrian' } });
+      sheet.shadowRoot!.querySelector('dialog')!.dispatchEvent(new Event('cancel', { cancelable: true }));
+      await waitFor(() => expect(details.getAttribute('aria-expanded')).toBe('false'));
+
+      await refresh('unavailable');
+      await expect(quick.disabled).toBe(true);
+      await expect(details.disabled).toBe(false);
+      await refresh('closed');
+      const garageControl = garage.shadowRoot!.querySelector<HTMLButtonElement>('.quick-control')!;
+      await tap(garageControl, garage);
+      await expect(log).toHaveLength(4);
+      await tap(garageControl, garage);
+      await expect(log.at(-1)).toMatchObject({ domain: 'switch', service: 'toggle', target: { entity_id: 'switch.garage_impulse' } });
+    },
+  };
+};
+export const AccessQuickControls = accessGroup(390);
+export const AccessQuickControlsMobile = accessGroup(172);

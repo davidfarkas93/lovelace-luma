@@ -1760,7 +1760,13 @@ Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` 
 `display: summary` for a compact state overview.
 
 `luma-gate-group-card` accepts `name` and a `gates` list using the individual gate
-card's entity, state entity, name, kind and pedestrian entity. `luma-room-strip-card`
+card's entity, state entity, name, kind and pedestrian entity. Tap a gate to
+review the proposed opening or closing command, then tap it again to send it.
+While a cover is opening, the shortcut offers Close. While it is closing, it
+offers Open. The controller handles the requested direction change. The
+adjacent details button opens a sheet with directional commands, Stop for
+supported moving covers, optional pedestrian opening, and status history.
+`luma-room-strip-card`
 accepts `name`, `rooms` (room-card configurations), and an optional `tap_action`.
 `luma-metric-group-card` accepts `name` and `items` (metric-card configurations).
 The metric card's `display: dashboard` can optionally show `comparison_visual: true`

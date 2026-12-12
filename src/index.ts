@@ -74,7 +74,7 @@ const cards = [
   { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },
   { type:"luma-home-heading-card", name:"Luma Home Heading", description:"A compact responsive greeting, current weather and optional clothing advice." },
   { type:"luma-dashboard-grid-card", name:"Luma Dashboard Grid", description:"Responsive dashboard grid with per-card spans at desktop, tablet and mobile widths." },
-  { type:"luma-gate-group-card", name:"Luma Gate Group", description:"A compact group of individually confirmed gate controls with aggregate state." },
+  { type:"luma-gate-group-card", name:"Luma Gate Group", description:"Compact gate status with inline confirmation and a separate control sheet." },
   { type:"luma-room-strip-card", name:"Luma Room Strip", description:"A responsive shared surface for room summaries and existing room controls." },
   { type:"luma-light-fader-card", name:"Luma Light Fader", description:"Vertical touch brightness control with local drag feedback and one service call on release." },
   { type:"luma-wall-panel-card", name:"Luma Wall Panel", description:"Viewport-filling wall display with vertical light faders, scenes, shutter controls and shortcuts. Explicit-entity updates, no polling." },
