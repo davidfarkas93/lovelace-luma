@@ -4,6 +4,7 @@ import { localized, localizedMap } from "../localize";
 import { entityAvailable } from "../presentation";
 import { lumaInteractionStyles, lumaTokens } from "../styles";
 import { powerWatts } from "../energy-overview";
+import { runAction } from "../helpers";
 import type { HassEntity, HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -25,6 +26,7 @@ interface Config {
   display?: "simple";
   charger_status_entity?: string;
   ocpp_connected_entity?: string;
+  details_path?: string;
 }
 
 @customElement("luma-ev-control-card")
@@ -56,6 +58,9 @@ export class LumaEvControlCard extends LitElement implements LovelaceCard {
     .simple details{border-top:1px solid var(--luma-border);padding-top:2px}
     .simple summary{cursor:pointer;min-height:44px;display:list-item;padding:12px 4px;color:var(--luma-muted);font-size:12px}
     .simple summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:-2px;border-radius:8px}
+    .details-link{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;padding:8px 4px;border:0;border-top:1px solid var(--luma-border);background:transparent;color:var(--luma-muted);text-align:start;font:inherit;font-size:12px;cursor:pointer}
+    .details-link:hover{color:var(--primary-color)}
+    .details-link ha-icon{--mdc-icon-size:16px}
     :host{display:block;container-type:inline-size}.field input[type=number]{box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:7px 10px;border:1px solid var(--luma-border);border-radius:10px;background:var(--luma-surface);color:var(--primary-text-color);font:inherit;font-size:22px;font-weight:750}.power-entry{display:flex;align-items:center;gap:8px}.power-entry span{font-size:13px;color:var(--luma-muted)}.hint{margin:0 0 12px;color:var(--luma-muted);font-size:12px;line-height:1.5}.status-copy small{white-space:normal}.field label{font-size:11px}.field select{height:44px;font-size:13px}.error{padding:8px;color:var(--error-color);font-size:12px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
     @container(max-width:440px){.top{padding:9px 8px 5px}.fields{grid-template-columns:1fr}.actions{grid-template-columns:1fr}}
   `];
@@ -158,7 +163,7 @@ export class LumaEvControlCard extends LitElement implements LovelaceCard {
       : localized(language, "Charging settings unavailable", "A töltési beállítások nem érhetők el");
     const mode = this.entity(config.charge_now_return_mode_entity);
     const powerLabel = localized(language, "Charging power limit", "Töltési teljesítményhatár");
-    return html`<ha-card class="simple">
+    return html`<ha-card part="surface" class="simple">
       <div class="top"><span class="title">${config.title || localized(language, "One-time charge", "Egyszeri töltés")}</span></div>
       <div class="page">
         ${!active && !armed ? this.simpleChargerAvailable() ? html`<p class="hint">${settings}</p>` : nothing
@@ -167,6 +172,9 @@ export class LumaEvControlCard extends LitElement implements LovelaceCard {
         ${!armed ? html`<details><summary>${localized(language, "Charging settings", "Töltés beállításai")}</summary>
           <div class="fields">${this.numberField(powerLabel, config.power_entity, power, config.max_entity)}${this.durationField(duration)}</div>
         </details>` : nothing}
+        ${config.details_path ? html`<button class="details-link" type="button" @click=${() => runAction(this, this.hass!, { action: "navigate", navigation_path: config.details_path! })}>
+          ${localized(language, "Charging details", "Részletes nézet")}<ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
+        </button>` : nothing}
       </div>
       ${this.error ? html`<div class="error" role="alert">${this.error}</div>` : nothing}
     </ha-card>`;

@@ -171,13 +171,17 @@ cards accept optional `language: hu` or `language: en`; otherwise they follow HA
 For a household charging page, use `display: simple` on the EV overview and
 EV control cards and supply the OCPP `charger_status_entity` to both. The
 overview leads with the connector or charging state and shows automatic mode
-in a single row. In Solar mode that row also shows today's outlook from the
+in a single row. The charger-to-car illustration identifies a disconnected
+or connected cable. While fresh measurements show active charging, it
+displays the measured power and animates the cable. The motion can be paused
+and honors the system's reduced-motion preference. In Solar mode that row also shows today's outlook from the
 controller's readiness reading, including the upcoming window when available.
 An optional `mode_details_hash` opens a popup containing the
 mode selector with `display: plain`. The control card shows the saved limit
 and duration, then the confirmed one-time action. Editing those settings is a
 disclosure. Supply `ocpp_connected_entity` to the control as well to disable
-starting while the charger is disconnected.
+starting while the charger is disconnected. An optional `details_path` adds
+a link to the detailed charging view below the simple controls.
 
 The session browser, period statistics and energy mix also accept `language` and
 adapt to their container width, including desktop half-columns. Session history
@@ -1744,6 +1748,15 @@ The optional daily readings accept Wh, kWh, or MWh. If production and a positive
 forecast are available, the forecast reading also shows the share reached so far.
 Each reading opens native More Info for its source.
 
+Use `display: dashboard` to give the grid import and export readings the main
+position on the card. Particles travel along the active paths while power flows.
+The motion control pauses the illustration. Static arrows remain visible when
+motion is paused or reduced motion is enabled.
+In a single direction the aggregate grid meter supplies
+the total when available. With simultaneous import and export, the card shows
+the measured totals in each direction across the phases. When all phases confirm
+import and solar generation is zero, the dashboard shows one live import value.
+
 The optional phase sensors let the card show total import and total export at the
 same time. Provide all phases of the same grid meter for this calculation. They
 use the grid sign convention by default. Set `grid_phase_export_positive` when
@@ -1754,7 +1767,10 @@ labels its direction as net. The net grid entity remains the More Info target.
 
 A home overview can combine five reusable cards inside `custom:luma-dashboard-grid-card`.
 Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` with
-`card`, optional `span`, `tablet_span`, and `mobile_span` per item. Optional `bottom_padding` reserves space for a fixed navigation bar. Spans are clamped
+`card`, optional `span`, `tablet_span`, and `mobile_span` per item.
+Set `match_row_height: true` to align the visible surfaces of participating cards
+within each row. The row follows the tallest card's content. Optional `bottom_padding`
+reserves space for a fixed navigation bar. Spans are clamped
  to the available columns. `luma-home-heading-card` accepts `weather_entity`, optional
 `name`, `weather_advice_entity` and `tap_action`. `luma-home-hero-card` supports
 `display: summary` for a compact state overview.
@@ -1769,6 +1785,7 @@ supported moving covers, optional pedestrian opening, and status history.
 `luma-room-strip-card`
 accepts `name`, `rooms` (room-card configurations), and an optional `tap_action`.
 `luma-metric-group-card` accepts `name` and `items` (metric-card configurations).
+Use `density: compact` for short rows such as a daily energy summary.
 The metric card's `display: dashboard` can optionally show `comparison_visual: true`
 when `secondary_entity` uses the same unit; it shows the actual percentage and caps
 the bar at 100%. Missing or non-positive reference values hide the comparison.

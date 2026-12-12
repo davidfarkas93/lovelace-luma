@@ -1,6 +1,7 @@
-import { LitElement, css, html, nothing } from "lit";
+import { LitElement, css, html, nothing, svg } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
+import { flowMotionToggle, flowParticles, lumaFlowMotionStyles } from "../flow-motion";
 import { powerWatts } from "../energy-overview";
 import { quickChargingState } from "../ev-quick";
 import { localized, localizedMap } from "../localize";
@@ -48,6 +49,8 @@ interface Presentation {
   kind: "charging" | "waiting" | "attention" | "offline";
 }
 
+type ChargeCable = "connected" | "unplugged" | "unknown";
+
 const quickLabels = {
   offline: ["Charger offline", "A töltő nem elérhető", "Charging status is unavailable.", "A töltés állapota nem látszik.", "mdi:ev-station-off", "var(--error-color)"],
   fault: ["Charging fault", "Töltési hiba", "Open charging details for more information.", "A részletes nézetben ellenőrizheted a hibát.", "mdi:alert-circle-outline", "var(--error-color)"],
@@ -74,9 +77,10 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
   @state() private confirmingStop = false;
   @state() private stopping = false;
   @state() private stopError = "";
+  @state() private flowPaused = false;
   private stopTimer?: number;
 
-  static styles = [lumaTokens, lumaInteractionStyles, css`
+  static styles = [lumaTokens, lumaInteractionStyles, lumaFlowMotionStyles, css`
     :host{display:block;min-width:0}
     ha-card{display:grid;gap:16px;padding:18px;border:1px solid color-mix(in srgb,var(--tone) 18%,var(--luma-border));border-radius:var(--luma-radius-hero);background:radial-gradient(circle at 94% 3%,color-mix(in srgb,var(--tone) 11%,transparent),transparent 37%),linear-gradient(145deg,color-mix(in srgb,var(--tone) 6%,var(--luma-surface)),var(--luma-surface) 70%);box-shadow:var(--luma-shadow);overflow:hidden}
     .hero{appearance:none;display:grid;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"icon eyebrow chips" "icon title chips" "icon detail chips";align-items:center;gap:2px 13px;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}.icon{grid-area:icon;display:grid;place-items:center;width:52px;height:52px;border-radius:17px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}.icon ha-icon{--mdc-icon-size:27px}.eyebrow{grid-area:eyebrow;color:var(--luma-muted);font-size:9px;font-weight:760;letter-spacing:.065em;text-transform:uppercase}.title{grid-area:title;font-size:22px;font-weight:780;letter-spacing:-.025em;line-height:1.15}.detail{grid-area:detail;margin-top:2px;color:var(--luma-muted);font-size:11px;line-height:1.4}.chips{grid-area:chips;display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}.chip{display:flex;align-items:center;gap:5px;min-height:29px;padding:5px 9px;border-radius:999px;background:color-mix(in srgb,var(--tone) 10%,transparent);color:var(--tone);font-size:9px;font-weight:720;white-space:nowrap}.chip.secondary{background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);color:var(--luma-muted)}.chip ha-icon{--mdc-icon-size:14px}
@@ -93,9 +97,33 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     .source-power{padding-inline-start:12px;color:var(--primary-text-color);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
     .simple{gap:12px}
     .quick-status{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:12px}
+    .quick-status:has(.flow-motion){grid-template-columns:46px minmax(0,1fr) auto}
     .quick-status .icon{grid-area:auto;width:46px;height:46px;border-radius:var(--luma-radius-control);--mdc-icon-size:24px}
     .quick-status h2{margin:0;font-size:clamp(20px,4vw,25px);line-height:1.15;letter-spacing:-.025em}
     .quick-status p{margin:5px 0 0;color:var(--luma-muted);font-size:13px;line-height:1.4}
+    .charge-drawing { display:grid; grid-template-columns:54px minmax(0,1fr) min(37%, 150px); grid-template-rows:1fr; position:relative; min-height:100px; min-width:0; --flow-color:var(--success-color); }
+    .charge-node { grid-row:1; display:grid; justify-items:center; align-content:start; color:var(--luma-muted); font-size:11px; font-weight:var(--luma-weight-strong); }
+    .charge-node.station { grid-column:1; padding-top:21px; }
+    .charge-node.vehicle { grid-column:3; padding-top:31px; }
+    .charge-node svg { display:block; height:62px; width:100%; overflow:visible; }
+    .charge-node[data-energized] { color:var(--primary-text-color); }
+    .charge-route { grid-row:1; grid-column:2; width:100%; height:100%; overflow:visible; min-width:0; }
+    .charge-cable, .charge-halo, .charge-arrow { vector-effect:non-scaling-stroke; fill:none; stroke-linejoin:round; stroke-linecap:round; }
+    .charge-cable { stroke:color-mix(in srgb,var(--luma-muted) 46%,transparent); stroke-width:2px; }
+    .charge-drawing[data-cable="unknown"] .charge-cable { stroke-dasharray:3 5; opacity:.65; }
+    .charge-drawing[data-energized] .charge-cable { stroke:color-mix(in srgb,var(--flow-color) 64%,transparent); }
+    .charge-drawing[data-standby] { --charge-connection:color-mix(in srgb,var(--primary-color) 76%,var(--primary-text-color)); }
+    .charge-drawing[data-standby] .charge-route { height:100px; }
+    .charge-drawing[data-standby] .charge-cable { stroke:color-mix(in srgb,var(--charge-connection) 57%,transparent); }
+    .charge-socket-ring { fill:color-mix(in srgb,var(--charge-connection) 24%,transparent); stroke:none; }
+    .charge-socket-pin { fill:var(--charge-connection); stroke:none; }
+    .charge-reading .charge-connected { display:inline-block; margin-top:5px; font-size:12px; font-weight:var(--luma-weight-strong); color:var(--charge-connection); }
+    .charge-halo { stroke:var(--flow-color); stroke-width:16px; opacity:.13; }
+    .charge-arrow { stroke:var(--flow-color); stroke-width:1.5px; }
+    .charge-plug { fill:var(--luma-muted); }
+    .charge-reading { position:absolute; inset:0 min(38%, 152px) auto 54px; text-align:center; font-variant-numeric:tabular-nums; }
+    .charge-reading strong { font-size:clamp(23px,5vw,36px); letter-spacing:-.04em; font-weight:var(--luma-weight-title); }
+    .charge-reading small { font-size:var(--luma-text-xs); color:var(--luma-muted); }
     .quick-mode{display:flex;align-items:center;gap:7px;min-height:42px;width:100%;padding:7px 3px 0;border:0;border-top:1px solid var(--luma-border);background:transparent;text-align:left;font-size:12px;color:var(--luma-muted)}
     .quick-mode-copy{display:grid;gap:4px;min-width:0}
     .quick-mode-label{display:flex;flex-wrap:wrap;gap:3px 7px}
@@ -279,13 +307,13 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     const [en, hu, detailEn, detailHu, icon, tone] = quickLabels[result];
     const remaining = config.charge_now_remaining_entity ? entityMeasurement(this.entity(config.charge_now_remaining_entity)) : null;
     const chargeNow = state(config.charge_now_active_entity) === "on";
-    const power = result === "charging" && watts !== null && watts >= 100 ? this.formatPower(watts) : "";
+    const power = result === "charging" && !stale && watts !== null && watts >= 100 ? this.formatPower(watts) : "";
     const time = result === "charging" && chargeNow && remaining !== null && remaining > 0
       ? localized(language, `${this.formatDurationSeconds(remaining, true)} left`, `${this.formatDurationSeconds(remaining, true)} van hátra`) : "";
     const outlook = mode === "Solar" ? this.quickSolarOutlook(stale ? undefined : readiness) : "";
     const detail = result === "armed" && charger === "Available"
       ? localized(language, "Plug in the car to start charging.", "Csatlakoztasd az autót, és elindul a töltés.")
-      : [power, time].filter(Boolean).join(" · ") || (result === "solarFinished" && outlook ? "" : localized(language, detailEn, detailHu));
+      : time || (result === "solarFinished" && outlook ? "" : localized(language, detailEn, detailHu));
     const modeLabel = mode === "Solar" ? localized(language, "When there’s enough sunshine", "Ha van elég napenergia")
       : mode === "Always" ? localized(language, "When the car is plugged in", "Csatlakoztatáskor")
       : mode === "Off" ? localized(language, "Off", "Kikapcsolva") : localized(language, "Unknown", "Ismeretlen");
@@ -295,11 +323,16 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     </span>`;
     const stopEntity = this.entity(config.stop_entity);
     const canStop = result === "charging" && stopEntity && stopEntity.state !== "unavailable" && !stopEntity.attributes.restored;
-    return html`<ha-card class="simple" style=${`--tone:${tone}`}>
+    const cable: ChargeCable = result === "offline" || result === "fault" ? "unknown"
+      : charger === "Available" ? "unplugged"
+        : result === "charging" || ["Preparing", "SuspendedEV", "SuspendedEVSE", "Finishing"].includes(charger ?? "") ? "connected" : "unknown";
+    return html`<ha-card part="surface" class="simple" style=${`--tone:${tone}`}>
       <div class="quick-status">
         <span class="icon" aria-hidden="true"><ha-icon icon=${icon}></ha-icon></span>
         <div><h2>${localized(language, en, hu)}</h2>${detail ? html`<p>${detail}</p>` : nothing}</div>
+        ${power ? flowMotionToggle(language, this.flowPaused, () => { this.flowPaused = !this.flowPaused; }) : nothing}
       </div>
+      ${this.renderChargeDrawing(cable, power, result === "charging")}
       ${config.mode_details_hash ? html`<button type="button" class="quick-mode"
         @click=${() => runAction(this, hass, { action: "navigate", navigation_path: `#${config.mode_details_hash}` })}>
         ${modeContent}<ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></button>` : html`<div class="quick-mode">${modeContent}</div>`}
@@ -308,6 +341,50 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
           ? localized(language, "Tap again to stop charging", "Koppints újra a leállításhoz") : localized(language, "Stop charging", "Töltés leállítása")}</button>` : nothing}
       ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
     </ha-card>`;
+  }
+
+  private renderChargeDrawing(cable: ChargeCable, power: string, charging: boolean) {
+    const language = this.languageHass;
+    const connectedPath = "M 3 55 C 67 55 96 81 161 82 S 267 78 397 65";
+    const standby = cable === "connected" && !charging;
+    const standbyPath = "M 3 55 C 67 55 103 77 165 77 S 283 70 400 63";
+    const detachedPath = "M 3 55 C 67 55 96 81 161 82 S 252 78 318 69";
+    const path = cable === "unplugged" ? detachedPath : standby ? standbyPath : connectedPath;
+    return html`<div class="charge-drawing" data-cable=${cable} ?data-standby=${standby} ?data-energized=${Boolean(power)} ?data-paused=${this.flowPaused}>
+      <span class="charge-node station" aria-hidden="true" ?data-energized=${Boolean(power)}>
+        <svg viewBox="0 0 54 62" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M5 10h7m-7 43h7M12 7v49M46 35h8"/>
+          <rect x="12" y="7" width="34" height="46" rx="8"/>
+          <rect x="19" y="14" width="20" height="14" rx="3"/>
+          <path d="m30 18-3 5h4l-3 3M22 39h14m-12 5h10"/>
+        </svg><span>${localized(language, "Charger", "Töltő")}</span>
+      </span>
+      <svg class="charge-route" viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+        ${power ? svg`<path class="charge-halo" d=${path}/>` : nothing}
+        <path class="charge-cable" d=${path}/>
+        ${power ? flowParticles(path) : nothing}
+        ${power ? svg`<path class="charge-arrow" d="M201 77l6 5-6 5M391 61v8"/>` : nothing}
+        ${cable === "unplugged" ? svg`<g transform="translate(317 68) rotate(-8)">
+          <rect class="charge-plug" x="0" y="-4" width="9" height="8" rx="2"/>
+          <path class="charge-cable" d="M9-2h6m-6 4h6"/>
+        </g>` : nothing}
+      </svg>
+      <span class="charge-node vehicle" aria-hidden="true" ?data-energized=${Boolean(power)}>
+        <svg viewBox="0 0 150 62" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 32h12m4 10-9-3v-9l7-9 23-5 16-11h38c12 0 25 6 36 17l11 5v10l-11 5m-24 0H44"/>
+          <path d="M44 16 58 8h32c10 0 19 3 28 11H43m36-11v11m5 7h8m-71 2h13m102 2h4M5 52h140" opacity=".65"/>
+          <circle cx="32" cy="42" r="10"/><circle cx="117" cy="42" r="10"/>
+          <circle cx="32" cy="42" r="3" opacity=".65"/><circle cx="117" cy="42" r="3" opacity=".65"/>
+          ${standby ? svg`<circle class="charge-socket-ring" cx="4" cy="32" r="7"/>
+            <circle class="charge-socket-pin" cx="4" cy="32" r="3"/>` : nothing}
+        </svg><span>${localized(language, "Car", "Autó")}</span>
+      </span>
+      <div class="charge-reading">
+        ${power ? html`<strong>${power}</strong>`
+          : charging ? html`<small>${localized(language, "Waiting for a power reading", "Teljesítményadatra vár")}</small>`
+            : standby ? html`<small class="charge-connected">${localized(language, "Cable connected", "Kábel csatlakoztatva")}</small>` : nothing}
+      </div>
+    </div>`;
   }
 
   private quickSolarOutlook(readiness?: string): string {
