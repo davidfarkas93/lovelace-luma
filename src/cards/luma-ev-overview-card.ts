@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, svg } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { flowMotionToggle, flowParticles, lumaFlowMotionStyles } from "../flow-motion";
-import { powerWatts } from "../energy-overview";
+import { energyKwh, powerWatts } from "../energy-overview";
 import { quickChargingState } from "../ev-quick";
 import { localized, localizedMap } from "../localize";
 import { entityAvailable, entityMeasurement } from "../presentation";
@@ -34,7 +34,8 @@ interface Config {
   title?: string;
   language?: string;
   stop_entity?: string;
-  display?: "simple";
+  display?: "simple" | "details";
+  session_energy?: { total_entity: string; pv_entity: string; grid_entity: string };
   charger_status_entity?: string;
   mode_details_hash?: string;
 }
@@ -95,6 +96,22 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     .charging-sources .mix-labels > div{display:grid;align-content:start;gap:2px}
     .charging-sources .mix-labels .dot{flex:none}
     .source-power{padding-inline-start:12px;color:var(--primary-text-color);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .details-card { align-content:start; }
+    .details-head { display:flex; gap:12px; align-items:start; }
+    .details-head .icon { width:42px; height:42px; flex:none; border-radius:var(--luma-radius-control); }
+    .details-head .icon ha-icon { --mdc-icon-size:22px; }
+    .details-status { display:block; font-weight:var(--luma-weight-title); margin:2px 0 0; min-height:2lh; font-size:clamp(16px,2.4vw,20px); line-height:1.2; text-wrap:balance; }
+    .details-status button { padding:0; border:0; background:none; color:inherit; font:inherit; text-align:start; cursor:pointer; }
+    .details-head .eyebrow { display:block; line-height:1.4; }
+    .details-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 12px; }
+    .details-reading { display:grid; align-content:start; gap:3px; border-top:1px solid var(--luma-border); padding:10px 0; }
+    .details-reading span, .details-reading small, .details-footer span { color:var(--luma-muted); font-size:11px; line-height:1.3; }
+    .details-reading strong { font-size:20px; font-variant-numeric:tabular-nums; line-height:1.1; }
+    .details-reading small { min-height:1lh; font-variant-numeric:tabular-nums; }
+    .details-footer { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:center; gap:12px; padding-top:10px; border-top:1px solid var(--luma-border); }
+    .details-footer strong { display:block; font-size:12px; line-height:1.25; }
+    .details-footer .stop { min-height:44px; padding:6px; }
+    .details-footer .stop ha-icon { --mdc-icon-size:16px; }
     .simple{gap:12px}
     .quick-status{display:grid;grid-template-columns:46px minmax(0,1fr);align-items:center;gap:12px}
     .quick-status:has(.flow-motion){grid-template-columns:46px minmax(0,1fr) auto}
@@ -144,6 +161,9 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
       "window_remaining_entity",
     ];
     if (!config || required.some((key) => !config[key])) throw Error("EV overview entities required");
+    if (config.display === "details" && (!config.session_energy?.total_entity || !config.session_energy.pv_entity || !config.session_energy.grid_entity)) {
+      throw Error("Session energy entities required for the detailed EV overview");
+    }
     if (config.mode_details_hash && !/^[a-z\d_-]+$/i.test(config.mode_details_hash)) throw Error("Invalid charging mode details hash");
     this.config = config;
   }
@@ -216,7 +236,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
       ready_now:{icon:"mdi:solar-power",tone:"var(--success-color)",title:localized(this.languageHass,"Worth connecting now","Érdemes most rádugni")},
       connect_and_wait:{icon:"mdi:clock-outline",tone:"var(--primary-color)",title:localized(this.languageHass,"You can connect it now","Most már rádughatod")},
       marginal:{icon:"mdi:weather-partly-cloudy",tone:"var(--warning-color)",title:localized(this.languageHass,"Waiting for better conditions","Jobb feltételekre vár")},
-      too_late_today:{icon:"mdi:weather-sunset-down",tone:"var(--luma-muted)",title:localized(this.languageHass,"No more useful Solar charging today","Ma már nem várható érdemi Solar töltés")},
+      too_late_today:{icon:"mdi:weather-sunset-down",tone:"var(--luma-muted)",title:localized(this.languageHass,"No more useful Solar charging today","Ma már nem várható elég napenergia")},
       learning:{icon:"mdi:chart-timeline-variant-shimmer",tone:"var(--primary-color)",title:localized(this.languageHass,"The system is still learning","A rendszer még tanul")},
       telemetry_unavailable:{icon:"mdi:alert-circle-outline",tone:"var(--error-color)",title:localized(this.languageHass,"No Solar recommendation","Nincs Solar ajánlás")},
     };
@@ -267,6 +287,7 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
     if (!this.hass || !this.config) return nothing;
     if (this.config.display === "simple") return this.renderSimple();
     const presentation = this.presentation();
+    if (this.config.display === "details") return this.renderDetails(presentation);
     const power = this.numeric(this.config.charging_power_entity);
     const charging = presentation.kind === "charging";
     const ownership = this.stateOf(this.config.ownership_entity);
@@ -280,6 +301,59 @@ export class LumaEvOverviewCard extends LitElement implements LovelaceCard {
       </button>
       ${charging ? this.chargingBody() : presentation.kind === "waiting" && this.stateOf(this.config.base_mode_entity) === "Solar" && !this.isOn(this.config.charge_now_armed_entity) && start && end ? this.solarBody(start,end) : nothing}
       ${this.config.stop_entity && (charging || canStop) ? html`<button class="stop" ?disabled=${!canStop || this.stopping || this.stateOf(this.config.controller_state_entity) === "STOP_PENDING" || (this.config.ocpp_connected_entity && !this.isOn(this.config.ocpp_connected_entity))} @click=${()=>this.stop()}><ha-icon icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>${this.stopping ? localized(this.languageHass,"Sending stop…","Leállítás küldése…") : this.confirmingStop ? localized(this.languageHass,"Tap again to stop charging","Koppints újra a leállításhoz") : localized(this.languageHass,"Stop charging","Töltés leállítása")}</button>` : nothing}
+      ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
+    </ha-card>`;
+  }
+
+  private renderDetails(presentation: Presentation) {
+    const config = this.config!, language = this.languageHass;
+    const ownership = this.stateOf(config.ownership_entity);
+    const hasSession = !["unknown", "unavailable", "none"].includes(ownership);
+    const charging = presentation.kind === "charging";
+    const fresh = presentation.kind !== "offline";
+    const power = fresh && charging ? powerWatts(this.entity(config.charging_power_entity)) : null;
+    const powerText = (value: number | null) => this.formatPower(value ?? undefined);
+    const formatEnergy = (id?: string) => {
+      const reading = hasSession || charging ? energyKwh(this.entity(id)) : null;
+      return reading === null ? "—" : `${reading.toLocaleString(language?.locale?.language, { maximumFractionDigits: 2 })} kWh`;
+    };
+    const sourcePower = (id?: string) => powerText(fresh && charging ? powerWatts(this.entity(id)) : null);
+    const session = config.session_energy;
+    const timed = this.isOn(config.charge_now_active_entity);
+    const remaining = this.numeric(config.charge_now_remaining_entity);
+    const start = this.date(config.window_start_entity), end = this.date(config.window_end_entity);
+    const mode = this.stateOf(config.base_mode_entity);
+    const footerLabel = timed ? localized(language, "Time remaining", "Hátralévő idő")
+      : mode === "Solar" ? localized(language, "Today's solar window", "Mai napos időablak")
+        : localized(language, "Automatic mode", "Automatikus mód");
+    const footerValue = timed ? this.formatDurationSeconds(remaining)
+      : mode !== "Solar" ? this.baseMode()
+        : !start || !end ? "—"
+          : end <= new Date() ? localized(language, "Ended", "Lezárult") : `${this.time(start)}–${this.time(end)}`;
+    const stop = this.entity(config.stop_entity);
+    const canStop = stop && stop.state !== "unavailable" && !stop.attributes.restored
+      && (hasSession || (power ?? 0) >= 100) && !this.stopping && this.stateOf(config.controller_state_entity) !== "STOP_PENDING"
+      && (!config.ocpp_connected_entity || this.isOn(config.ocpp_connected_entity));
+    return html`<ha-card part="surface" class="details-card" style=${`--tone:${presentation.tone}`}>
+      <div class="details-head">
+        <span class="icon" aria-hidden="true"><ha-icon icon=${presentation.icon}></ha-icon></span>
+        <div><span class="eyebrow">${presentation.eyebrow}</span>
+          <h2 class="details-status"><button type="button" @click=${() => this.moreInfo(presentation.source)}>${presentation.title}</button></h2></div>
+      </div>
+      <div class="details-metrics">
+        <div class="details-reading"><span>${localized(language, "Charging power", "Töltési teljesítmény")}</span><strong class="details-power">${powerText(power)}</strong></div>
+        <div class="details-reading"><span>${localized(language, "Session energy", "Betöltött energia")}</span><strong class="details-energy">${formatEnergy(session?.total_entity)}</strong></div>
+        <div class="details-reading"><span>${localized(language, "Solar", "Napenergia")}</span><strong>${formatEnergy(session?.pv_entity)}</strong><small>${sourcePower(config.pv_power_entity)}</small></div>
+        <div class="details-reading"><span>${localized(language, "Grid", "Hálózat")}</span><strong>${formatEnergy(session?.grid_entity)}</strong><small>${sourcePower(config.grid_power_entity)}</small></div>
+      </div>
+      <div class="details-footer">
+        <div><span>${footerLabel}</span><strong>${footerValue}</strong></div>
+        ${config.stop_entity ? html`<button class="stop" type="button" ?disabled=${!canStop} @click=${() => this.stop()}>
+          <ha-icon aria-hidden="true" icon=${this.confirmingStop ? "mdi:check" : "mdi:stop"}></ha-icon>
+          ${this.stopping ? localized(language, "Sending stop…", "Leállítás küldése…") : this.confirmingStop
+            ? localized(language, "Confirm stop", "Leállítás megerősítése") : localized(language, "Stop charging", "Töltés leállítása")}
+        </button>` : nothing}
+      </div>
       ${this.stopError ? html`<div class="error" role="alert">${this.stopError}</div>` : nothing}
     </ha-card>`;
   }

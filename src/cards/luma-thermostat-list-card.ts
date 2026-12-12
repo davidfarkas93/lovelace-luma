@@ -24,6 +24,7 @@ interface Config {
   language?: string;
   presentation?: "table" | "comfort";
   show_heading?: boolean;
+  surface?: boolean;
   rooms: Room[];
 }
 
@@ -83,6 +84,9 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     .values { display: grid; justify-items: end; line-height: 1.3; gap: 1px; }
     .humidity { color: var(--luma-muted); font-size: var(--luma-text-sm); }
     .comfort h2 { padding: 4px 12px 8px; }
+    .comfort.framed { padding:12px 12px 8px; border-radius:var(--luma-radius-hero); box-shadow:var(--luma-shadow); }
+    .framed .room-group + .room-group { border-top:1px solid var(--luma-border); margin-top:3px; padding-top:3px; }
+    .comfort.framed .auxiliary { border-bottom:0; padding-bottom:7px; }
     .comfort .room {
       padding-inline: 12px;
       grid-template-columns: minmax(0, 1fr) auto 16px;
@@ -102,6 +106,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       .comfort .auxiliary { margin-inline: 8px; padding-inline: 0; }
       .comfort .room { padding-inline: 8px; gap: 8px; }
       .comfort h2 { padding-inline: 8px; }
+      .comfort.framed { padding-inline:7px; }
       h2 { padding-inline: 12px; }
     }
     @container (max-width: 310px) { .identity .room-icon { display: none; } }
@@ -172,7 +177,15 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
     const hass = language ? { ...this.hass, locale: { ...this.hass.locale, language } } : this.hass;
     const heading = name ?? localized(hass, "Room thermostats", "Szobatermosztátok");
     const title = show_heading === false ? nothing : html`<h2>${heading}</h2>`;
-    const rows = repeat(rooms, room => room.entity, room => this.row(room, hass));
+    const framed = this.config.presentation === "comfort" && this.config.surface === true;
+    const rows = repeat(rooms, room => room.entity, room => framed
+      ? html`<div class="room-group">${this.row(room, hass)}</div>`
+      : this.row(room, hass));
+    if (framed) {
+      return html`<ha-card part="surface" class="comfort framed">
+        ${title}${rows}
+      </ha-card>`;
+    }
     if (this.config.presentation === "comfort") {
       return html`<section class="comfort" aria-label=${heading}>
         ${title}${rows}

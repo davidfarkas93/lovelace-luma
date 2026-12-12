@@ -97,7 +97,7 @@ export class LumaPeriodStatsCard extends LitElement implements LovelaceCard {
     const sessions = this.numeric(period.sessions_entity);
     const cost = this.numeric(period.cost_entity);
     return html`
-      <ha-card @pointerdown=${this.pointerDown} @pointerup=${this.pointerUp}>
+      <ha-card part="surface" @pointerdown=${this.pointerDown} @pointerup=${this.pointerUp}>
         <div class="head">
           <div class="copy"><div class="title">${this.config.title || localized(this.languageHass,"Charging statistics","Töltési statisztika")}</div>${this.config.subtitle ? html`<div class="subtitle">${this.config.subtitle}</div>` : nothing}</div>
           <div class="tabs" role="tablist">${this.config.periods.map((item,index)=>html`<button class=${`tab ${index===this.page?"active":""}`} role="tab" aria-selected=${index===this.page} @click=${()=>this.select(index)}><ha-icon icon=${item.icon||"mdi:calendar-outline"}></ha-icon>${item.label}</button>`)}</div>

@@ -12,6 +12,7 @@ import "./cards/luma-room-strip-card";
 import "./cards/luma-comfort-card";
 import "./cards/luma-thermostat-list-card";
 import "./cards/luma-climate-card";
+import "./cards/luma-climate-flow-card";
 import "./cards/luma-tab-card";
 import "./cards/luma-agenda-card";
 import "./cards/luma-active-card";
@@ -120,6 +121,7 @@ const cards = [
   { type:"luma-homelab-hero-card", name:"Luma Homelab Hero", description:"A dynamic Homelab health hero aggregating Kuma, Komodo and infrastructure incidents." },
   { type:"luma-history-card", name:"Luma History", description:"Recorder history and calendar statistics with attribute series, activity shading, range selection and touch inspection." },
   { type:"luma-energy-flow-card", name:"Luma Energy Flow", description:"Live solar, home and grid power flow." },
+  { type:"luma-climate-flow-card", name:"Luma Climate Flow", description:"Live heating, cooling and hot water activity from the boiler and climate equipment." },
   { type:"luma-energy-overview-card", name:"Luma Energy Overview", description:"Measured solar, home and grid balance with a compact daily summary." },
   { type:"luma-energy-mix-card", name:"Luma Energy Mix", description:"A polished live or session energy-source split with totals and percentages." },
   { type:"luma-navigation-card", name:"Luma Navigation", description:"A polished contextual navigation card." },
@@ -192,7 +194,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.86.0 ",
+  "%c LUMA %c 0.87.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );

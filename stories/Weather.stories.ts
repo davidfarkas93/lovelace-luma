@@ -15,10 +15,10 @@ const hourly = (wet = false): WeatherForecast[] => Array.from({length:24},(_,i)=
 const daily: WeatherForecast[] = ["sunny","partlycloudy","rainy","cloudy","lightning-rainy","snowy","fog"].map((condition,i)=>({
   datetime:new Date(now+i*86400000).toISOString(),condition,temperature:17-i,templow:3+i,precipitation_probability:[5,15,75,25,90,65,10][i],wind_speed:12+i,
 }));
-function page(wet=false,missing=false) {
-  const entities={"weather.home":{state:missing?"unavailable":"clear-night",attributes:{temperature:0,temperature_unit:"°C",humidity:76,wind_speed:8,wind_speed_unit:"km/h",forecast_hourly:missing?[]:hourly(wet),forecast_daily:missing?[]:daily}}};
+function page(wet=false,missing=false,animated=false) {
+  const entities={"weather.home":{state:missing?"unavailable":animated&&wet?"rainy":"clear-night",attributes:{temperature:0,temperature_unit:"°C",humidity:76,wind_speed:8,wind_speed_unit:"km/h",forecast_hourly:missing?[]:hourly(wet),forecast_daily:missing?[]:daily}}};
   return html`<div style="max-width:1180px;margin:0 auto;padding:20px;display:grid;gap:16px;">
-    ${renderCard("custom:luma-weather-hero-card",{weather_entity:"weather.home"},entities,1140)}
+    ${renderCard("custom:luma-weather-hero-card",{weather_entity:"weather.home",animate_weather:animated},entities,1140)}
     ${renderCard("custom:luma-weather-hourly-card",{weather_entity:"weather.home"},entities,1140)}
     ${renderCard("custom:luma-weather-forecast-card",{weather_entity:"weather.home",days:7},entities,1140)}
   </div>`;
@@ -26,6 +26,9 @@ function page(wet=false,missing=false) {
 export const DryNight: Story = { render:()=>page() };
 export const RainComing: Story = { render:()=>page(true) };
 export const MissingForecast: Story = { render:()=>page(false,true) };
+export const AnimatedRain: Story = { render:()=>page(true,false,true) };
+export const AnimatedNight: Story = { render:()=>page(false,false,true) };
+export const AnimatedMissing: Story = { render:()=>page(false,true,true) };
 export const IncompleteDailyRanges: Story = {
   render:()=>renderCard('custom:luma-weather-forecast-card',{weather_entity:'weather.home'}, {
     'weather.home': {state:'cloudy',attributes:{temperature_unit:'°C',forecast_daily:[

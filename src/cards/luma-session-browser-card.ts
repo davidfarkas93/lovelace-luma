@@ -31,6 +31,7 @@ interface Config {
   days_to_show?: number;
   max_sessions?: number;
   completed_only?: boolean;
+  display?: "dashboard";
 }
 
 type HistoryRecord = { state?: string; s?: string; attributes?: Record<string, unknown>; a?: Record<string, unknown> };
@@ -55,6 +56,22 @@ export class LumaSessionBrowserCard extends LitElement implements LovelaceCard {
     .details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.detail{display:grid;align-content:center;min-height:65px;padding:10px;border-radius:15px;background:color-mix(in srgb,var(--primary-color) 4%,transparent)}.detail .label{color:var(--luma-muted);font-size:9px}.detail .value{margin-top:3px;overflow:hidden;font-size:14px;font-weight:720;text-overflow:ellipsis;white-space:nowrap}.hint{display:none;margin-top:9px;color:var(--luma-muted);font-size:9px;text-align:center}.empty{display:grid;place-items:center;min-height:140px;color:var(--luma-muted);font-size:11px}
     .source .label,.detail .label{font-size:11px}.source .value,.detail .value{white-space:normal;overflow-wrap:anywhere}.unclassified{margin-top:8px;padding:9px;border-radius:12px;background:color-mix(in srgb,var(--primary-text-color) 5%,transparent);font-size:12px;line-height:1.5}.unclassified small{display:block;color:var(--luma-muted);font-size:11px}.subtitle{line-height:1.5}.mix-top{flex-wrap:wrap}.energy strong{white-space:nowrap}
     @container(max-width:650px){ha-card{padding:13px}.session{grid-template-columns:1fr}.head{align-items:flex-start;flex-wrap:wrap}.mix{padding:12px}.hint{display:block}.details{gap:6px}.detail{min-height:44px}.source{grid-template-columns:1fr;grid-template-areas:"l" "v";gap:4px}.source .i{display:none}}
+    .dashboard .head { align-items:center; flex-wrap:nowrap; }
+    .dashboard .session { gap:12px; }
+    .dashboard .hint { display:none; }
+    @container (330px <= width < 500px) {
+      .dashboard .details { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    }
+    .dashboard .mix { padding:0; border-radius:0; background:none; }
+    .dashboard .source { background:none; border-radius:0; padding:4px 0; }
+    .dashboard .details { border-top:1px solid var(--luma-border); padding-top:8px; }
+    .dashboard .detail { min-height:40px; padding:4px 3px; border-radius:0; background:none; }
+    .dashboard .unclassified { padding:7px 0; border-radius:0; background:none; }
+    .dashboard .energy, .dashboard .value { font-variant-numeric:tabular-nums; }
+    @container (min-width:500px) {
+      .dashboard .session { grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); }
+      .dashboard .details { border-top:0; border-inline-start:1px solid var(--luma-border); padding:0 0 0 12px; }
+    }
   `];
 
   setConfig(config: Config) {
@@ -133,7 +150,7 @@ export class LumaSessionBrowserCard extends LitElement implements LovelaceCard {
   render(){
     if(!this.config)return nothing;
     const session=this.sessions[this.page];
-    return html`<ha-card @pointerdown=${this.pointerDown} @pointerup=${this.pointerUp}>
+    return html`<ha-card part="surface" class=${this.config.display === "dashboard" ? "dashboard" : ""} @pointerdown=${this.pointerDown} @pointerup=${this.pointerUp}>
       <div class="head"><div class="copy"><div class="title">${this.config.title||localized(this.languageHass,"Charging sessions","Töltési sessionök")}</div><div class="subtitle">${this.config.subtitle||localized(this.languageHass,"Latest charge first · browse earlier charges","Legutóbbi töltés elöl · lapozható előzmények")}</div></div>${this.sessions.length?html`<div class="pager"><button class="arrow" aria-label=${localized(this.languageHass,"Earlier charge","Korábbi töltés")} ?disabled=${this.page>=this.sessions.length-1} @click=${()=>this.select(this.page+1)}><ha-icon icon="mdi:chevron-left"></ha-icon></button><span class="count">${this.page+1} / ${this.sessions.length}</span><button class="arrow" aria-label=${localized(this.languageHass,"Newer charge","Újabb töltés")} ?disabled=${this.page<=0} @click=${()=>this.select(this.page-1)}><ha-icon icon="mdi:chevron-right"></ha-icon></button></div>`:nothing}</div>
       ${this.loading&&!session?html`<div class="empty">${localized(this.languageHass,"Loading sessions…","Sessionök betöltése…")}</div>`:!session?html`<div class="empty">${this.error||localized(this.languageHass,"No completed sessions yet","Még nincs befejezett session")}</div>`:this.renderSession(session)}
     </ha-card>`;

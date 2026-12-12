@@ -183,10 +183,18 @@ disclosure. Supply `ocpp_connected_entity` to the control as well to disable
 starting while the charger is disconnected. An optional `details_path` adds
 a link to the detailed charging view below the simple controls.
 
+Use `display: details` on the EV overview for a fixed set of readings in a
+detailed dashboard. Supply `session_energy` with `total_entity`, `pv_entity`,
+and `grid_entity`. These sensors report the current session in Wh, kWh, or MWh.
+Current power and session energy have their own fields, which stay in place
+while a reading is unavailable. The card participates in grid row alignment
+with `match_row_height: true`.
+
 The session browser, period statistics and energy mix also accept `language` and
 adapt to their container width, including desktop half-columns. Session history
 supports `completed_only: true` to keep an active charge out of the completed
-history list. Gray segments have an explicit **Unclassified** value and explanation:
+history list. Set `display: dashboard` on the session browser for a compact
+layout with flat session readings in an aligned dashboard row. Gray segments have an explicit **Unclassified** value and explanation:
 measured energy for which no reliable source attribution exists. Energy-mix shares
 use the measured total (when supplied) rather than normalizing missing energy away;
 missing source measurements display a dash. Period and session cards use the same
@@ -1724,6 +1732,21 @@ Keyboard order follows direct modes → more modes → settings.
 
 `custom:luma-agenda-card` displays the next event exposed by each entity in `calendar_entities` (at most two) and the incomplete-item count from `todo_entity`. `calendar_card` and `todo_card` supply the existing Lovelace cards used inside the detail sheet, so their full functionality is preserved. Missing entities display an unavailable message. The preview uses calendar entity state attributes; it is not a full event query.
 
+### Climate flow
+
+`custom:luma-climate-flow-card` shows current heating, cooling and domestic
+hot water on one illustrated surface. Configure `boiler` with
+`burner_entity`, `heating_entity`, `hot_water_entity` and an optional
+`connection_entity`. Boiler circuit activity without a flame stays in
+standby. When the boiler reports hot water production, the flame is attributed
+to that circuit. An optional `climate_entities` list adds air conditioning based
+on each climate entity's live `hvac_action`. Independent activities can appear
+together. Missing readings are indicated, and motion can be paused or disabled
+through the system's reduced-motion preference. The optional `readings` list
+adds measured context under the illustration. Each reading takes an `entity`
+and `name`, with optional `icon` and `decimals`. A thermostat list can use
+`presentation: comfort` with `surface: true` to group its room rows on one card.
+
 ### Energy overview
 
 The energy overview card pairs live readings with two stacked bars that use a
@@ -1764,6 +1787,11 @@ their convention differs. With incomplete or unconfigured phase data the header
 labels its direction as net. The net grid entity remains the More Info target.
 
 ### Responsive home overview
+
+Set `animate_weather: true` on the home heading or weather hero for a
+continuously animated illustration of the current weather. The illustration follows the system's
+reduced-motion preference and uses the ordinary icon for missing or unsupported
+conditions.
 
 A home overview can combine five reusable cards inside `custom:luma-dashboard-grid-card`.
 Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` with

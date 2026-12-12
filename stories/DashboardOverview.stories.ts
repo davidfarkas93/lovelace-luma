@@ -232,3 +232,71 @@ const accessGroup = (width: number): Story => {
 };
 export const AccessQuickControls = accessGroup(390);
 export const AccessQuickControlsMobile = accessGroup(172);
+
+export const WeatherMotion: Story = {
+  parameters: { layout: 'fullscreen' },
+  render: () => {
+    const params = new URLSearchParams(location.search);
+    const scenario = params.get('scenario') ?? 'heating';
+    const hot = scenario === 'cooling';
+    const warning = scenario === 'warning';
+    const outside = scenario === 'night' ? 'clear-night' : warning ? 'rainy' : hot ? 'sunny' : 'partlycloudy';
+    const page = document.createElement('luma-dashboard-grid-card') as LovelaceCard;
+    page.style.width = 'min(1200px, calc(100vw - 24px))';
+    page.style.margin = '24px auto';
+    page.setConfig({
+      type: 'custom:luma-dashboard-grid-card', columns: 4, tablet_columns: 2, mobile_columns: 2, gap: 16,
+      items: [
+        { span: 4, tablet_span: 2, mobile_span: 2, card: { type: 'custom:luma-home-heading-card', weather_entity: 'weather.home',
+          name: 'Dávid', animate_weather: true } },
+        { span: 2, tablet_span: 2, mobile_span: 2, card: {
+          ...noticeHero, display: 'summary', mobile_home: true, banners_location: 'separate', attention_policy: overviewPolicy,
+        } },
+        { card: { type: 'custom:luma-comfort-card', name: 'Komfort', display: 'dashboard', mobile_home: true,
+          temperature_entity: 'sensor.temperature', humidity_entity: 'sensor.humidity', pm25_entity: 'sensor.pm25',
+          heating_entity: 'sensor.heating',
+        } },
+        { card: { type: 'custom:luma-gate-group-card', name: 'Bejutás', mobile_home: true,
+          gates: [{ entity: 'cover.garage', name: 'Garázs', kind: 'cover' }, { entity: 'cover.gate', name: 'Nagykapu', kind: 'cover' }] } },
+        { span: 4, tablet_span: 2, mobile_span: 2, card: { type: 'custom:luma-room-strip-card', name: 'Szobák', mobile_home: true,
+          rooms: [
+            { name: 'Nappali', icon: 'mdi:sofa', temperature_entity: 'sensor.temperature', light_entity: 'light.living_room', cover_entity: 'cover.blind' },
+            { name: 'Hálószoba', icon: 'mdi:bed', temperature_entity: 'sensor.bedroom', light_entity: 'light.bedroom' },
+            { name: 'Gyerekszoba', icon: 'mdi:teddy-bear', temperature_entity: 'sensor.child' },
+            { name: 'Dolgozó', icon: 'mdi:desk', temperature_entity: 'sensor.office' },
+          ] } },
+      ],
+    });
+    page.hass = { ...createMockHass({
+      ...noticeStates,
+      'weather.home': { state: outside, attributes: { temperature: hot ? 31 : warning ? 9 : 2, temperature_unit: '°C' } },
+      'sensor.temperature': { state: hot ? 24.7 : 21.5, attributes: { unit_of_measurement: '°C' } },
+      'sensor.heating': { state: hot ? 'off' : 'heat' },
+      'sensor.pm25': { state: warning ? 30 : 6, attributes: { unit_of_measurement: 'µg/m³' } },
+      'binary_sensor.demo_fault': { state: warning ? 'on' : 'off' },
+      'cover.gate': { state: 'closed' },
+      'sensor.bedroom': { state: 21.3 },
+      'sensor.child': { state: 22.1 },
+      'sensor.office': { state: 20.8 },
+      'light.bedroom': { state: 'off' },
+    }), editMode: false };
+    return page;
+  },
+  play: async ({ canvasElement }) => {
+    const grid = canvasElement.querySelector<HTMLElement & LovelaceCard>('luma-dashboard-grid-card')!;
+    const root = await waitFor(() => {
+      const current = grid.shadowRoot?.querySelector('luma-home-heading-card')?.shadowRoot;
+      if (!current?.querySelector('.home-sky')) throw Error('Waiting for the selected animation');
+      return current;
+    });
+    const illustration = root.querySelector('.home-sky');
+    const animated = illustration?.querySelector('.sun, .moon, .cloud');
+    if (animated && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      await expect(getComputedStyle(animated).animationIterationCount).toBe('infinite');
+    }
+    const before = grid.hass!;
+    grid.hass = { ...before, states: { ...before.states, 'sensor.unrelated': createMockHass({ 'sensor.unrelated': { state: 1 } }).states['sensor.unrelated'] } };
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    await expect(root.querySelector('.home-sky')).toBe(illustration);
+  },
+};
