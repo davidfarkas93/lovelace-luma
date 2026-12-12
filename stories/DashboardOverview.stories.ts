@@ -146,7 +146,7 @@ const accessGroup = (width: number): Story => {
   return {
     render: () => {
       const card = document.createElement('luma-gate-group-card') as LumaGateGroupCard;
-      card.style.width = `min(${width}px, 100%)`;
+      card.style.width = `min(${width}px, calc(100vw - 32px))`;
       card.setConfig({ type: 'custom:luma-gate-group-card', mobile_home: true, gates: [
         { entity: 'switch.garage_impulse', state_entity: 'binary_sensor.garage_open', kind: 'switch', name: 'Garázs' },
         { entity: gateId, name: 'Nagykapu', pedestrian_entity: 'button.pedestrian' },
@@ -169,6 +169,7 @@ const accessGroup = (width: number): Story => {
         return cards;
       });
       const log = calls.get(group)!;
+      await expect(group.getBoundingClientRect().width).toBeCloseTo(Math.min(width, window.innerWidth - 32));
       const [garage, gate] = gates;
       const root = gate.shadowRoot!;
       const button = (selector: string) => root.querySelector<HTMLButtonElement>(selector)!;
