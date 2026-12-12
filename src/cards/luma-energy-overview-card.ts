@@ -13,6 +13,8 @@ interface Config {
   load_entity: string;
   grid_entity: string;
   grid_export_positive?: boolean;
+  grid_phase_entities?: string[];
+  grid_phase_export_positive?: boolean;
   production_today_entity?: string;
   consumption_today_entity?: string;
   forecast_today_entity?: string;
@@ -39,6 +41,21 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     .day { padding-inline-start: 20px; border-inline-start: 1px solid var(--luma-border); }
     .content:not(:has(.day)) { grid-template-columns: 1fr; }
     h2 { margin: 0 0 0 4px; font-size: var(--luma-text-md); font-weight: var(--luma-weight-title); }
+    .live-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px 10px; }
+    .live-heading h2 { padding-block-start: 10px; }
+    .direction-wrap { display: grid; justify-items: end; gap: 2px; min-width: 0; }
+    .directions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+    .direction {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      min-height: 38px; padding: 5px 9px;
+      border: 0; border-radius: 999px;
+      background: color-mix(in srgb, var(--reading-tone) 15%, var(--luma-surface));
+      font-size: 11px; font-weight: var(--luma-weight-title); white-space: nowrap;
+    }
+    .direction:hover { background: color-mix(in srgb, var(--reading-tone) 23%, var(--luma-surface)); }
+    .direction ha-icon { color: var(--reading-tone); --mdc-icon-size: 17px; }
+    .direction-value, .direction-note { font-size: 10px; color: var(--luma-muted); }
+    .direction-note { padding-inline: 5px; text-align: end; }
     .readings { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; min-width: 0; }
     .reading {
       display: grid; align-content: start; gap: 5px;
@@ -71,12 +88,17 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
       .reading-label { font-size: 10px; }
       .reading-label ha-icon { --mdc-icon-size: 14px; }
       .balance-row { grid-template-columns: 78px minmax(0, 1fr); gap: 6px; }
+      .direction { gap: 4px; padding-inline: 7px; }
     }
   `];
 
   setConfig(config: Config): void {
     if (!config?.solar_entity || !config.load_entity || !config.grid_entity) {
       throw new Error("Solar, load, and grid power entities are required.");
+    }
+    const phases = config.grid_phase_entities;
+    if (phases && (!Array.isArray(phases) || phases.some(entity => typeof entity !== "string" || !entity) || new Set(phases).size !== phases.length)) {
+      throw new Error("Grid phase entities must be a list of distinct entity IDs.");
     }
     this.config = config;
   }
@@ -89,7 +111,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     if (!config || !old || !this.hass || !changed.has("hass") || changed.size > 1) return true;
     return old.locale !== this.hass.locale || [
       config.solar_entity, config.load_entity, config.grid_entity, config.production_today_entity,
-      config.consumption_today_entity, config.forecast_today_entity,
+      config.consumption_today_entity, config.forecast_today_entity, ...(config.grid_phase_entities ?? []),
     ].some(id => id && old.states[id] !== this.hass!.states[id]);
   }
 
@@ -133,28 +155,57 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     </div>`;
   }
 
+  private gridDirection(entity: string, icon: string, label: string, tone: string, watts?: number) {
+    const [value, unit, decimals] = watts === undefined ? [] : this.power(watts);
+    const amount = value === undefined ? "" : `${formatNumber(this.hass, value, decimals)} ${unit}`;
+    const moreInfo = this.t("Grid meter details", "Hálózati mérő részletei");
+    return html`<button type="button" class="direction" style=${`--reading-tone:${tone}`}
+      title=${moreInfo} aria-label=${[label, amount, moreInfo].filter(Boolean).join(" · ")}
+      @click=${() => runAction(this, this.hass!, { action: "more-info" }, entity)}>
+      <ha-icon icon=${icon} aria-hidden="true"></ha-icon><span>${label}</span>
+      ${amount ? html`<span class="direction-value">${amount}</span>` : nothing}
+    </button>`;
+  }
+
   render() {
     const { config, hass } = this;
     if (!config || !hass) return nothing;
+    const phaseReadings = config.grid_phase_entities?.map(id => powerWatts(hass.states[id]));
     const values = energyBalance(powerWatts(hass.states[config.solar_entity]), powerWatts(hass.states[config.load_entity]),
-      powerWatts(hass.states[config.grid_entity]), config.grid_export_positive);
-    const importing = values.grid !== null && values.grid < 0;
-    const exporting = values.grid !== null && values.grid > 0;
-    const gridLabel = importing ? this.t("Grid import", "Hálózati import")
-      : exporting ? this.t("Grid export", "Visszatáplálás") : this.t("Grid", "Hálózat");
-    const gridTone = importing ? palette.import : exporting ? palette.export : palette.neutral;
-    const gridIcon = importing ? "mdi:transmission-tower-import" : exporting ? "mdi:transmission-tower-export" : "mdi:transmission-tower";
+      powerWatts(hass.states[config.grid_entity]), config.grid_export_positive, phaseReadings, config.grid_phase_export_positive);
+    const importing = values.imported !== null && values.imported > 0;
+    const exporting = values.exported !== null && values.exported > 0;
+    const importLabel = values.hasPhases ? this.t("Import", "Import") : this.t("Net import", "Nettó import");
+    const exportLabel = values.hasPhases ? this.t("Export", "Export") : this.t("Net export", "Nettó export");
+    const gridKnown = values.imported !== null && values.exported !== null;
+    const grid = values.grid;
+    const netLabel = grid === null ? "" : grid < 0 ? this.t("Net import", "Nettó import")
+      : grid > 0 ? this.t("Net export", "Nettó export") : this.t("Net balance", "Nettó egyenleg");
+    const netPower = grid === null ? null : this.power(Math.abs(grid));
     const production = config.production_today_entity ? energyKwh(hass.states[config.production_today_entity]) : null;
     const consumption = config.consumption_today_entity ? energyKwh(hass.states[config.consumption_today_entity]) : null;
     const forecast = config.forecast_today_entity ? energyKwh(hass.states[config.forecast_today_entity]) : null;
     const ratio = production !== null && forecast !== null && forecast > 0 ? formatNumber(hass, production / forecast * 100, 0) : null;
     return html`<ha-card><div class="content">
       <section class="section" aria-label=${this.t("Live power", "Pillanatnyi teljesítmény")}>
-        <h2>${this.t("Live power", "Most")}</h2>
+        <div class="live-heading">
+          <h2>${this.t("Live power", "Most")}</h2>
+          <div class="direction-wrap">
+            <div class="directions" aria-label=${this.t("Grid direction", "Hálózati irány")}>
+              ${importing ? this.gridDirection(config.grid_entity, "mdi:arrow-down", importLabel, palette.import, values.imported!) : nothing}
+              ${exporting ? this.gridDirection(config.grid_entity, "mdi:arrow-up", exportLabel, palette.export, values.exported!) : nothing}
+              ${!importing && !exporting ? this.gridDirection(config.grid_entity, gridKnown ? "mdi:swap-horizontal" : "mdi:transmission-tower-off",
+                !gridKnown ? this.t("Grid data missing", "Nincs hálózati adat")
+                  : values.hasPhases ? this.t("No grid flow", "Nincs hálózati áramlás") : this.t("Net balance", "Nettó egyenleg"),
+                palette.neutral, gridKnown && !values.hasPhases ? 0 : undefined) : nothing}
+            </div>
+            ${importing && exporting && netPower ? html`<span class="direction-note">${netLabel} · ${formatNumber(hass, netPower[0], netPower[2])} ${netPower[1]}</span>`
+              : phaseReadings?.length && !values.hasPhases ? html`<span class="direction-note">${this.t("Phase data incomplete", "Hiányos fázisadat")}</span>` : nothing}
+          </div>
+        </div>
         <div class="readings">
           ${this.reading(config.solar_entity, this.t("Solar", "Napenergia"), "mdi:solar-panel", palette.solar, values.solar === null ? null : this.power(values.solar))}
           ${this.reading(config.load_entity, this.t("Home", "Otthon"), "mdi:home-lightning-bolt-outline", palette.home, values.home === null ? null : this.power(values.home))}
-          ${this.reading(config.grid_entity, gridLabel, gridIcon, gridTone, values.grid === null ? null : this.power(Math.abs(values.grid)))}
         </div>
         <div class="balance">
           ${this.rail(this.t("Supply", "Forrás"), values.sources, values.scale)}

@@ -28,15 +28,22 @@ export interface FlowSegment {
   watts: number;
 }
 
-export function energyBalance(solarReading: number | null, homeReading: number | null, gridReading: number | null, exportPositive = true) {
+export function energyBalance(solarReading: number | null, homeReading: number | null, gridReading: number | null,
+  exportPositive = true, phaseReadings?: (number | null)[], phaseExportPositive = exportPositive) {
   const solar = solarReading !== null && solarReading >= 0 ? solarReading : null;
   const home = homeReading !== null && homeReading >= 0 ? homeReading : null;
   const grid = gridReading === null ? null : (exportPositive ? gridReading : -gridReading);
-  const sources: FlowSegment[] | null = solar === null || grid === null ? null
-    : [{ channel: "solar", watts: solar }, { channel: "import", watts: Math.max(0, -grid) }];
-  const destinations: FlowSegment[] | null = home === null || grid === null ? null
-    : [{ channel: "home", watts: home }, { channel: "export", watts: Math.max(0, grid) }];
+  const phases = phaseReadings?.length && phaseReadings.every(reading => reading !== null)
+    ? phaseReadings.map(reading => phaseExportPositive ? reading : -reading) : null;
+  const imported = phases ? phases.reduce((sum, watts) => sum + Math.max(0, -watts), 0)
+    : grid === null ? null : Math.max(0, -grid);
+  const exported = phases ? phases.reduce((sum, watts) => sum + Math.max(0, watts), 0)
+    : grid === null ? null : Math.max(0, grid);
+  const sources: FlowSegment[] | null = solar === null || imported === null ? null
+    : [{ channel: "solar", watts: solar }, { channel: "import", watts: imported }];
+  const destinations: FlowSegment[] | null = home === null || exported === null ? null
+    : [{ channel: "home", watts: home }, { channel: "export", watts: exported }];
   const total = (segments: FlowSegment[] | null) => segments?.reduce((sum, segment) => sum + segment.watts, 0) ?? 0;
   const scale = Math.max(total(sources), total(destinations));
-  return { solar, home, grid, sources, destinations, scale };
+  return { solar, home, grid, imported, exported, hasPhases: phases !== null, sources, destinations, scale };
 }

@@ -1723,6 +1723,7 @@ solar_entity: sensor.solar_power
 load_entity: sensor.house_power
 grid_entity: sensor.grid_power
 grid_export_positive: false # Set this when positive grid values mean import.
+grid_phase_entities: [sensor.grid_l1, sensor.grid_l2, sensor.grid_l3]
 production_today_entity: sensor.solar_energy_today
 consumption_today_entity: sensor.house_energy_today
 forecast_today_entity: sensor.solar_forecast_today
@@ -1731,6 +1732,12 @@ forecast_today_entity: sensor.solar_forecast_today
 The optional daily readings accept Wh, kWh, or MWh. If production and a positive
 forecast are available, the forecast reading also shows the share reached so far.
 Each reading opens native More Info for its source.
+
+The optional phase sensors let the card show total import and total export at the
+same time. Provide all phases of the same grid meter for this calculation. They
+use the grid sign convention by default. Set `grid_phase_export_positive` when
+their convention differs. With incomplete or unconfigured phase data the header
+labels its direction as net. The net grid entity remains the More Info target.
 
 ### Responsive home overview
 
