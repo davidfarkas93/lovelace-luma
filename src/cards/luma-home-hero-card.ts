@@ -645,11 +645,29 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
       }
       @container(max-width:420px){.hero{padding:14px}h2{font-size:18px}.status{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:6px}.status button{flex:0 1 auto;max-width:100%}.alarm,.attention,.active{padding:6px 7px;font-size:11px}.banner{grid-template-columns:18px minmax(0,1fr) auto}.banner-label{grid-column:2}.banner-state{grid-column:2;grid-row:2}.banner-action{grid-column:3;grid-row:1/3}.banner>ha-icon{grid-row:1/3}}
       .hero.dashboard{padding:20px}.dashboard .top{grid-template-columns:minmax(0,1fr);grid-template-areas:'title' 'subtitle' 'advice' 'status';gap:2px}.dashboard .weather-icon{display:none}.dashboard h2{font-size:22px}.dashboard .weather-link{min-height:36px}.dashboard .status{justify-content:flex-start;flex-wrap:wrap;gap:4px;margin-top:8px}.dashboard .status button{flex:0 1 auto}.dashboard .sky{opacity:.35}
-      :host([summary]){display:block;height:100%}.hero.summary{box-sizing:border-box;height:100%;padding:20px;background:linear-gradient(125deg,color-mix(in srgb,var(--primary-color) 12%,var(--luma-surface)),var(--luma-surface) 80%)}.summary .top{display:block}.summary-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.summary-title{color:var(--luma-muted);font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:750}.summary-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--summary-color) 13%,transparent);color:var(--summary-color);font-size:11px;font-weight:650;line-height:1.3;text-align:right}.summary-badge:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}.summary-main{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:12px}.summary-description{margin:0;font-size:23px;line-height:1.2;letter-spacing:-.035em;font-weight:700;color:var(--primary-text-color)}.summary-subtitle{margin-top:5px;font-size:12px;color:var(--luma-muted)}.summary-home-icon{flex:none;color:var(--summary-color);--mdc-icon-size:32px;opacity:.9}.summary .status{justify-content:flex-start;flex-wrap:wrap;gap:6px;margin-top:10px}.summary .status button{flex:0 1 auto;border:1px solid var(--luma-border)}.summary .sky{display:none}@container(max-width:360px){.summary-head{align-items:flex-start}.summary-description{font-size:20px}.summary-home-icon{--mdc-icon-size:27px}.summary .status{gap:5px}}
-      @container(max-width:420px){.hero.summary{padding:16px}.summary-main.normal{display:none}.summary-main:not(.normal) .summary-subtitle{display:none}.summary .status{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin-top:12px}.summary .status button{min-width:0;min-height:44px;padding:5px 6px;font-size:10px;gap:4px}.summary .status button ha-icon{flex:none;--mdc-icon-size:16px}.summary .status button span{min-width:0;overflow-wrap:anywhere}}
-      .status .compact-label{display:none}
-      @container(max-width:420px){.summary .status .full-label{display:none}.summary .status .compact-label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
-      @container(max-width:420px){:host([mobile-home]) .hero.summary{background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;overflow:visible}:host([mobile-home]) .summary-head{display:none}:host([mobile-home]) .summary .status{margin-top:0}:host([mobile-home]) .summary-main:not(.normal){margin:0 0 10px}:host([mobile-home]) .summary-description{font-size:16px}}
+      :host([summary]) { display: block; height: 100%; }
+      .hero.summary {
+        box-sizing: border-box;
+        height: 100%;
+        padding: 20px;
+        background: linear-gradient(125deg, color-mix(in srgb, var(--primary-color) 12%, var(--luma-surface)), var(--luma-surface) 80%);
+      }
+      .summary .top { display: block; }
+      .summary-title { font-size: 15px; font-weight: var(--luma-weight-title); }
+      .summary .status { justify-content: flex-start; gap: 6px; margin-top: 12px; }
+      .summary .status button { flex: 0 1 auto; border: 1px solid var(--luma-border); }
+      .status .compact-label { display: none; }
+      @container(max-width:420px) {
+        .hero.summary { padding: 16px; }
+        .summary .status { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+        .summary .status button { min-width: 0; min-height: 44px; padding: 5px 6px; font-size: 10px; gap: 4px; }
+        .summary .status button ha-icon { flex: none; --mdc-icon-size: 16px; }
+        .summary .status .full-label { display: none; }
+        .summary .status .compact-label { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        :host([mobile-home]) .hero.summary { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; overflow: visible; }
+        :host([mobile-home]) .summary-title { display: none; }
+        :host([mobile-home]) .summary .status { margin-top: 0; }
+      }
       :host([hidden]){display:none!important}
       .standalone .banners,.standalone .banner-group{margin:0}.standalone .banners{display:grid;gap:8px}.standalone .banner{box-sizing:border-box;min-height:60px;grid-template-columns:36px auto minmax(0,1fr) auto;gap:12px;padding:10px 14px;border-radius:16px;background:linear-gradient(100deg,color-mix(in srgb,var(--item-color) 9%,var(--luma-surface)),var(--luma-surface));border-color:color-mix(in srgb,var(--item-color) 22%,var(--luma-border))}.standalone .banner>ha-icon:first-child{box-sizing:border-box;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:color-mix(in srgb,var(--item-color) 14%,transparent);--mdc-icon-size:19px}.standalone .banner-label{font-size:12px;font-weight:700}.standalone .banner-state{font-size:12px;white-space:normal;overflow-wrap:anywhere}.standalone .banner-action{min-height:40px;padding:8px 14px;font-size:12px;font-weight:700}.standalone .banner-summary{min-height:60px;border-radius:16px}.standalone .banner-group[open] .banners{margin-top:8px}
       @container(max-width:420px){.standalone .banner,.standalone .banner.navigation{grid-template-columns:36px minmax(0,1fr) auto;gap:2px 10px}.standalone .banner>ha-icon:first-child{grid-column:1;grid-row:1/3}.standalone .banner-label,.standalone .banner.navigation .banner-label{grid-column:2;grid-row:1;max-width:none}.standalone .banner-state,.standalone .banner.navigation .banner-state{grid-column:2;grid-row:2}.standalone .banner-action,.standalone .banner-arrow,.standalone .banner.navigation .banner-arrow{grid-column:3;grid-row:1/3}}
@@ -1268,15 +1286,24 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
       pending:localized(this.hass,"Pending","Folyamatban"),
     };
     const compactAlarm = entityAvailable(alarm) ? alarmShort[alarm.state] || presentedState(this.hass,alarm) : presentedState(this.hass,alarm);
-    const attentionText = critical ? localized(this.hass,`${issues.length} ${issues.length===1?"problem":"problems"}`,`${issues.length} probléma`) : overview ? `${overview.text}${missing?localized(this.hass,` • ${missing} data sources unavailable`,` • ${missing} adatforrás nem elérhető`):""}` : issues.length ? localized(this.hass,`${issues.length} notices`,`${issues.length} jelzés`) : missing ? localized(this.hass,`${missing} data gaps`,`${missing} adatkimaradás`) : localized(this.hass,"No active alerts","Nincs aktív jelzés");
+    const isSummary = this.config.display === "summary";
+    const isClear = !issues.length && !missing && !overview?.loading && !overview?.issues && !overview?.updates;
+    const attentionText = isSummary && isClear ? localized(this.hass,"No alerts","Nincs jelzés")
+      : critical ? localized(this.hass,`${issues.length} ${issues.length===1?"problem":"problems"}`,`${issues.length} probléma`)
+      : overview ? `${overview.text}${missing?localized(this.hass,` • ${missing} data sources unavailable`,` • ${missing} adatforrás nem elérhető`):""}`
+      : issues.length ? localized(this.hass,`${issues.length} notices`,`${issues.length} jelzés`)
+      : missing ? localized(this.hass,`${missing} data gaps`,`${missing} adatkimaradás`)
+      : localized(this.hass,"No active alerts","Nincs aktív jelzés");
     const compactAttention = overview?.loading ? localized(this.hass,"Checking","Ellenőrzés") : critical || issues.length || missing || (overview?.issues ?? 0) ? localized(this.hass,"Alerts","Jelzések") : overview?.updates ? localized(this.hass,"Updates","Frissítés") : localized(this.hass,"Clear","Rendben");
     return html`<ha-card
-        class=${`hero ${this.config.display === "dashboard" ? "dashboard" : this.config.display === "summary" ? "summary" : ""}`}
+        class=${`hero ${this.config.display === "dashboard" ? "dashboard" : isSummary ? "summary" : ""}`}
         style=${`--luma-accent:${accent};--tone:${accent}`}
         >
         <div class="content">
           <div class="top">
-            ${this.config.display === "summary" ? html`<div class="summary-head"><div class="summary-title">${localized(this.hass,"Home overview","Otthoni összkép")}</div><span class="summary-badge" style=${`--summary-color:${attentionColor}`}>${overview?.loading && !issues.length && !missing ? localized(this.hass,"Checking","Ellenőrzés") : critical || issues.length || missing || (overview?.issues ?? 0) ? localized(this.hass,"Needs attention","Figyelmet igényel") : overview?.updates ? localized(this.hass,"Updates available","Frissítés elérhető") : localized(this.hass,"No system alerts","Nincs rendszerjelzés")}</span></div><div class=${`summary-main ${!overview?.loading && !critical && !issues.length && !missing && !(overview?.issues ?? 0) && !overview?.updates ? "normal" : ""}`}><div><div class="summary-description">${overview?.loading && !issues.length && !missing ? localized(this.hass,"Checking home status.","Állapot ellenőrzése.") : critical || issues.length || missing || (overview?.issues ?? 0) ? localized(this.hass,"Something needs attention.","Van, amire figyelni kell.") : overview?.updates ? localized(this.hass,"Updates are available.","Frissítések érhetők el.") : localized(this.hass,"No active system alerts.","Nincs aktív rendszerjelzés.")}</div><div class="summary-subtitle">${localized(this.hass,"Home status at a glance","Otthonod állapotai egy pillantással")}</div></div><ha-icon class="summary-home-icon" style=${`--summary-color:${attentionColor}`} icon="mdi:home-heart-outline" aria-hidden="true"></ha-icon></div>` : html`<div class="weather-icon">
+            ${isSummary
+              ? html`<h2 class="summary-title">${localized(this.hass,"Home overview","Otthoni összkép")}</h2>`
+              : html`<div class="weather-icon">
               <ha-icon
                 icon=${weatherIcons[state] || "mdi:home-heart"}
               ></ha-icon>

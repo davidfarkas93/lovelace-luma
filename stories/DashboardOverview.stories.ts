@@ -1,10 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/web-components-vite';
+import { expect, waitFor } from 'storybook/test';
 import '../src/index';
 import { renderCard } from '../storybook/render-card';
 import { html } from 'lit';
 import { ref } from 'lit/directives/ref.js';
 import { createMockHass } from '../storybook/mock-hass';
 import type { LovelaceCard } from '../src/types';
+import type { LumaHomeHeroCard } from '../src/cards/luma-home-hero-card';
 
 const meta:Meta={title:'Design review/Dashboard overview'};
 export default meta;
@@ -58,6 +60,52 @@ export const ReminderAsSeparateRow:Story={render:()=>html`
 
 const noticeHero={type:'custom:luma-home-hero-card',weather_entity:'weather.home',alarm_entity:'alarm_control_panel.home',active_label:'aktív világítás',active:{include:[{domain:'light',state:'on'}]},active_action:{action:'none'},waste_entity:'sensor.waste_days',waste_ack_entity:'input_boolean.waste_done',waste_items:[{entity:'sensor.general_waste',name:'Kommunális'},{entity:'sensor.plastic_waste',name:'Műanyag'}],waste_days:2,waste_path:'#waste'};
 const noticeStates={...states,'alarm_control_panel.home':{state:'armed_night'},'sensor.waste_days':{state:1},'input_boolean.waste_done':{state:'off'},'sensor.general_waste':{state:1,attributes:{daysTo:1}},'sensor.plastic_waste':{state:1,attributes:{daysTo:1}}};
+const overviewPolicy = 'storybook-home-overview';
+window.lumaAttentionPolicies = {
+  ...window.lumaAttentionPolicies,
+  [overviewPolicy]: {
+    version: 1, revision: 'Home overview fixture',
+    rules: [{ id: 'demo-fault', entity: 'binary_sensor.demo_fault', state: 'on', message: 'Example home fault' }],
+  },
+};
+
+const summaryStory = (width: number): Story => ({
+  render: () => renderCard('custom:luma-home-hero-card', {
+    ...noticeHero, display: 'summary', mobile_home: true, banners_location: 'separate', attention_policy: overviewPolicy,
+  }, { ...noticeStates, 'binary_sensor.demo_fault': { state: 'off' } }, width),
+  play: async ({ canvasElement }) => {
+    const hero = await waitFor(() => {
+      const card = canvasElement.querySelector('luma-story-host')?.shadowRoot?.querySelector<LumaHomeHeroCard>('luma-home-hero-card');
+      if (!card?.shadowRoot?.querySelector('.attention')) throw Error('Waiting for the home overview');
+      return card;
+    });
+    const root = hero.shadowRoot!;
+    const attention = root.querySelector<HTMLButtonElement>('.attention')!;
+    const alertText = () => attention.getAttribute('aria-label');
+    const clearLabel = /^(No alerts|Nincs jelzés)$/;
+    await expect(alertText()).toMatch(clearLabel);
+    await expect(root.querySelector('.top')?.textContent?.match(/No (?:system|active|alerts)|Nincs (?:aktív|rendszerjelzés|jelzés)/gi)).toHaveLength(1);
+
+    const hass = hero.hass!;
+    const state = hass.states['binary_sensor.demo_fault'];
+    hero.hass = { ...hass, states: { ...hass.states, [state.entity_id]: { ...state, state: 'on' } } };
+    await waitFor(() => expect(alertText()).toMatch(/^1 (issue|ügy)$/));
+    attention.click();
+    const sheet = () => root.querySelector('luma-attention-card')?.shadowRoot?.querySelector('luma-bottom-sheet')?.shadowRoot;
+    const dialog = await waitFor(() => {
+      const open = sheet()?.querySelector<HTMLDialogElement>('dialog[open]');
+      if (!open) throw Error('Waiting for alert details');
+      return open;
+    });
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    await waitFor(() => expect(attention.getAttribute('aria-expanded')).toBe('false'));
+    hero.hass = hass;
+    await waitFor(() => expect(alertText()).toMatch(clearLabel));
+  },
+});
+export const HomeOverviewStatus = summaryStory(620);
+export const HomeOverviewStatusMobile = summaryStory(390);
+
 const realNoticeLayout=(mode:'active'|'clear'|'multiple')=>renderCard('custom:luma-dashboard-grid-card',{columns:4,tablet_columns:2,mobile_columns:1,items:[
  {span:2,tablet_span:2,card:{...noticeHero,display:'summary',banners_location:'separate'}},
  {card:{type:'custom:luma-comfort-card',display:'dashboard',temperature_entity:'sensor.temperature',humidity_entity:'sensor.humidity'}},
