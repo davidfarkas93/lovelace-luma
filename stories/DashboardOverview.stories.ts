@@ -241,6 +241,8 @@ export const WeatherMotion: Story = {
     const hot = scenario === 'cooling';
     const warning = scenario === 'warning';
     const outside = scenario === 'night' ? 'clear-night' : warning ? 'rainy' : hot ? 'sunny' : 'partlycloudy';
+    const date = new Date();
+    const day = new Intl.DateTimeFormat('sv-SE', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
     const page = document.createElement('luma-dashboard-grid-card') as LovelaceCard;
     page.style.width = 'min(1200px, calc(100vw - 24px))';
     page.style.margin = '24px auto';
@@ -248,7 +250,7 @@ export const WeatherMotion: Story = {
       type: 'custom:luma-dashboard-grid-card', columns: 4, tablet_columns: 2, mobile_columns: 2, gap: 16,
       items: [
         { span: 4, tablet_span: 2, mobile_span: 2, card: { type: 'custom:luma-home-heading-card', weather_entity: 'weather.home',
-          name: 'Dávid', animate_weather: true } },
+          name: 'Dávid', animate_weather: true, weather_advice_entity: 'sensor.weather_advice' } },
         { span: 2, tablet_span: 2, mobile_span: 2, card: {
           ...noticeHero, display: 'summary', mobile_home: true, banners_location: 'separate', attention_policy: overviewPolicy,
         } },
@@ -269,6 +271,11 @@ export const WeatherMotion: Story = {
     });
     page.hass = { ...createMockHass({
       ...noticeStates,
+      'sensor.weather_advice': {
+        state: 'Meleg felsőt és kabátot vegyél fel. Esőkabátot vagy esernyőt is vigyél.',
+        attributes: { status: 'ready', weather_entity: 'weather.home', day,
+          generated_at: date.getTime() / 1000, valid_until: date.getTime() / 1000 + 3600 },
+      },
       'weather.home': { state: outside, attributes: { temperature: hot ? 31 : warning ? 9 : 2, temperature_unit: '°C' } },
       'sensor.temperature': { state: hot ? 24.7 : 21.5, attributes: { unit_of_measurement: '°C' } },
       'sensor.heating': { state: hot ? 'off' : 'heat' },
