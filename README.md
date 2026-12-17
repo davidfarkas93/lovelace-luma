@@ -318,10 +318,23 @@ The active-entity list renders the same `luma-control-card` surface for each
 result, so active controls keep identical visuals, tap behavior, and long-press
 More Info access.
 
+`luma-control-card` supports `variant: row` for binary devices. It reuses the
+control's icon and active tint and exposes a separate switch. The name
+opens More Info. The switch toggles the configured entity directly. Place multiple rows in a surfaced `luma-layout-card` for
+a single shared card background.
+
+`luma-heading-card` accepts `active_entities` to show the number of listed
+entities that are on. A control card can take an `off_action` to render a
+single power button while its entity is known to be off. The regular control
+returns when the entity turns on.
+
 `luma-control-group-card` supports `compact: true` for icon-and-name action
 buttons without state text, useful for scene selectors in bottom sheets.
-Set `columns: 3` for six scenes in two rows; labels wrap and touch targets remain
-at least 44 px high. Each item keeps its configured `tap_action` and optional
+Set `columns: 3` for six scenes in two rows, or use `columns: 6` with
+`mobile_columns: 3` to fit them on one row above a card width of 640 px.
+Set `heading`, optional `heading_icon`, and `layout: stacked` to put the title
+and centered icon-and-label buttons on a shared scene card.
+Labels wrap and touch targets remain at least 44 px high. Each item keeps its configured `tap_action` and optional
 `hold_action`. Scene timestamps are not shown or treated as an active scene.
 
 ```yaml

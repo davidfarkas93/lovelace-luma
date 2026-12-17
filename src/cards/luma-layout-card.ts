@@ -38,7 +38,7 @@ type Child=HTMLElement&{hass?:HomeAssistant};
   const width = max_width === undefined ? "none" : `${max_width}px`;
   const style = `--desktop:${columns};--desktop-template:${desktop_template || "repeat(var(--desktop),minmax(0,1fr))"};--tablet:${tablet_columns};--mobile:${mobile_columns};--gap:${gap}px`;
   return surface
-    ? html`<ha-card class="surface" style=${`--layout-max-width:${width}`}><div class="grid" style=${style}><span></span></div></ha-card>`
+    ? html`<ha-card class="surface" part="surface" style=${`--layout-max-width:${width}`}><div class="grid" style=${style}><span></span></div></ha-card>`
     : html`<div class="grid" style=${`${style};--layout-max-width:${width}`}><span></span></div>`;
  }
 }
