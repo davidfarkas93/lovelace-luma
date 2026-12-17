@@ -2061,7 +2061,7 @@ cameras:
             enabled: true
 ```
 
-`custom:luma-security-heading-card` renders a flat page heading and live alarm state. Optional `doors` and `motion` lists accept `entity` and `name` pairs. An active door or motion sensor adds a clickable summary, and unavailable sensors have a separate status.
+`custom:luma-security-heading-card` renders a flat page heading and live alarm state. Optional `doors` and `motion` lists accept `entity` and `name` pairs. Set `display: sensors` for the fixed rows and motion-sensor detail sheet. Pair it with `display: security` on a Luma alarm card in a dashboard grid using `match_row_height: true` to align the card boundaries. An active door or motion sensor adds a clickable summary, and unavailable sensors have a separate status.
 
 ```yaml
 type: custom:luma-security-heading-card

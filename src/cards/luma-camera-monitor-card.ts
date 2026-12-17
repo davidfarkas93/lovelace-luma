@@ -7,6 +7,7 @@ import { localized } from "../localize";
 import { entityAvailable } from "../presentation";
 import { lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
+import { securityCardHeading, securityCardStyles } from "../security-card-styles";
 import "../components/luma-bottom-sheet";
 
 interface Camera {
@@ -47,19 +48,18 @@ export class LumaCameraMonitorCard extends LitElement implements LovelaceCard {
   private mounting = new WeakSet<HTMLElement>();
   private trigger?: HTMLElement;
 
-  static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, css`
+  static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, securityCardStyles, css`
     :host { display:block; min-width:0; container-type:inline-size }
-    ha-card { padding:15px 15px 0 }
+    ha-card.security-card.monitor-overview { padding-bottom:0 }
     .heading,.feed-header,.timeline-link,.filters,.event,.summary {
       display:flex; align-items:center; gap:8px; min-width:0;
     }
     h2 { margin:0; font-size:var(--luma-text-md) }
     .heading { margin-bottom:13px }
     .heading ha-icon,.summary ha-icon,.timeline-link { color:var(--primary-color) }
-    .online,.feed-header ha-icon { margin-left:auto; color:var(--luma-muted); font-size:var(--luma-text-xs) }
     .feeds { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px }
     .feed { min-width:0 }
-    .feed-header { justify-content:space-between; margin-bottom:5px }
+    .feed-header { justify-content:space-between; margin-bottom:8px; padding-inline:1px; font-size:var(--luma-text-sm); line-height:1.35 }
     .dot { width:7px; height:7px; border-radius:50%; background:var(--luma-state-success) }
     .dot[data-offline] { background:var(--luma-muted) }
     .preview { position:relative; border-radius:var(--luma-radius-control); overflow:hidden; background:var(--luma-surface); aspect-ratio:16/9 }
@@ -67,7 +67,9 @@ export class LumaCameraMonitorCard extends LitElement implements LovelaceCard {
     .preview button ha-icon { padding:4px; background:#0b141cee; color:#fff; border-radius:7px }
     button { border:0; background:transparent; color:inherit; font:inherit; cursor:pointer }
     .summary,.timeline-link { min-height:44px; width:100%; text-align:left; padding-inline:0 }
-    .summary time { margin-left:auto }
+    .summary time { font-variant-numeric:tabular-nums }
+    .summary .play { display:grid; place-items:center; margin-left:auto; width:24px; height:24px; border-radius:50%; background:color-mix(in srgb,var(--primary-color) 14%,transparent) }
+    .summary .play ha-icon { --mdc-icon-size:14px }
     .summary time,.event small { color:var(--luma-muted); font-size:var(--luma-text-xs) }
     .summary span,.event strong,.event small { display:block }
     .summary span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
@@ -223,11 +225,11 @@ export class LumaCameraMonitorCard extends LitElement implements LovelaceCard {
           <ha-icon icon="mdi:arrow-expand" aria-hidden="true"></ha-icon>
         </button>
       </div>
-      ${latest ? html`<button class="summary interactive" id=${`latest-${index}`} data-return-focus=${`#latest-${index}`}
+      ${latest ? html`<button class="summary security-control interactive" id=${`latest-${index}`} data-return-focus=${`#latest-${index}`}
         @click=${(event: Event) => this.openMonitor(event.currentTarget as HTMLElement,index,latest)}>
-        <ha-icon icon="mdi:play-circle-outline" aria-hidden="true"></ha-icon><span>${this.label(latest)}</span>
-        <time>${this.time(latest.time)}</time></button>` :
-        html`<div class="summary">${localized(this.hass,"No recent events","Nincs friss esemény")}</div>`}
+        <ha-icon icon="mdi:motion-sensor" aria-hidden="true"></ha-icon><span>${this.label(latest)}</span>
+        <time>${this.time(latest.time)}</time><span class="play"><ha-icon icon="mdi:play" aria-hidden="true"></ha-icon></span></button>` :
+        html`<div class="summary security-control">${localized(this.hass,"No recent events","Nincs friss esemény")}</div>`}
     </article>`;
   }
 
@@ -299,11 +301,11 @@ export class LumaCameraMonitorCard extends LitElement implements LovelaceCard {
     if (!this.config || !this.hass) return nothing;
     const cameras = this.config.cameras;
     const count = cameras.filter(camera => entityAvailable(this.hass!.states[camera.preview_entity])).length;
-    return html`<ha-card part="surface">
-      <div class="heading"><ha-icon icon="mdi:cctv" aria-hidden="true"></ha-icon><h2>${localized(this.hass,"Cameras","Kamerák")}</h2>
-        <span class="online">${count}/${cameras.length} ${localized(this.hass,"online","elérhető")}</span></div>
+    return html`<ha-card class="security-card monitor-overview" part="surface">
+      ${securityCardHeading(localized(this.hass,"Cameras","Kamerák"),"mdi:cctv",
+        `${count}/${cameras.length} ${localized(this.hass,"online","elérhető")}`)}
       <div class="feeds">${cameras.map((camera,index) => this.renderFeed(camera,index))}</div>
-      <button class="timeline-link interactive" @click=${(event: Event) => this.openMonitor(event.currentTarget as HTMLElement,null)}>
+      <button class="timeline-link security-control interactive" @click=${(event: Event) => this.openMonitor(event.currentTarget as HTMLElement,null)}>
         <ha-icon icon="mdi:timeline-clock-outline" aria-hidden="true"></ha-icon>
         ${localized(this.hass,"Event timeline","Események idővonala")}
         <ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></button>

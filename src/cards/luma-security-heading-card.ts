@@ -3,7 +3,8 @@ import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localized } from "../localize";
 import { entityAvailable, presentedState } from "../presentation";
-import { lumaInteractionStyles, lumaTokens } from "../styles";
+import { lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
+import { securityCardHeading, securityCardStyles } from "../security-card-styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import "../components/luma-bottom-sheet";
 
@@ -11,7 +12,8 @@ interface Sensor { entity: string; name: string }
 interface Config {
   type: string;
   name?: string;
-  alarm_entity: string;
+  alarm_entity?: string;
+  display?: "sensors";
   doors?: Sensor[];
   motion?: Sensor[];
 }
@@ -30,7 +32,7 @@ export class LumaSecurityHeadingCard extends LitElement implements LovelaceCard 
   @state() private config?: Config;
   @state() private details?: Group;
 
-  static styles = [lumaTokens,lumaInteractionStyles,css`
+  static styles = [lumaTokens,lumaInteractionStyles,lumaSurfaceStyles,securityCardStyles,css`
     :host { display:block; min-width:0; container-type:inline-size }
     header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:9px; padding:4px 2px }
     h1 { margin:0; font-size:clamp(24px,4vw,36px); letter-spacing:-.04em; line-height:1.15 }
@@ -44,16 +46,21 @@ export class LumaSecurityHeadingCard extends LitElement implements LovelaceCard 
     .row { width:100%; display:flex; justify-content:space-between; text-align:left; gap:9px; min-height:44px; align-items:center; border-bottom:1px solid var(--luma-border); padding:6px 4px }
     .row:last-child { border-bottom:0 }
     .row span:last-child { color:var(--luma-muted) }
+    .sensor-list .row { padding: 5px 0; }
+    .sensor-list .row span:last-child { white-space: normal; text-align: right; }
+    .sensor-list .row[data-closed] span:last-child { color: var(--success-color); }
+    .motion-label { display:flex; align-items:center; gap:5px; }
+    .motion-label ha-icon { color:var(--luma-muted); --mdc-icon-size:16px; }
     .row[data-active] span:last-child { color:var(--warning-color) }
     @container(max-width:500px) { .statuses { justify-content:flex-start } }
   `];
 
   setConfig(config: Config): void {
-    if (!config?.alarm_entity?.startsWith("alarm_control_panel.")) throw new Error("A security alarm entity is required.");
+    if (!config || (config.display !== "sensors" && !config.alarm_entity?.startsWith("alarm_control_panel."))) throw new Error("A security alarm entity is required.");
     this.details = undefined;
     this.config = config;
   }
-  getCardSize(): number { return 1; }
+  getCardSize(): number { return this.config?.display === "sensors" ? 3 : 1; }
 
   private text(en: string, hu: string): string { return localized(this.hass,en,hu); }
   private sensors(group: Group) {
@@ -85,11 +92,33 @@ export class LumaSecurityHeadingCard extends LitElement implements LovelaceCard 
   render() {
     const {hass,config,details} = this;
     if (!hass || !config) return nothing;
-    const alarm = hass.states[config.alarm_entity];
+    const alarm = config.alarm_entity ? hass.states[config.alarm_entity] : undefined;
     const state = alarm?.state || "";
     const known = alarmLabels[state as keyof typeof alarmLabels];
     const open = this.active("doors"), motion = this.active("motion"), missing = this.sensors("missing");
-    return html`<header>
+    const motionSensors = this.sensors("motion");
+    const unavailableMotion = missing.filter(sensor => motionSensors.some(item => item.entity === sensor.entity)).length;
+    const motionState = unavailableMotion
+      ? [motion.length ? `${motion.length} ${this.text("active","aktív")}` : "",
+        `${unavailableMotion} ${this.text("unavailable","nem elérhető")}`].filter(Boolean).join(" · ")
+      : `${motion.length}/${motionSensors.length} ${this.text("active","aktív")}`;
+    return html`${config.display === "sensors" ? html`
+      <ha-card class="security-card" part="surface">
+        ${securityCardHeading(config.name || this.text("Sensors","Érzékelők"),"mdi:radar")}
+        <div class="sensor-list">
+          ${this.sensors("doors").map(sensor => html`
+            <button type="button" class="row security-control interactive"
+              ?data-active=${hass.states[sensor.entity]?.state === "on"} ?data-closed=${hass.states[sensor.entity]?.state === "off"}
+              @click=${() => runAction(this,hass,{action:"more-info"},sensor.entity)}>
+              <span>${sensor.name}</span><span>${this.sensorState(sensor,"doors")}</span>
+            </button>`)}
+          ${motionSensors.length ? html`<button type="button" class="row security-control interactive"
+            aria-haspopup="dialog" ?data-active=${motion.length>0} @click=${() => { this.details = "motion"; }}>
+            <span class="motion-label">${this.heading("motion")}<ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></span>
+            <span>${motionState}</span>
+          </button>` : nothing}
+        </div>
+      </ha-card>` : html`<header>
       <h1>${config.name || this.text("Security","Biztonság")}</h1>
       <div class="statuses">
         <button class=${`pill interactive ${state === "triggered" ? "danger" : ""}`} type="button"
@@ -106,7 +135,7 @@ export class LumaSecurityHeadingCard extends LitElement implements LovelaceCard 
         ${missing.length ? this.pill("missing","mdi:alert-circle-outline",
           `${missing.length} ${this.text("sensors unavailable","érzékelő nem elérhető")}`) : nothing}
       </div>
-    </header>
+    </header>`}
     <luma-bottom-sheet .open=${!!details} .heading=${details ? this.heading(details) : ""}
       .icon=${"mdi:shield-outline"} .closeLabel=${this.text("Close","Bezárás")}
       @sheet-dismiss=${() => { this.details = undefined; }}>

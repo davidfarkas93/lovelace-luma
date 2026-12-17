@@ -2,7 +2,8 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { entityState, runAction } from "../helpers";
 import { localize, localized, localizedMap } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaInteractionStyles, lumaTokens } from "../styles";
+import { securityCardHeading, securityCardStyles } from "../security-card-styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Mode {
@@ -18,6 +19,7 @@ interface Config {
   name?: string;
   modes?: Mode[];
   compact_mobile?: boolean;
+  display?: "security";
   language?: string;
 }
 
@@ -182,12 +184,26 @@ export class LumaAlarmCard extends LitElement implements LovelaceCard {
         .status .dot { display: none; }
         .action { padding: 0 6px; }
       }
+      :host([security]) { display: block; min-width: 0; container-type: inline-size; }
+      .security-card .actions { gap:8px; padding:0; background:transparent; border-radius:0 }
+      .security-card .action {
+        display:grid; justify-items:center; align-content:center; min-height:64px;
+        gap:7px; padding:6px; border:1px solid var(--luma-border); border-radius:12px;
+        color:var(--primary-text-color); background:var(--luma-control-surface,color-mix(in srgb,var(--primary-text-color) 5%,transparent));
+      }
+      .security-card .action ha-icon { color:var(--mode-tone); --mdc-icon-size:19px }
+      .security-card .action.confirm, .security-card .action.urgent { border-color:var(--warning-color); }
+      .security-card .label { white-space:normal; overflow-wrap:anywhere; text-align:center; }
+
     `,
+    securityCardStyles,
+    lumaInteractionStyles,
   ];
 
   setConfig(config: Config): void {
     if (!config?.entity) throw new Error("Luma alarm requires entity.");
     this.config = config;
+    this.toggleAttribute("security", config.display === "security");
   }
 
   getCardSize(): number { return 3; }
@@ -242,22 +258,28 @@ export class LumaAlarmCard extends LitElement implements LovelaceCard {
         : disarmed
           ? localized(this.languageHass,"The system is currently disarmed","A rendszer jelenleg nincs élesítve")
           : localized(this.languageHass,"Security system active","Biztonsági rendszer aktív");
-    const modes = this.config.modes || [
+    const configuredModes: Mode[] = this.config.modes || [
       {mode:"away",name:localized(this.languageHass,"Away","Távol"),subtitle:localized(this.languageHass,"Full protection","Teljes védelem")},
       {mode:"night",name:localized(this.languageHass,"Night","Éjszaka"),subtitle:localized(this.languageHass,"Night zones","Éjszakai zónák")},
       {mode:"disarm",name:localized(this.languageHass,"Disarm","Kikapcsolás"),subtitle:localized(this.languageHass,"Disable protection","Védelem leállítása")},
     ];
 
+    const security = this.config.display === "security";
+    const modes = security && disarmed && configuredModes.some(mode => mode.mode !== "disarm")
+      ? configuredModes.filter(mode => mode.mode !== "disarm") : configuredModes;
+    const name = this.config.name || localized(this.languageHass,"Alarm","Riasztó");
+    const moreInfo = () => runAction(this,this.hass!,{action:"more-info"},this.config!.entity);
+
     return html`
-      <ha-card class=${this.config.compact_mobile ? "compact" : ""} style=${`--tone:${tone}`}>
-        <button class="summary" @click=${() => runAction(this, this.hass!, { action: "more-info" }, this.config!.entity)}>
+      <ha-card part=${security ? "surface" : nothing} class=${security ? "security-card" : this.config.compact_mobile ? "compact" : ""} style=${`--tone:${tone}`}>
+        ${security ? securityCardHeading(name,"mdi:shield-outline",undefined,moreInfo) : html`<button class="summary" @click=${() => runAction(this, this.hass!, { action: "more-info" }, this.config!.entity)}>
           <span class="icon"><ha-icon icon=${icon}></ha-icon></span>
           <span class="copy">
-            <span class="name">${this.config.name || localized(this.languageHass,"Alarm","Riasztó")}</span>
+            <span class="name">${name}</span>
             <div class="hint">${hint}</div>
           </span>
           <span class="status"><span class="dot"></span>${localizedMap(this.languageHass,stateLabelsEn,stateLabelsHu,current) || entityState(this.hass, entity)}</span>
-        </button>
+        </button>`}
         <div class="actions" style=${`--count:${modes.length}`}>
           ${modes.map((mode) => {
             const active = current === modeState[mode.mode];
@@ -274,7 +296,7 @@ export class LumaAlarmCard extends LitElement implements LovelaceCard {
             const urgent = triggered && mode.mode === "disarm";
             return html`
               <button
-                class=${`action ${active ? "active" : ""} ${confirming ? "confirm" : ""} ${urgent ? "urgent" : ""}`}
+                class=${`action security-control ${active ? "active" : ""} ${confirming ? "confirm" : ""} ${urgent ? "urgent" : ""}`}
                 style=${`--mode-tone:${modeTone}`}
                 ?disabled=${disabled}
                 title=${mode.subtitle || mode.name}

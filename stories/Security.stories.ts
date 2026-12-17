@@ -63,14 +63,25 @@ export const SecurityHeadingMissing: Story = {args:{...securityHeadingArgs,entit
   "binary_sensor.door":{state:"unavailable"},"binary_sensor.hall":{state:"off"},
 }}};
 
+const dashboardDoors = [{entity:"binary_sensor.door",name:"Bejárati ajtó"},{entity:"binary_sensor.garage",name:"Garázskapu"}];
+const dashboardMotion = ["Folyosó","Garázs","Nappali","Hálószoba","Gyerekszoba","Dolgozó","Fürdő"]
+  .map((name,index) => ({entity:`binary_sensor.room_${index}`,name}));
+const dashboardSensors = {doors:dashboardDoors,motion:dashboardMotion};
+const calm = Object.fromEntries([...dashboardDoors,...dashboardMotion].map(({entity}) => [entity,{state:"off"}]));
 export const SecurityDashboard: Story = {args:{
   cardType:"custom:luma-dashboard-grid-card",width:1040,
-  config:{columns:12,tablet_columns:12,mobile_columns:12,gap:14,items:[
-    {span:12,tablet_span:12,mobile_span:12,card:{type:securityHeadingArgs.cardType,...securityHeadingArgs.config}},
+  config:{columns:12,tablet_columns:12,mobile_columns:12,gap:14,match_row_height:true,items:[
+    {span:12,tablet_span:12,mobile_span:12,card:{type:securityHeadingArgs.cardType,alarm_entity:"alarm_control_panel.home",...dashboardSensors}},
     {span:12,tablet_span:12,mobile_span:12,card:{type:"custom:luma-camera-monitor-card",cameras:monitorSources}},
-    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-alarm-card",entity:"alarm_control_panel.home",name:"Riasztó",compact_mobile:true}},
-    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-sensor-grid-card",name:"Érzékelők",surface:true,columns:1,items:items.slice(0,2)}},
+    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-alarm-card",entity:"alarm_control_panel.home",name:"Riasztó",display:"security"}},
+    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-security-heading-card",display:"sensors",...dashboardSensors}},
   ]},
-  entities:{...CameraMonitor.args!.entities,...SecurityHeadingAttention.args!.entities,"binary_sensor.garage":{state:"off"}},
+  entities:{...CameraMonitor.args!.entities,...calm,"alarm_control_panel.home":{state:"disarmed"}},
 }};
 export const SecurityDashboardMobile: Story = {args:{...SecurityDashboard.args,width:390}};
+export const SecurityDashboardActivity: Story = {args:{...SecurityDashboard.args,entities:{
+  ...SecurityDashboard.args!.entities,"binary_sensor.door":{state:"on"},"binary_sensor.room_0":{state:"on"},
+}}};
+export const SecurityDashboardUnavailable: Story = {args:{...SecurityDashboard.args,entities:{
+  ...SecurityDashboard.args!.entities,"binary_sensor.room_0":{state:"unavailable"},
+}}};
