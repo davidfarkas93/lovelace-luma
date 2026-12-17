@@ -2029,3 +2029,47 @@ this presentation override does not alter the device or HA capabilities.
 Storybook: **Cards / Wall Panel / Idle Details** demonstrates a 30-second timeout
 and a white-spectrum kitchen light that advertises XY. Mock regression:
 `scripts/check-wall-idle-browser.mjs`.
+
+### Camera monitor and security heading
+
+`custom:luma-camera-monitor-card` groups camera previews and their latest events in one card. Each entry in `cameras` takes a `name`, a low-resolution `preview_entity`, a `timeline_entity` with an `events` attribute, and a `live_card` configuration for the full-quality view. The camera-specific and combined timelines open in a shared viewer. The overview previews are released while that viewer is open. The live player owns its mute and fullscreen controls. Recordings use the browser video controls and start muted.
+
+```yaml
+type: custom:luma-camera-monitor-card
+group_seconds: 30
+max_events: 24
+cameras:
+  - name: Entrance
+    preview_entity: camera.entrance_low
+    timeline_entity: sensor.entrance_timeline
+    live_card:
+      type: custom:advanced-camera-card
+      cameras:
+        - camera_entity: camera.entrance_high
+          live_provider: ha
+          dimensions:
+            layout:
+              fit: contain
+      view:
+        default: live
+      menu:
+        style: overlay
+        buttons:
+          fullscreen:
+            enabled: true
+          mute:
+            enabled: true
+```
+
+`custom:luma-security-heading-card` renders a flat page heading and live alarm state. Optional `doors` and `motion` lists accept `entity` and `name` pairs. An active door or motion sensor adds a clickable summary, and unavailable sensors have a separate status.
+
+```yaml
+type: custom:luma-security-heading-card
+alarm_entity: alarm_control_panel.home
+doors:
+  - entity: binary_sensor.front_door
+    name: Front door
+motion:
+  - entity: binary_sensor.hall_motion
+    name: Hall
+```

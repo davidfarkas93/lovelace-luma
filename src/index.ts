@@ -44,6 +44,8 @@ import "./cards/luma-logbook-card";
 import "./cards/luma-update-card";
 import "./cards/luma-timeline-card";
 import "./cards/luma-camera-activity-card";
+import "./cards/luma-camera-monitor-card";
+import "./cards/luma-security-heading-card";
 import "./cards/luma-action-card";
 import "./cards/luma-weather-hero-card";
 import "./cards/luma-weather-forecast-card";
@@ -93,6 +95,8 @@ const cards = [
   { type:"luma-discovery-card", name:"Luma Discovery", description:"Fast runtime discovery for favorites, incidents, infrastructure updates, and Komodo deployments." },
   { type:"luma-navbar-card", name:"Luma Navbar", description:"Consistent primary navigation, a grouped menu and an active-media dock with dashboard-independent controls." },
   { type:"luma-route-tabs-card", name:"Luma Route Tabs", description:"Accessible, scrollable section-page links with active-route matching." },
+  { type:"luma-security-heading-card", name:"Luma Security Heading", description:"Compact alarm status with open-door and motion indicators." },
+  { type:"luma-camera-monitor-card", name:"Luma Camera Monitor", description:"Low-resolution previews and a shared camera and recording viewer." },
   { type:"luma-camera-activity-card", name:"Luma Camera Activity", description:"Latest recorded camera event with quiet context and distinct live-view shortcuts." },
   { type:"luma-layout-card", name:"Luma Layout", description:"A responsive card grid with independent desktop, tablet and mobile columns and an optional shared background." },
   { type:"luma-appliance-card", name:"Luma Appliance", description:"A contextual appliance status card with remaining time and progress." },
@@ -194,7 +198,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.88.1 ",
+  "%c LUMA %c 0.89.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );

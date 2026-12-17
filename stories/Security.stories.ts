@@ -28,3 +28,49 @@ const securityHeroConfig = {name:"Biztonság",chips_inline:true,chips:[{entity:"
 export const SecurityHeroClear: Story = {args:{cardType:"custom:luma-hero-card",width:900,config:securityHeroConfig,entities:{"alarm_control_panel.home":{state:"disarmed"},"binary_sensor.door":{state:"off"},"binary_sensor.gate":{state:"off"},"binary_sensor.room":{state:"off"}}}};
 export const SecurityHeroAttention: Story = {args:{...SecurityHeroClear.args,entities:{"alarm_control_panel.home":{state:"armed_away"},"binary_sensor.door":{state:"off"},"binary_sensor.gate":{state:"on"},"binary_sensor.room":{state:"unavailable"}}}};
 export const SecurityHeroUnavailable: Story = {args:{...SecurityHeroClear.args,entities:{"alarm_control_panel.home":{state:"unavailable"},"binary_sensor.door":{state:"unknown"}}}};
+
+const monitorSources = [
+  {name:"Bejárat",preview_entity:"camera.entry",timeline_entity:"sensor.entry_events",live_card:{type:"picture-entity",entity:"camera.entry",camera_view:"live"}},
+  {name:"Garázs",preview_entity:"camera.garage",timeline_entity:"sensor.garage_events",live_card:{type:"picture-entity",entity:"camera.garage",camera_view:"live"}},
+  {name:"Hátsó kert",preview_entity:"camera.garden",timeline_entity:"sensor.garden_events",live_card:{type:"picture-entity",entity:"camera.garden",camera_view:"live"}},
+];
+
+export const CameraMonitor: Story = {args:{
+  cardType:"custom:luma-camera-monitor-card",width:1040,config:{cameras:monitorSources},
+  entities:{
+    "camera.entry":{state:"streaming"},"camera.garage":{state:"streaming"},"camera.garden":{state:"unavailable"},
+    "sensor.entry_events":{state:"2",attributes:{events:[event("person",60),event("motion",230)]}},
+    "sensor.garage_events":{state:"2",attributes:{events:[event("vehicle",125),event("motion",420)]}},
+    "sensor.garden_events":{state:"unavailable"},
+  },
+}};
+export const CameraMonitorMobile: Story = {args:{...CameraMonitor.args,width:390}};
+
+const securityHeadingArgs = {
+  cardType:"custom:luma-security-heading-card",
+  config:{alarm_entity:"alarm_control_panel.home",doors:[{entity:"binary_sensor.door",name:"Bejárati ajtó"}],motion:[{entity:"binary_sensor.hall",name:"Folyosó"}]},
+};
+export const SecurityHeadingClear: Story = {args:{...securityHeadingArgs,entities:{
+  "alarm_control_panel.home":{state:"disarmed"},
+  "binary_sensor.door":{state:"off"},"binary_sensor.hall":{state:"off"},
+}}};
+export const SecurityHeadingAttention: Story = {args:{...securityHeadingArgs,entities:{
+  "alarm_control_panel.home":{state:"armed_night"},
+  "binary_sensor.door":{state:"on"},"binary_sensor.hall":{state:"on"},
+}}};
+export const SecurityHeadingMissing: Story = {args:{...securityHeadingArgs,entities:{
+  "alarm_control_panel.home":{state:"unavailable"},
+  "binary_sensor.door":{state:"unavailable"},"binary_sensor.hall":{state:"off"},
+}}};
+
+export const SecurityDashboard: Story = {args:{
+  cardType:"custom:luma-dashboard-grid-card",width:1040,
+  config:{columns:12,tablet_columns:12,mobile_columns:12,gap:14,items:[
+    {span:12,tablet_span:12,mobile_span:12,card:{type:securityHeadingArgs.cardType,...securityHeadingArgs.config}},
+    {span:12,tablet_span:12,mobile_span:12,card:{type:"custom:luma-camera-monitor-card",cameras:monitorSources}},
+    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-alarm-card",entity:"alarm_control_panel.home",name:"Riasztó",compact_mobile:true}},
+    {span:6,tablet_span:6,mobile_span:12,card:{type:"custom:luma-sensor-grid-card",name:"Érzékelők",surface:true,columns:1,items:items.slice(0,2)}},
+  ]},
+  entities:{...CameraMonitor.args!.entities,...SecurityHeadingAttention.args!.entities,"binary_sensor.garage":{state:"off"}},
+}};
+export const SecurityDashboardMobile: Story = {args:{...SecurityDashboard.args,width:390}};

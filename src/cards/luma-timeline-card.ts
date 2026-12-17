@@ -3,6 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { lumaTokens } from "../styles";
 import { localize, localized } from "../localize";
 import { runAction } from "../helpers";
+import { signCameraPath } from "../camera-media";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import { groupCameraEvents, type CameraEvent as TimelineEvent, type CameraEventGroup } from "../camera-events";
 
@@ -455,24 +456,6 @@ export class LumaTimelineCard extends LitElement implements LovelaceCard {
       .slice(0, this.config.max_items);
   }
 
-  private async signPath(
-    path?: string,
-    expires = 3600,
-  ): Promise<string | undefined> {
-    if (!path || !this.hass?.callWS) return path;
-    if (!path.startsWith("/api/")) return path;
-    try {
-      const result = await this.hass.callWS<{ path?: string } | string>({
-        type: "auth/sign_path",
-        path,
-        expires,
-      });
-      return typeof result === "string" ? result : result.path || path;
-    } catch {
-      return path;
-    }
-  }
-
   private async signThumbnails(): Promise<void> {
     const events = this.events();
     const key = events
@@ -484,7 +467,7 @@ export class LumaTimelineCard extends LitElement implements LovelaceCard {
       events.map(async (event) => {
         const source = event.snapshot;
         return source
-          ? ([source, await this.signPath(source)] as const)
+          ? ([source, await signCameraPath(this.hass, source)] as const)
           : undefined;
       }),
     );
@@ -498,10 +481,10 @@ export class LumaTimelineCard extends LitElement implements LovelaceCard {
 
   private async openEvent(event: TimelineEvent): Promise<void> {
     if (!event.url) return;
-    const url = await this.signPath(event.url, 600);
+    const url = await signCameraPath(this.hass, event.url, 600);
     const snapshot = event.snapshot
       ? this.signedUrls[event.snapshot] ||
-        (await this.signPath(event.snapshot, 600))
+        (await signCameraPath(this.hass, event.snapshot, 600))
       : undefined;
     this.playerLoading = true;
     this.playerError = false;
