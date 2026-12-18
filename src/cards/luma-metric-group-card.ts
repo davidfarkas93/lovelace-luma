@@ -1,6 +1,6 @@
 import {LitElement,css,html,nothing,type PropertyValues} from 'lit';
 import {customElement,property,query,state} from 'lit/decorators.js';
-import {lumaTokens,lumaSurfaceStyles} from '../styles';
+import { lumaCardTitle, lumaTokens,lumaSurfaceStyles} from '../styles';
 import type {HomeAssistant,LovelaceCard} from '../types';
 import './luma-metric-card';
 interface Config {type:string;name:string;items:Record<string,unknown>[];density?:'compact'}
@@ -11,7 +11,7 @@ export class LumaMetricGroupCard extends LitElement implements LovelaceCard {
  static styles=[lumaTokens,lumaSurfaceStyles,css`
   :host{display:block;min-width:0;height:100%}
   ha-card{box-sizing:border-box;height:100%;padding:18px 20px}
-  .heading{font-size:var(--luma-text-xs);font-weight:750;letter-spacing:.08em;text-transform:uppercase;color:var(--luma-muted);margin-bottom:12px}
+  .heading{ ${lumaCardTitle} margin-bottom:12px }
   .items>*{display:block}
   .items>*+*{border-top:1px solid var(--luma-border)}
   .compact{padding:16px 18px}

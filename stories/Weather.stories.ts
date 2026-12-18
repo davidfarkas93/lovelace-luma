@@ -43,3 +43,29 @@ export const IncompleteDailyRanges: Story = {
 
 export const DailyOverview: Story = {render:()=>renderCard("custom:luma-weather-forecast-card",{weather_entity:"weather.home",days:7},{"weather.home":{state:"sunny",attributes:{temperature_unit:"°C",forecast_daily:daily,forecast_hourly:hourly(true)}}},900)};
 export const DailyLongConditions: Story = {render:()=>renderCard("custom:luma-weather-forecast-card",{weather_entity:"weather.home",days:7},{"weather.home":{state:"rainy",attributes:{temperature_unit:"°C",forecast_daily:daily.map((day,i)=>({...day,condition:i%2?"exceptional":"lightning-rainy",precipitation_probability:i===2?undefined:i===0?0:85})),forecast_hourly:hourly(true)}}},900)};
+
+function weatherOverview(wet: boolean, missing = false, width = 1060) {
+  const entity = "weather.home";
+  const config = {
+    columns: 1, tablet_columns: 1, mobile_columns: 1, gap: 14, max_width: 1060,
+    cards: [
+      { type: "custom:luma-weather-hero-card", weather_entity: entity, display: "overview", animate_weather: true,
+        sunset_entity: "sensor.sunset", details_action: { action: "navigate", navigation_path: "#weather-observations" } },
+      { type: "custom:luma-weather-forecast-card", weather_entity: entity, display: "overview", days: 7 },
+      { type: "custom:luma-popup-card", hash: "weather-observations", name: "Observations", icon: "mdi:gauge",
+        cards: [{ type: "custom:luma-weather-details-card", weather_entity: entity, sunset_entity: "sensor.sunset" }] },
+    ],
+  };
+  return renderCard("custom:luma-layout-card",config,{
+    [entity]: { state: missing ? "unavailable" : wet ? "rainy" : "sunny", attributes: {
+      temperature: 8, apparent_temperature: 5, temperature_unit: "°C", humidity: 89,
+      wind_speed: 18, wind_speed_unit: "km/h", forecast_hourly: missing ? [] : hourly(wet), forecast_daily: missing ? [] : daily,
+      pressure: 1019, pressure_unit: "hPa", dew_point: 5,
+    }},
+    "sensor.sunset": { state: new Date(now + 4 * 3_600_000).toISOString() },
+  },width);
+}
+
+export const OverviewRain: Story = { render: () => weatherOverview(true) };
+export const OverviewMobile: Story = { render: () => weatherOverview(false,false,420) };
+export const OverviewUnavailable: Story = { render: () => weatherOverview(false,true) };

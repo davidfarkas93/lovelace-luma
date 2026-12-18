@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized, localizedMap } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -29,7 +29,7 @@ export class LumaEvModeCard extends LitElement implements LovelaceCard {
 
   static styles = [lumaTokens, css`
     :host{display:block;container-type:inline-size}ha-card{display:grid;grid-template-columns:1fr;align-items:center;gap:12px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--primary-color) 13%,transparent);border-radius:22px;background:linear-gradient(135deg,color-mix(in srgb,var(--primary-color) 7%,var(--luma-surface)),var(--luma-surface) 70%);box-shadow:var(--luma-shadow)}
-    .summary{display:flex;align-items:center;gap:12px;min-width:0}.summary-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:15px;background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone)}.summary-icon ha-icon{--mdc-icon-size:22px}.copy{display:grid;gap:3px;min-width:0}.title{font-size:13px;font-weight:var(--luma-weight-title)}.description{overflow:hidden;color:var(--luma-muted);font-size:10px;font-weight:590;text-overflow:ellipsis;white-space:nowrap}
+    .summary{display:flex;align-items:center;gap:12px;min-width:0}.summary-icon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:15px;background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone)}.summary-icon ha-icon{--mdc-icon-size:22px}.copy{display:grid;gap:3px;min-width:0}.title{ ${lumaCardTitle} }.description{overflow:hidden;color:var(--luma-muted);font-size:10px;font-weight:590;text-overflow:ellipsis;white-space:nowrap}
     .modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding:4px;border-radius:16px;background:color-mix(in srgb,var(--primary-text-color) 4%,transparent)}.mode{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:8px 9px;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--luma-muted);font:inherit;font-size:10px;font-weight:720;cursor:pointer;transition:.17s ease}.mode ha-icon{--mdc-icon-size:17px}.mode:hover:not(:disabled){background:color-mix(in srgb,var(--primary-color) 7%,transparent);color:var(--primary-text-color)}.mode.selected{border-color:color-mix(in srgb,var(--tone) 18%,transparent);background:color-mix(in srgb,var(--tone) 11%,transparent);color:var(--tone)}.mode.confirm{--tone:var(--warning-color);border-color:color-mix(in srgb,var(--warning-color) 25%,transparent);background:color-mix(in srgb,var(--warning-color) 12%,transparent);color:var(--warning-color)}.mode:disabled{cursor:default;opacity:.55}
     .description{white-space:normal;overflow:visible;font-size:12px;line-height:1.5}.mode{min-height:46px;font-size:12px}.mode:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
     .plain{display:grid;gap:12px;padding:4px 0}

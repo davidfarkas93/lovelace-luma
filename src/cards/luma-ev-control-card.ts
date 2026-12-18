@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized, localizedMap } from "../localize";
 import { entityAvailable } from "../presentation";
-import { lumaInteractionStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaInteractionStyles, lumaTokens } from "../styles";
 import { powerWatts } from "../energy-overview";
 import { runAction } from "../helpers";
 import type { HassEntity, HomeAssistant, LovelaceCard } from "../types";
@@ -41,14 +41,14 @@ export class LumaEvControlCard extends LitElement implements LovelaceCard {
 
   static styles = [lumaTokens, lumaInteractionStyles, css`
     ha-card{padding:5px;border:1px solid color-mix(in srgb,var(--primary-color) 13%,transparent);border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary-color) 6%,var(--luma-surface)),var(--luma-surface) 72%);box-shadow:var(--luma-shadow)}
-    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px 5px 12px}.title{font-size:14px;font-weight:var(--luma-weight-title)}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px 5px 12px}.title{ ${lumaCardTitle} }
     .mode{display:flex;align-items:center;gap:6px;min-height:30px;padding:6px 11px;border-radius:999px;background:color-mix(in srgb,var(--tone) 10%,transparent);color:var(--tone);font-size:10px;font-weight:700}.mode ha-icon{--mdc-icon-size:15px}
     .page{padding:8px}.status{display:flex;align-items:center;gap:9px;min-height:34px;margin-bottom:8px;padding:8px 10px;border-radius:13px;background:color-mix(in srgb,var(--tone) 8%,transparent);color:var(--tone);font-size:10px;font-weight:680}.status ha-icon{--mdc-icon-size:18px}.status-copy{display:grid;gap:2px;min-width:0}.status-copy strong{color:var(--primary-text-color);font-size:11px}.status-copy small{overflow:hidden;color:var(--luma-muted);font-size:9px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
     .fields{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px}.field{display:grid;gap:7px;min-width:0;padding:10px;border-radius:15px;background:color-mix(in srgb,var(--primary-text-color) 4%,transparent)}.field-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.field label{overflow:hidden;color:var(--luma-muted);font-size:9px;font-weight:680;text-overflow:ellipsis;white-space:nowrap}.value{font-size:11px;font-weight:720}.field select{width:100%;height:32px;padding:0 9px;border:0;border-radius:10px;background:color-mix(in srgb,var(--primary-text-color) 7%,transparent);color:var(--primary-text-color);font:inherit;font-size:11px}.range-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}.field input[type=range]{width:100%;height:22px;margin:0;accent-color:var(--primary-color);cursor:pointer}.preset{height:27px;padding:0 9px;border:0;border-radius:9px;background:color-mix(in srgb,var(--primary-color) 11%,transparent);color:var(--primary-color);font:inherit;font-size:9px;font-weight:760;cursor:pointer;transition:.17s ease}.preset:hover:not(:disabled){background:color-mix(in srgb,var(--primary-color) 18%,transparent)}.preset:disabled{cursor:default;opacity:.45}
     .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}.single-actions{grid-template-columns:1fr}.action{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:9px 12px;border:1px solid color-mix(in srgb,var(--tone) 16%,transparent);border-radius:15px;background:color-mix(in srgb,var(--tone) 8%,transparent);color:var(--primary-text-color);font:inherit;font-size:11px;font-weight:720;cursor:pointer;transition:.17s ease}.action ha-icon{--mdc-icon-size:19px;color:var(--tone)}.action:hover:not(:disabled){transform:translateY(-1px);background:color-mix(in srgb,var(--tone) 13%,transparent)}.action:disabled{cursor:default;opacity:.42}.action.confirm{--tone:var(--warning-color)}
     ha-card.simple{padding:10px}
     .simple .top{padding:5px 8px 0}
-    .simple .title{font-size:15px}
+    .simple .title{ ${lumaCardTitle} }
     .simple .page{display:grid;gap:8px;padding:5px 8px}
     .simple .hint{margin:0}
     .simple .actions{margin:0}

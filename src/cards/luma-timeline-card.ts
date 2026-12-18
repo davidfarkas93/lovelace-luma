@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import { localize, localized } from "../localize";
 import { runAction } from "../helpers";
 import { signCameraPath } from "../camera-media";
@@ -104,11 +104,7 @@ export class LumaTimelineCard extends LitElement implements LovelaceCard {
       .header-icon ha-icon {
         --mdc-icon-size: 22px;
       }
-      h2 {
-        margin: 0;
-        font-size: 15px;
-        font-weight: var(--luma-weight-title);
-      }
+      h2 { ${lumaCardTitle} margin: 0; }
       .subtitle {
         margin-top: 2px;
         color: var(--luma-muted);

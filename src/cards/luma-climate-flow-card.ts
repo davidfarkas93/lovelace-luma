@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { flowMotionToggle, flowParticles, lumaFlowMotionStyles } from "../flow-motion";
 import { localized } from "../localize";
 import { entityAvailable, entityMeasurement, formatNumber } from "../presentation";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Boiler {
@@ -43,7 +43,7 @@ export class LumaClimateFlowCard extends LitElement implements LovelaceCard {
     ha-card { display:grid; align-content:start; gap:7px; box-sizing:border-box; padding:14px 18px 12px;
       border:1px solid var(--luma-border); border-radius:var(--luma-radius-hero); background:var(--luma-surface); box-shadow:var(--luma-shadow); }
     .header { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:30px; }
-    h2 { margin:0; font-size:var(--luma-text-md); line-height:1.25; }
+    h2 { ${lumaCardTitle} margin:0; }
     .status { display:grid; justify-items:center; gap:3px; text-align:center; }
     .status strong { font-size:clamp(21px,5.1cqi,31px); font-weight:var(--luma-weight-title); line-height:1.1; letter-spacing:-.035em; }
     .status small { color:var(--luma-muted); font-size:var(--luma-text-xs); line-height:1.4; }

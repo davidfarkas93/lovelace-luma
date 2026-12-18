@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { AttentionSubscription, attentionPolicy, householdRuntime, refreshHousehold } from '../attention-runtime';
 import { callHouseholdScript, householdRules, currentHouseholdEvaluations, type HouseholdRule } from '../household-context';
 import { localized } from '../localize';
-import { lumaTokens } from '../styles';
+import { lumaCardTitle, lumaTokens } from '../styles';
 import type { HomeAssistant, LovelaceCard } from '../types';
 interface Config {type:string;policy:string;title?:string;embedded?:boolean}
 
@@ -23,7 +23,7 @@ export class LumaHouseholdContextCard extends LitElement implements LovelaceCard
     :host{display:block;min-width:0;container-type:inline-size}
     ha-card{padding:20px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-card);background:var(--luma-surface);box-shadow:var(--luma-shadow)}
     ha-card.embedded{padding:0;border:0;background:transparent;box-shadow:none}
-    h2{font-size:var(--luma-text-lg);margin:0 0 8px}h3{font-size:var(--luma-text-md);margin:0;line-height:1.5}p{margin:8px 0;font-size:var(--luma-text-sm);line-height:1.65;overflow-wrap:anywhere}.muted,small{color:var(--luma-muted)}
+    h2{ ${lumaCardTitle} margin:0 0 8px }h3{font-size:var(--luma-text-md);margin:0;line-height:1.5}p{margin:8px 0;font-size:var(--luma-text-sm);line-height:1.65;overflow-wrap:anywhere}.muted,small{color:var(--luma-muted)}
     .header,.actions,.tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.header{justify-content:space-between;margin-bottom:12px}.cards{display:grid;gap:12px}.rule,.editor,.confirm{padding:16px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-control);min-width:0}.editor{margin-top:16px}.confirm{margin-top:14px;background:color-mix(in srgb,var(--primary-color) 6%,transparent)}.tags{margin:10px 0}.tag{font-size:11px;color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 10%,transparent);border-radius:999px;padding:5px 9px}.tag.muted{color:var(--luma-muted);background:color-mix(in srgb,var(--primary-text-color) 5%,transparent)}
     button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 14px;border:1px solid var(--luma-border);border-radius:999px;color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 7%,transparent);font:inherit;font-size:var(--luma-text-sm);font-weight:650;cursor:pointer}button.secondary{background:transparent;color:var(--luma-muted)}button:disabled{opacity:.5;cursor:default}ha-icon{--mdc-icon-size:18px}
     label{display:grid;gap:7px;margin:14px 0;font-size:var(--luma-text-sm);font-weight:650}input,select,textarea{box-sizing:border-box;min-width:0;width:100%;min-height:44px;padding:11px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-control);font:inherit;font-weight:400;background:var(--luma-surface);color:var(--primary-text-color)}textarea{min-height:110px;resize:vertical}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}.fields>.wide{grid-column:1/-1}code{font-size:11px;overflow-wrap:anywhere}summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-size:var(--luma-text-sm);color:var(--luma-muted)}details{margin-top:12px}ul{margin:6px 0;padding-left:20px;font-size:var(--luma-text-sm);line-height:1.7}.error{color:var(--error-color)}.history{border-top:1px solid var(--luma-border);padding:12px 0}.history strong{font-size:var(--luma-text-sm)}.empty{padding:16px 0}

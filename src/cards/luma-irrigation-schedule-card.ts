@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -21,7 +21,7 @@ export class LumaIrrigationScheduleCard extends LitElement implements LovelaceCa
     button{cursor:pointer;font:inherit}.head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:center;gap:11px}
     .power{display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid color-mix(in srgb,var(--tone) 22%,transparent);border-radius:14px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}
     .power.off{color:var(--luma-muted);background:transparent;border-color:var(--luma-border)}.power ha-icon{--mdc-icon-size:21px}
-    .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:750}.status{display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--luma-muted);font-size:10px;font-weight:650}
+    .name{ ${lumaCardTitle} overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }.status{display:flex;align-items:center;gap:5px;margin-top:3px;color:var(--luma-muted);font-size:10px;font-weight:650}
     .status::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tone)}.status.off::before{background:var(--luma-muted)}.status.warning{color:var(--warning-color)}.status.warning::before{background:var(--warning-color)}
     .time{min-width:68px;padding:7px 9px;border:1px solid color-mix(in srgb,var(--tone) 20%,transparent);border-radius:11px;color:var(--tone);background:color-mix(in srgb,var(--tone) 8%,transparent);text-align:center}
     .time-label{display:block;margin-bottom:1px;color:var(--luma-muted);font-size:8px;font-weight:750;letter-spacing:.05em;text-transform:uppercase}.time-value{font-size:16px;font-weight:780}

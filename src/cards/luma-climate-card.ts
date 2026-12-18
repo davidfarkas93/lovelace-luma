@@ -3,7 +3,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localize, localized, localizedMap } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import { thermostatSummary } from "../climate";
 interface Mode {
@@ -133,10 +133,7 @@ export class LumaClimateCard extends LitElement implements LovelaceCard {
         grid-area: copy;
         min-width: 0;
       }
-      .name {
-        font-size: 15px;
-        font-weight: 700;
-      }
+      .name { ${lumaCardTitle} }
       .subtitle {
         margin-top: 4px;
         color: var(--luma-muted);

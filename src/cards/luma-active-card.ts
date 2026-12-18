@@ -7,7 +7,7 @@ import {
   entityAreaName,
 } from "../helpers";
 import { localize, localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LumaActiveConfig, LovelaceCard } from "../types";
 
 interface Config {
@@ -27,7 +27,7 @@ export class LumaActiveCard extends LitElement implements LovelaceCard {
     .wrap { display:grid; gap:8px; }
     .heading { display:flex; align-items:center; gap:9px; padding:2px 3px; color:var(--primary-text-color); font-size:14px; font-weight:720; }
     .heading ha-icon { --mdc-icon-size:19px; color:var(--warning-color); }
-    .heading-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .heading-title { ${lumaCardTitle} min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
     .count { margin-left:auto; padding:4px 8px; border-radius:999px; color:var(--warning-color); background:color-mix(in srgb,var(--warning-color) 12%,transparent); font-size:10px; }
     .all-off { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-height:30px; padding:0 10px; border:0; border-radius:999px; color:var(--warning-color); background:color-mix(in srgb,var(--warning-color) 12%,transparent); font:inherit; font-size:10px; font-weight:720; cursor:pointer; transition:transform .16s ease,background .16s ease; }
     .all-off:hover:not(:disabled) { transform:translateY(-1px); background:color-mix(in srgb,var(--warning-color) 18%,transparent); }

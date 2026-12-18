@@ -13,7 +13,7 @@ import {
 } from "../appliance";
 import { localize, localized, localizedMap } from "../localize";
 import {entityAvailable,finiteMeasurement,formatNumber,missingLabel,presentedState} from "../presentation";
-import { lumaTokens, lumaSurfaceStyles, lumaInteractionStyles } from "../styles";
+import { lumaCardTitle, lumaTokens, lumaSurfaceStyles, lumaInteractionStyles } from "../styles";
 import { glob, incidentSourceIds, matchingIncidentIds } from "../incidents";
 import { attentionAckValue, attentionSummaries, attentionOverview, filterDashboardAttention } from "../attention";
 import "./luma-attention-card";
@@ -653,7 +653,7 @@ export class LumaHomeHeroCard extends LitElement implements LovelaceCard {
         background: linear-gradient(125deg, color-mix(in srgb, var(--primary-color) 12%, var(--luma-surface)), var(--luma-surface) 80%);
       }
       .summary .top { display: block; }
-      .summary-title { font-size: 15px; font-weight: var(--luma-weight-title); }
+      .summary-title { ${lumaCardTitle} }
       .summary .status { justify-content: flex-start; gap: 6px; margin-top: 12px; }
       .summary .status button { flex: 0 1 auto; border: 1px solid var(--luma-border); }
       .status .compact-label { display: none; }

@@ -1,7 +1,7 @@
 import {LitElement,css,html,nothing,type PropertyValues} from 'lit';
 import {customElement,property,query,state} from 'lit/decorators.js';
 import {localized} from '../localize';
-import {lumaTokens,lumaSurfaceStyles} from '../styles';
+import { lumaCardTitle, lumaTokens,lumaSurfaceStyles} from '../styles';
 import type {HomeAssistant,LovelaceCard} from '../types';
 import './luma-gate-card';
 interface Gate {entity:string;state_entity?:string;name?:string;kind?:'switch'|'cover';pedestrian_entity?:string}
@@ -15,7 +15,7 @@ export class LumaGateGroupCard extends LitElement implements LovelaceCard {
  private gateCards:Child[]=[];
  static styles=[lumaTokens,lumaSurfaceStyles,css`
  :host{display:block;min-width:0;height:100%;container-type:inline-size;container-name:gate-group}ha-card{box-sizing:border-box;height:100%;padding:18px;display:grid;align-content:start;gap:14px}
- .heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.name{font-size:var(--luma-text-sm);font-weight:750}.status{font-size:var(--luma-text-xs);font-weight:650;color:var(--tone);padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--tone) 12%,transparent)}
+ .heading{display:flex;justify-content:space-between;align-items:center;gap:8px}.name{ ${lumaCardTitle} }.status{font-size:var(--luma-text-xs);font-weight:650;color:var(--tone);padding:5px 9px;border-radius:99px;background:color-mix(in srgb,var(--tone) 12%,transparent)}
  .gates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.gates>*{min-width:0}
  @media(max-width:420px){ha-card{padding:14px}}
  @container(max-width:240px){:host([mobile-home]) ha-card{padding:12px;gap:8px}:host([mobile-home]) .heading{flex-wrap:wrap;gap:4px}:host([mobile-home]) .status{padding:3px 6px}:host([mobile-home]) .gates{grid-template-columns:minmax(0,1fr);gap:6px}}

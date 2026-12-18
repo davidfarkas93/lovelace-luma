@@ -3,7 +3,7 @@ import { customElement, property, state } from 'lit/decorators.js';
 import { repeat } from 'lit/directives/repeat.js';
 import { entityName, runAction } from '../helpers';
 import { localize, localized } from '../localize';
-import { lumaTokens } from '../styles';
+import { lumaCardTitle, lumaTokens } from '../styles';
 import '../components/luma-bottom-sheet';
 import { discoverServices, serviceAvailable, serviceHealth, serviceNumber, serviceRunning,
   type ServiceGridConfig, type ServiceItem } from '../services';
@@ -30,7 +30,7 @@ export class LumaServiceGridCard extends LitElement implements LovelaceCard {
   static styles = [lumaTokens, css`
     :host{container-type:inline-size;min-width:0}
     .grid{display:grid;grid-template-columns:repeat(var(--columns,3),minmax(0,1fr));gap:12px}
-    .group-title{margin:26px 0 12px;font-size:16px;font-weight:700}
+    .group-title{ ${lumaCardTitle} margin:26px 0 12px; }
     .service{display:flex;flex-direction:column;gap:13px;width:100%;min-width:0;min-height:150px;padding:18px;text-align:left;font:inherit;color:var(--primary-text-color);border:1px solid color-mix(in srgb,var(--tone) 16%,var(--luma-border));border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--tone) 9%,var(--luma-surface)),var(--luma-surface) 78%);box-shadow:0 7px 22px rgba(0,0,0,.035);cursor:pointer;transition:transform .16s,border-color .16s,box-shadow .16s}
     .compact .service{min-height:132px;padding:15px;gap:10px}
     .service:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--tone) 42%,transparent);box-shadow:var(--luma-shadow)}

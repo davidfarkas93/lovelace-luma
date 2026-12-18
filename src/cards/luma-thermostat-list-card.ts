@@ -7,7 +7,7 @@ import { thermostatSummary } from "../climate";
 import { entityName, runAction } from "../helpers";
 import { localized } from "../localize";
 import { entityMeasurement, formatNumber } from "../presentation";
-import { lumaRoomActivityStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaRoomActivityStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Room {
@@ -41,7 +41,7 @@ export class LumaThermostatListCard extends LitElement implements LovelaceCard {
       border: 1px solid var(--luma-border);
       border-radius: var(--luma-radius-card);
     }
-    h2 { margin: 0; padding: 17px 18px 9px; font-size: var(--luma-text-lg); font-weight: var(--luma-weight-title); }
+    h2 { ${lumaCardTitle} margin: 0; padding: 17px 18px 9px; }
     .columns, .room {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(74px, .25fr) minmax(74px, .25fr) 16px;

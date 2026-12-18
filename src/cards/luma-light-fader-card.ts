@@ -4,7 +4,7 @@ import { entityName, runAction } from "../helpers";
 import { localized } from "../localize";
 import { HoldGesture } from "../hold-gesture";
 import { HandleDrag } from "../handle-drag";
-import { lumaTokens, lumaInteractionStyles } from "../styles";
+import { lumaCardTitle, lumaTokens, lumaInteractionStyles } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 export interface LightFaderConfig { type?: string; entity: string; name?: string; subtitle?: string; icon?: string; orientation?: "vertical" | "horizontal"; interaction?: "native" | "handle"; touch_controls?: boolean; show_color?: boolean; details?: "default" | "event" | "none" }
@@ -47,7 +47,7 @@ export class LumaLightFaderCard extends LitElement implements LovelaceCard {
     .on .power { color: var(--tone); background: color-mix(in srgb,var(--tone) 14%,transparent); }
     .details { color: var(--luma-muted); }
     ha-icon { --mdc-icon-size: 22px; }
-    .name { font-size: clamp(13px,1.5vw,19px); font-weight: var(--luma-weight-strong); line-height: 1.2; margin: 12px 4px 3px; overflow-wrap: anywhere; }
+    .name { ${lumaCardTitle} margin: 12px 4px 3px; overflow-wrap: anywhere; }
     .subtitle { color: var(--luma-muted); font-size: 11px; margin: 0 4px; min-height: 14px; }
     .track { position: relative; flex: 1; min-height: 80px; margin-top: 12px; border-radius: var(--luma-radius-control); overflow: hidden; background: color-mix(in srgb,var(--primary-text-color) 5%,transparent); cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none; contain: layout paint; }
     .track:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }

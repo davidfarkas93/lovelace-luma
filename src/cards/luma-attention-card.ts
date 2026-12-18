@@ -7,7 +7,7 @@ import { activeAttention, attentionAckValue, attentionCoverageRows, attentionSum
 import { AttentionSubscription, attentionPolicy, dismissAttentionNotification, policyRows, recordAttentionHandling } from "../attention-runtime";
 import { localized } from "../localize";
 import { runAction } from "../helpers";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import "./luma-update-card";
 import type { LumaBottomSheet } from "../components/luma-bottom-sheet";
@@ -57,7 +57,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     .header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
     .header-main{display:flex;align-items:center;gap:12px;min-width:0}
     .header-main>.icon{--tone:var(--primary-color);width:42px;height:42px;flex:0 0 42px}
-    .title{font-size:var(--luma-text-lg);font-weight:var(--luma-weight-title);line-height:1.3}
+    .title{ ${lumaCardTitle} }
     .subtitle,.muted{font-size:var(--luma-text-sm);line-height:1.55;color:var(--luma-muted)}
     .subtitle{margin-top:3px}.summary{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
     .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;max-width:100%;border:1px solid transparent;border-radius:999px;padding:6px 10px;background:color-mix(in srgb,var(--tone) 10%,transparent);color:var(--tone);font:inherit;font-size:11px;font-weight:var(--luma-weight-strong);line-height:1.4;white-space:normal}

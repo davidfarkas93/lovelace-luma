@@ -1,4 +1,5 @@
 import { css, html, nothing } from "lit";
+import { lumaCardTitle } from "./styles";
 
 export const securityCardStyles = css`
   ha-card.security-card {
@@ -28,12 +29,10 @@ export const securityCardStyles = css`
     gap: 8px;
     min-width: 0;
     margin: 0;
-    font-size: 16px;
-    line-height: 1.25;
-    font-weight: var(--luma-weight-title);
+    ${lumaCardTitle}
   }
 
-  .security-card-heading button { padding:0; border:0; color:inherit; background:none; }
+  .security-card-heading button { padding:0; border:0; background:none; }
 
   .security-card-heading h2 ha-icon {
     flex: none;

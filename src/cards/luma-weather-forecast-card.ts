@@ -1,12 +1,12 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { isHungarian, localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import { weatherVisual, precipitationChance, dailyTemperatureBands, weatherNumber, type WeatherForecast as Forecast } from "../weather";
 import "../components/luma-bottom-sheet";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
-interface Config { type: string; weather_entity: string; fallback_entity?: string; days?: number; locale?: string }
+interface Config { type: string; weather_entity: string; fallback_entity?: string; days?: number; locale?: string; display?: "overview" }
 
 @customElement("luma-weather-forecast-card")
 export class LumaWeatherForecastCard extends LitElement implements LovelaceCard {
@@ -18,6 +18,8 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
   @state() private selected?: Forecast;
   @state() private detailsOpen=false;
   private fetchedFor = "";
+  private fetchedAt = 0;
+  private request = 0;
 
   set hass(value: HomeAssistant | undefined) { this._hass = value; this.requestUpdate(); void this.load(); }
   get hass() { return this._hass; }
@@ -51,13 +53,32 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
     .day:hover .arrow { color:var(--primary-color); opacity:1; }
     .range-key { display:flex; align-items:center; gap:6px; padding:10px 12px 2px; color:var(--luma-muted); font-size:10px; line-height:1.5; }
     .range-key ha-icon { --mdc-icon-size:15px; }
+    .weekly-overview { padding:14px 22px 8px; }
+    .weekly-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 0 11px; }
+    .weekly-heading h2 { ${lumaCardTitle} margin:0; }
+    .weekly-heading span { color:var(--luma-muted); font-size:11px; }
+    .weekly-overview .day { min-height:48px; padding:5px 0; border-top:1px solid var(--luma-border); border-bottom:0; border-radius:0; }
+    .weekly-overview .day.today { background:transparent; box-shadow:none; }
+    .weekly-overview .weather-icon { background:none; flex-basis:23px; width:23px; height:23px; }
+    .weekly-overview .icon { --mdc-icon-size:18px; }
+    .weekly-overview .high { font-size:14px; }
+    .weekly-overview .calendar-date { display:none; }
+    @container(max-width:640px) {
+      ha-card.weekly-overview { padding:12px 13px 6px; }
+      .weekly-overview .day { grid-template-columns:58px 25px minmax(0,1fr) 42px 12px; grid-template-areas:"date sky temps rain arrow"; gap:4px; }
+      .weekly-overview .temps { grid-template-columns:20px minmax(14px,1fr) 24px; gap:5px; }
+      .weekly-overview .condition { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+      .weekly-overview .rain ha-icon { --mdc-icon-size:12px; }
+      .weekly-overview .low { font-size:11px; }
+      .weekly-overview .high { font-size:12px; }
+    }
     .loading { display:grid; place-items:center; min-height:104px; color:var(--luma-muted); font-size:12px; }
     .facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
     .fact { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:center; gap:8px; padding:10px; border-radius:15px; background:color-mix(in srgb,var(--primary-color) 7%,var(--luma-surface)); }
     .fact ha-icon { --mdc-icon-size:18px; color:var(--primary-color); }
     .fact b { display:block; font-size:12px; }
     .fact small { color:var(--luma-muted); font-size:9px; }
-    .hourly-title { margin:20px 2px 9px; font-size:11px; font-weight:730; letter-spacing:.04em; text-transform:uppercase; }
+    .hourly-title { ${lumaCardTitle} margin:20px 2px 9px; }
     .hourly { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; }
     .hour { display:grid; justify-items:center; gap:5px; min-width:0; padding:10px 5px; border-radius:15px; background:color-mix(in srgb,var(--primary-text-color) 2%,var(--luma-surface)); }
     .hour time { color:var(--luma-muted); font-size:9px; }
@@ -87,28 +108,36 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
     if (!config?.weather_entity) throw Error("weather_entity required");
     this.config = { days: 7, ...config };
     this.fetchedFor = "";
+    this.request++;
     void this.load();
   }
   getCardSize() { return 4; }
 
   private async getForecast(type: "daily" | "hourly") {
     if (!this._hass || !this.config) return [];
+    const entityId = this.config.weather_entity;
     try {
       const result = await this._hass.callWS?.<Record<string, unknown>>({
         type:"call_service", domain:"weather", service:"get_forecasts", service_data:{ type },
-        target:{ entity_id:this.config.weather_entity }, return_response:true,
+        target:{ entity_id:entityId }, return_response:true,
       });
       const response = (result?.response || result) as Record<string, unknown>;
-      const entry = (response?.[this.config.weather_entity] || {}) as Record<string, unknown>;
+      const entry = (response?.[entityId] || {}) as Record<string, unknown>;
       return (entry.forecast || []) as Forecast[];
     } catch { return []; }
   }
 
   private async load() {
-    if (!this._hass || !this.config || this.fetchedFor === this.config.weather_entity) return;
+    if (!this._hass || !this.config) return;
+    const now = Date.now();
+    const refreshing = this.fetchedFor === this.config.weather_entity;
+    if (refreshing && (this.config.display !== "overview" || now - this.fetchedAt < 15 * 60_000)) return;
     this.fetchedFor = this.config.weather_entity;
-    this.loading = true;
+    this.fetchedAt = now;
+    if (!refreshing) this.loading = true;
+    const request = ++this.request;
     const [daily, hourly] = await Promise.all([this.getForecast("daily"), this.getForecast("hourly")]);
+    if (request !== this.request) return;
     let items = daily;
     if (!items.length && this.config.fallback_entity) {
       const raw = this._hass.states[this.config.fallback_entity]?.attributes.forecast_data;
@@ -134,14 +163,19 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
 
   render() {
     if (!this.config) return nothing;
-    if (this.loading) return html`<ha-card><div class="loading">${localized(this.hass,"Loading forecast…","Előrejelzés betöltése…")}</div></ha-card>`;
-    if (!this.forecast.length) return html`<ha-card><div class="loading">${localized(this.hass,"No forecast available","Nincs elérhető előrejelzés")}</div></ha-card>`;
+    const overview = this.config.display === "overview";
+    const heading = overview ? html`<header class="weekly-heading">
+      <h2>${localized(this.hass,`Next ${this.config.days} days`,`Következő ${this.config.days} nap`)}</h2>
+      <span>${localized(this.hass,"Daily lows and highs","Napi min. és max.")}</span>
+    </header>` : nothing;
+    if (this.loading) return html`<ha-card class=${overview ? "weekly-overview" : ""}>${heading}<div class="loading">${localized(this.hass,"Loading forecast…","Előrejelzés betöltése…")}</div></ha-card>`;
+    if (!this.forecast.length) return html`<ha-card class=${overview ? "weekly-overview" : ""}>${heading}<div class="loading">${localized(this.hass,"No forecast available","Nincs elérhető előrejelzés")}</div></ha-card>`;
     const lang = this.config.locale || this.hass?.locale?.language || "en";
     const selected = this.selected;
     const weatherAttrs = this.hass?.states[this.config.weather_entity]?.attributes || {};
     const hours = this.dayHours(selected);
     const bands = dailyTemperatureBands(this.forecast);
-    return html`<ha-card><div class="days" style=${`--days:${this.forecast.length}`}>${this.forecast.map((item, index) => {
+    return html`<ha-card class=${overview ? "weekly-overview" : ""}>${heading}<div class="days" style=${`--days:${this.forecast.length}`}>${this.forecast.map((item, index) => {
       const dayDate = item.datetime && Number.isFinite(Date.parse(item.datetime)) ? new Date(item.datetime) : undefined;
       const date = dayDate ? new Intl.DateTimeFormat(lang, { weekday:"short" }).format(dayDate) : "—";
       const calendarDate = dayDate ? new Intl.DateTimeFormat(lang, { month:"short", day:"numeric" }).format(dayDate) : "—";
@@ -164,7 +198,7 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
         <span class=${`rain ${chance != null && chance >= 30 ? "likely" : ""}`} title=${localized(this.hass,"Chance of precipitation","Csapadék esélye")}><ha-icon icon="mdi:water-outline"></ha-icon><span>${chance == null ? "—" : `${chance}%`}</span></span>
         <ha-icon class="arrow" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
       </button>`;
-    })}</div><div class="range-key"><ha-icon icon="mdi:thermometer"></ha-icon><span>${localized(this.hass,"Daily low and high · shared weekly scale","Napi minimum és maximum · közös heti skála")}</span></div></ha-card>
+    })}</div>${overview ? nothing : html`<div class="range-key"><ha-icon icon="mdi:thermometer"></ha-icon><span>${localized(this.hass,"Daily low and high · shared weekly scale","Napi minimum és maximum · közös heti skála")}</span></div>`}</ha-card>
     <luma-bottom-sheet .open=${this.detailsOpen}
       .heading=${selected?.datetime && Number.isFinite(Date.parse(selected.datetime)) ? new Intl.DateTimeFormat(lang,{weekday:"long",month:"long",day:"numeric"}).format(new Date(selected.datetime)) : localized(this.hass,"Details","Részletek")}
       .subtitle=${weatherVisual(selected?.condition,isHungarian(this.hass)).label}

@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { entityState, runAction } from "../helpers";
 import { localize, localized, localizedMap } from "../localize";
-import { lumaInteractionStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaInteractionStyles, lumaTokens } from "../styles";
 import { securityCardHeading, securityCardStyles } from "../security-card-styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
@@ -102,7 +102,7 @@ export class LumaAlarmCard extends LitElement implements LovelaceCard {
 
       .icon ha-icon { --mdc-icon-size: 25px; }
       .copy { min-width: 0; }
-      .name { font-size: 15px; font-weight: var(--luma-weight-title); }
+      .name { ${lumaCardTitle} }
       .hint { margin-top: 4px; color: var(--luma-muted); font-size: 10px; }
 
       .status {

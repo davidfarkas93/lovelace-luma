@@ -6,7 +6,7 @@ import { runAction } from "../helpers";
 import { flowMotionToggle, flowParticles, lumaFlowMotionStyles } from "../flow-motion";
 import { localized } from "../localize";
 import { formatNumber, missingLabel } from "../presentation";
-import { lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -44,7 +44,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     .section { display: grid; align-content: start; gap: 11px; min-width: 0; }
     .day { padding-inline-start: 20px; border-inline-start: 1px solid var(--luma-border); }
     .content:not(:has(.day)) { grid-template-columns: 1fr; }
-    h2 { margin: 0 0 0 4px; font-size: var(--luma-text-md); font-weight: var(--luma-weight-title); }
+    h2 { ${lumaCardTitle} margin: 0 0 0 4px; }
     .live-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 5px 10px; }
     .live-heading h2 { padding-block-start: 10px; }
     .direction-wrap { display: grid; justify-items: end; gap: 2px; min-width: 0; }

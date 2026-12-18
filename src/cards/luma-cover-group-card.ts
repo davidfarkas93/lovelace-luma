@@ -4,7 +4,7 @@ import { entityName, runAction } from "../helpers";
 import { HoldGesture } from "../hold-gesture";
 import { localize, localized } from "../localize";
 import { entityAvailable, entityMeasurement, finiteMeasurement, formatNumber, missingLabel, presentedState } from "../presentation";
-import { lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -47,7 +47,7 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
       background: linear-gradient(140deg, color-mix(in srgb, var(--tone) 13%, var(--luma-surface)), var(--luma-surface) 85%);
     }
     .header { display: grid; grid-template-columns: 38px minmax(0, 1fr) 44px; align-items: center; min-height: 44px; gap: 10px; }
-    h2 { margin: 0; font-size: 15px; font-weight: var(--luma-weight-title); line-height: 1.3; overflow-wrap: anywhere; }
+    h2 { ${lumaCardTitle} margin: 0;    overflow-wrap: anywhere; }
     .room-icon { display: grid; place-items: center; height: 38px; border-radius: var(--luma-radius-control); color: var(--tone); background: color-mix(in srgb, var(--tone) 10%, transparent); --mdc-icon-size: 20px; }
     .reading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; min-height: 20px; font-size: var(--luma-text-sm); color: var(--luma-muted); }
     .position { color: var(--primary-text-color); font-size: 16px; font-weight: var(--luma-weight-title); font-variant-numeric: tabular-nums; }
@@ -118,7 +118,7 @@ export class LumaCoverGroupCard extends LitElement implements LovelaceCard {
       .header { grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; }
       .room-icon { display: none; }
       h2, .reading { padding-inline: 3px; }
-      h2, .position { font-size: var(--luma-text-md); }
+      .position { font-size: var(--luma-text-md); }
       .reading { column-gap: 4px; }
       .actions { gap: 3px; }
       .actions button { padding: 3px; }

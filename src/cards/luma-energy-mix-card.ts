@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { entityIcon, entityName, runAction } from "../helpers";
 import { localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
 interface MixSource {
@@ -47,7 +47,7 @@ export class LumaEnergyMixCard extends LitElement implements LovelaceCard {
     ha-card.interactive:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--primary-color) 24%,transparent);box-shadow:0 18px 44px rgba(0,0,0,.085)}
     .head{display:grid;grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"icon title total" "icon subtitle total";align-items:center;gap:2px 11px;min-width:0}
     .head-icon{grid-area:icon;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 12%,transparent)}
-    .head-icon ha-icon{--mdc-icon-size:22px}.title{grid-area:title;align-self:end;min-width:0;font-size:14px;font-weight:740}.subtitle{grid-area:subtitle;align-self:start;min-width:0;overflow:hidden;color:var(--luma-muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+    .head-icon ha-icon{--mdc-icon-size:22px}.title{ ${lumaCardTitle} grid-area:title;align-self:end;min-width:0; }.subtitle{grid-area:subtitle;align-self:start;min-width:0;overflow:hidden;color:var(--luma-muted);font-size:10px;text-overflow:ellipsis;white-space:nowrap}
     .total{grid-area:total;text-align:right}.total strong{display:block;font-size:22px;font-weight:760;line-height:1;letter-spacing:-.03em}.total span{display:block;margin-top:4px;color:var(--luma-muted);font-size:9px;font-weight:680;text-transform:uppercase;letter-spacing:.05em}
     .rail{display:flex;height:12px;padding:3px;border-radius:999px;background:color-mix(in srgb,var(--primary-text-color) 7%,transparent);overflow:hidden}
     .segment{min-width:0;height:100%;border-radius:999px;background:var(--source-color);box-shadow:inset 0 0 0 1px color-mix(in srgb,white 18%,transparent);transition:flex-basis .45s cubic-bezier(.2,.75,.2,1)}

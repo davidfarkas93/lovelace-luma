@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators.js';
 import { entityName, runAction } from '../helpers';
 import { localized } from '../localize';
-import { lumaTokens } from '../styles';
+import { lumaCardTitle, lumaTokens } from '../styles';
 import { storageModel, storageNumber, storageValue, storageOperation, type StorageConfig, type StorageSource } from '../storage';
 import type { HomeAssistant, LovelaceCard } from '../types';
 
@@ -16,7 +16,7 @@ export class LumaStorageCard extends LitElement implements LovelaceCard {
     .operation{display:grid;gap:9px;margin:auto 0}.operation-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.operation-state{font-size:21px;font-weight:700;overflow-wrap:anywhere}.operation-progress{font-size:13px;font-weight:650}.operation .label{margin-bottom:2px}
     .card{height:100%;min-height:200px;padding:18px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-card);background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 6%,var(--luma-surface)),var(--luma-surface) 80%);box-shadow:var(--luma-shadow);display:flex;flex-direction:column;gap:16px}
     header{display:flex;gap:12px;align-items:center;min-width:0}.icon{display:grid;place-items:center;flex:0 0 38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--tone) 12%,transparent);color:var(--tone)}ha-icon{--mdc-icon-size:20px}
-    .title{min-width:0;flex:1}.name{font-size:15px;font-weight:var(--luma-weight-title);overflow-wrap:anywhere}.subtitle{font-size:11px;color:var(--luma-muted);margin-top:3px;overflow-wrap:anywhere}
+    .title{min-width:0;flex:1}.name{ ${lumaCardTitle} overflow-wrap:anywhere }.subtitle{font-size:11px;color:var(--luma-muted);margin-top:3px;overflow-wrap:anywhere}
     button{font:inherit;color:inherit;border:0;background:none;text-align:left;padding:0;cursor:pointer;min-width:0;border-radius:8px}button:hover{background:color-mix(in srgb,var(--primary-text-color) 4%,transparent)}button:focus-visible{outline:2px solid var(--primary-color);outline-offset:4px}
     .usage{display:grid;gap:10px;width:100%}.value-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px}.value{font-size:28px;font-weight:720;letter-spacing:-.04em;line-height:1.1}.unit{font-size:15px;font-weight:560;margin-left:4px;letter-spacing:0}.label{font-size:11px;color:var(--luma-muted)}
     .track{height:8px;border-radius:8px;overflow:hidden;background:color-mix(in srgb,var(--primary-text-color) 7%,transparent)}.fill{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,color-mix(in srgb,var(--tone) 65%,var(--luma-surface)),var(--tone));transition:width .35s ease}.track.unknown{opacity:.45}

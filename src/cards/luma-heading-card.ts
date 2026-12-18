@@ -1,6 +1,6 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import { runAction } from "../helpers";
 import { localized } from "../localize";
 import { entityAvailable } from "../presentation";
@@ -17,7 +17,7 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
     .heading.interactive{cursor:pointer;border-radius:12px;transition:color .16s ease,background .16s ease,transform .16s ease}.heading.interactive:hover{color:var(--luma-accent);background:color-mix(in srgb,var(--luma-accent) 5%,transparent);transform:translateX(2px)}
     .icon { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; color:var(--luma-accent); background:color-mix(in srgb,var(--luma-accent) 10%,transparent); }
     ha-icon { --mdc-icon-size:17px; }
-    h2 { margin:0; font-size:var(--luma-text-md); line-height:1.2; font-weight:var(--luma-weight-title); letter-spacing:-.01em; }
+    h2 { ${lumaCardTitle} margin:0; }
     p { margin:2px 0 0; color:var(--luma-muted); font-size:var(--luma-text-xs); line-height:1.3; font-weight:var(--luma-weight-medium); }
     .heading-copy { grid-column: 2; min-width: 0; }
     .heading:not(:has(.icon)) { grid-template-columns: minmax(0,1fr) auto; }

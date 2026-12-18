@@ -54,6 +54,17 @@ export const lumaTokens = css`
   }
 `;
 
+/** Shared title typography for Luma cards and card-sized sections. */
+export const lumaCardTitle = css`
+  font-family: inherit;
+  font-size: var(--luma-text-xs, 10px);
+  font-weight: 750;
+  line-height: 1.35;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--luma-muted, var(--secondary-text-color));
+`;
+
 // Opt-in interaction contract for cards migrated to explicit native controls.
 // Inset focus remains visible inside ha-card's clipped rounded surface.
 export const lumaInteractionStyles = css`

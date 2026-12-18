@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { entityIcon, entityName, entityState, runAction } from "../helpers";
 import { HoldGesture } from "../hold-gesture";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
 interface LumaControlGroupItem {
@@ -24,7 +24,7 @@ export class LumaControlGroupCard extends LitElement implements LovelaceCard {
     .controls { display:grid; grid-template-columns:repeat(var(--effective-columns, var(--columns)),minmax(0,1fr)); gap:6px; min-width:0; }
     .group.titled { gap:10px; padding:13px; }
     .group-heading { display:flex; align-items:center; gap:9px; min-height:32px; padding:2px 3px; }
-    .group-heading h2 { margin:0; font-size:var(--luma-text-md); line-height:1.2; font-weight:var(--luma-weight-title); }
+    .group-heading h2 { ${lumaCardTitle} margin:0; }
     .group-heading ha-icon { color:var(--primary-color); --mdc-icon-size:19px; }
     button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-areas:"icon name" "icon state";align-items:center;gap:2px 9px;min-width:0;min-height:58px;padding:9px;border:0;border-radius:15px;color:var(--primary-text-color);background:linear-gradient(145deg,color-mix(in srgb,var(--tone) var(--mix),var(--luma-surface)),color-mix(in srgb,var(--tone) 2%,var(--luma-surface)));font:inherit;text-align:left;transition:transform .16s ease,background .16s ease}
     button:hover{transform:translateY(-1px);background:linear-gradient(145deg,color-mix(in srgb,var(--tone) 13%,var(--luma-surface)),color-mix(in srgb,var(--tone) 3%,var(--luma-surface)))}

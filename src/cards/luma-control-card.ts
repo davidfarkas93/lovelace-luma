@@ -4,7 +4,7 @@ import { entityAreaName, entityIcon, entityName, entityState, mediaAppName, runA
 import { localize, localized } from "../localize";
 import { entityAvailable, missingLabel, presentedState } from "../presentation";
 import { HoldGesture } from "../hold-gesture";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
 interface Config { type:string; entity:string; state_entity?:string; name?:string; subtitle?:string; subtitle_entity?:string; subtitle_state_map?:Record<string,string>; icon?:string; color?:string; active_color?:string; active_states?:string[]; state_map?:Record<string,string>; action_label?:string; display_as?:"light"|"media_player"|"switch"; artwork?:boolean; artwork_entity?:string; embedded_details?:boolean; compact?:boolean; variant?:"row"; wrap_value?:boolean; wrap_subtitle?:boolean; off_action?:LumaAction; tap_action?:LumaAction; hold_action?:LumaAction }
@@ -28,7 +28,7 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     .value{grid-area:value;display:inline-flex;align-items:center;justify-content:center;justify-self:end;min-width:38px;padding:5px 9px;border-radius:999px;color:var(--value-color);background:color-mix(in srgb,var(--tone) var(--pill-mix),transparent);font-size:11px;font-weight:680;line-height:1;white-space:nowrap}.action{grid-area:action;justify-self:end;color:var(--tone);font-size:10px;font-weight:650;white-space:nowrap}
     .card.wrap-value{grid-template-columns:46px minmax(0,1fr);grid-template-areas:"icon name" "icon subtitle" "value value"}.card.wrap-value .value{justify-self:stretch;margin-top:9px;padding:8px 11px;border-radius:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;text-align:left}.card.wrap-value .action{display:none}
     .card.light,.card.compact{grid-template-columns:40px minmax(0,1fr);grid-template-areas:"icon name" "icon subtitle";gap:2px 10px;padding:13px}.card.light.with-details,.card.compact.with-details{grid-template-columns:40px minmax(0,1fr) 34px;grid-template-areas:"icon name details" "icon subtitle details"}.card.light .icon,.card.compact .icon{width:40px;height:40px;border-radius:13px}.card.light .icon ha-icon,.card.compact .icon ha-icon{--mdc-icon-size:20px}.card.light .name,.card.compact .name{white-space:normal;line-height:1.15}.card.light .value,.card.light .action,.card.compact .value,.card.compact .action{display:none}.details{display:none;grid-area:details;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:50%;color:var(--luma-muted);background:color-mix(in srgb,var(--primary-text-color) 6%,transparent);cursor:pointer;transition:color .16s ease,background .16s ease,transform .16s ease}.card.light.with-details .details,.card.compact.with-details .details{display:grid}.details:hover{color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent);transform:translateY(-1px)}.details ha-icon{--mdc-icon-size:17px}
-    .card.media_player:not(.compact){min-height:66px;grid-template-columns:58px minmax(0,1fr) auto;padding:13px 15px}.card.media_player:not(.compact) .icon{width:58px;height:58px;border-radius:16px}.card.media_player:not(.compact) .icon ha-icon{--mdc-icon-size:27px}.card.media_player:not(.compact) .name{font-size:var(--luma-text-lg)}
+    .card.media_player:not(.compact){min-height:66px;grid-template-columns:58px minmax(0,1fr) auto;padding:13px 15px}.card.media_player:not(.compact) .icon{width:58px;height:58px;border-radius:16px}.card.media_player:not(.compact) .icon ha-icon{--mdc-icon-size:27px}
     @media(max-width:599px){.card{grid-template-columns:42px minmax(0,1fr) auto;grid-template-areas:"icon name value" "icon subtitle value";padding:13px}.card.wrap-value{grid-template-columns:42px minmax(0,1fr);grid-template-areas:"icon name" "icon subtitle" "value value"}.icon{width:42px;height:42px;border-radius:14px}.action{display:none}}
     .idle-action { display:grid; justify-items:end; min-width:0; }
     .idle-button {
@@ -71,6 +71,7 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     .row-switch[aria-checked="true"] .row-track { justify-content: flex-end; background: color-mix(in srgb, var(--tone) 25%, transparent); }
     .row-switch[aria-checked="true"] .row-track::before { background: var(--tone); }
     .row-error { grid-column: 1 / -1; margin: 0 4px 5px; font-size: var(--luma-text-sm); color: var(--error-color); }
+    .card .name { ${lumaCardTitle} }
   `];
   setConfig(config:Config){if(!config?.entity)throw Error("Luma control requires entity.");clearTimeout(this.confirmTimer);this.pending=false;this.quickBusy=false;this.quickFailed=false;this.config={active_states:[],...config}}
   getCardSize(){return 2}

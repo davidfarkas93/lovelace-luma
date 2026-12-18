@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface LogbookEvent { entity_id?:string; name?:string; message?:string; state?:string; when?:number|string; icon?:string }
@@ -19,7 +19,7 @@ export class LumaLogbookCard extends LitElement implements LovelaceCard {
 
   static styles=[lumaTokens,css`
     ha-card{padding:14px 16px;border:1px solid color-mix(in srgb,var(--primary-color) 14%,transparent);border-radius:22px;background:linear-gradient(145deg,color-mix(in srgb,var(--primary-color) 5%,var(--luma-surface)),var(--luma-surface) 72%);box-shadow:var(--luma-shadow)}
-    .title{display:flex;align-items:center;gap:9px;padding:2px 2px 12px;font-size:14px;font-weight:720}.title ha-icon{--mdc-icon-size:19px;color:var(--primary-color)}
+    .title{ ${lumaCardTitle} display:flex;align-items:center;gap:9px;padding:2px 2px 12px; }.title ha-icon{--mdc-icon-size:19px;color:var(--primary-color)}
     .day{padding:11px 0 6px;border-bottom:1px solid var(--luma-border);font-size:11px;font-weight:760;letter-spacing:.045em;text-transform:uppercase}.event{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:51px;border-bottom:1px solid color-mix(in srgb,var(--primary-text-color) 5%,transparent)}.event:last-of-type{border-bottom:0}
     .event-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 9%,transparent)}.event-icon ha-icon{--mdc-icon-size:16px}.message{min-width:0;font-size:13px;font-weight:620;line-height:1.3}.time{color:var(--luma-muted);font-size:10px;white-space:nowrap}.empty{padding:24px 8px;text-align:center;color:var(--luma-muted);font-size:12px}
     .more{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:9px;padding:9px;border:0;border-radius:999px;color:var(--primary-color);background:color-mix(in srgb,var(--primary-color) 8%,transparent);font:inherit;font-size:11px;font-weight:720;cursor:pointer}.more ha-icon{--mdc-icon-size:16px}

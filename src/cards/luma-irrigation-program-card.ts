@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localize, localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 interface Config {
   type: string;
@@ -56,10 +56,7 @@ export class LumaIrrigationProgramCard
         color: var(--tone);
         background: color-mix(in srgb, var(--tone) 16%, transparent);
       }
-      .name {
-        font-size: 16px;
-        font-weight: 730;
-      }
+      .name { ${lumaCardTitle} }
       .sub {
         margin-top: 3px;
         color: var(--luma-muted);

@@ -3,7 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localize, localized, localizedMap } from "../localize";
 import { entityAvailable, finiteMeasurement } from "../presentation";
-import { lumaTokens, lumaInteractionStyles, lumaSurfaceStyles, lumaStatusStyles } from "../styles";
+import { lumaCardTitle, lumaTokens, lumaInteractionStyles, lumaSurfaceStyles, lumaStatusStyles } from "../styles";
 import "../components/luma-bottom-sheet";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
@@ -80,7 +80,8 @@ export class LumaGateCard extends LitElement implements LovelaceCard {
     .details{min-height:44px}.error{color:var(--error-color);font-size:var(--luma-text-sm)}
     @keyframes appear{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
     @media(max-width:420px){ha-card{padding:13px}.summary{grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.icon{width:42px;height:42px;border-radius:14px}.actions{gap:5px}.action{padding:0 10px;font-size:12px}.action ha-icon{--mdc-icon-size:17px}}
-    @media(max-width:420px){.compact .summary{grid-template-columns:38px minmax(0,1fr);grid-template-areas:"gate-icon gate-copy" "gate-icon gate-status";gap:3px 10px;padding:13px}.compact .icon{grid-area:gate-icon;align-self:center;width:38px;height:38px;border-radius:13px}.compact .copy{grid-area:gate-copy}.compact .title{white-space:normal;line-height:1.15}.compact .hint{margin-top:2px}.compact .status{grid-area:gate-status;justify-self:start;margin:2px 0 0;padding:4px 0;font-size:11px}.popover{padding:13px}.popover .actions{display:grid;grid-template-columns:minmax(0,1fr) auto}.popover .action{padding:0 12px}}
+    @media(max-width:420px){.compact .summary{grid-template-columns:38px minmax(0,1fr);grid-template-areas:"gate-icon gate-copy" "gate-icon gate-status";gap:3px 10px;padding:13px}.compact .icon{grid-area:gate-icon;align-self:center;width:38px;height:38px;border-radius:13px}.compact .copy{grid-area:gate-copy}.compact .title { white-space:normal; }
+    .summary .title { ${lumaCardTitle} }.compact .hint{margin-top:2px}.compact .status{grid-area:gate-status;justify-self:start;margin:2px 0 0;padding:4px 0;font-size:11px}.popover{padding:13px}.popover .actions{display:grid;grid-template-columns:minmax(0,1fr) auto}.popover .action{padding:0 12px}}
     @media(prefers-reduced-motion:reduce){ha-card,.action,.popover{animation:none;transition:none}}
   `,lumaSurfaceStyles];
 

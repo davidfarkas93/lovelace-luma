@@ -261,9 +261,17 @@ the OCPP value alone does not identify who sent the command.
 | `custom:luma-appliance-card` | Appliance state, remaining time and cycle progress |
 | `custom:luma-entity-grid-card` | Fast runtime-filtered responsive entity collection without `auto-entities` templates |
 | `custom:luma-service-grid-card` | One card per application: availability, container counts, metrics and confirmed management in a detail sheet |
+| `custom:luma-weather-hero-card` | Current weather and conditions, with an optional 24-hour chart for the weather overview |
 | `custom:luma-weather-forecast-card` | Daily forecast with dated rows, a subtle Today highlight, shared temperature bands, precipitation chance and per-day detail sheets |
 | `custom:luma-weather-hourly-card` | Scrollable 24-hour temperature, precipitation and wind outlook |
 | `custom:luma-weather-details-card` | Current atmospheric, recent rain, optional air-quality and sun details |
+
+On a weather dashboard, set `display: overview` on both weather cards. The
+hero shows a flat heading, current conditions and a 24-hour temperature and
+precipitation chart. Set `animate_weather: true` to show the animated weather
+illustration. Optional `radar_action` and `details_action` use Luma actions,
+such as navigation to a configured popup. The forecast card shows the weekly
+heading and compact daily rows on one surface.
 
 `luma-remote-card` automatically adds a restrained now-playing artwork strip
 when the media player exposes `entity_picture_local` or `entity_picture`. It

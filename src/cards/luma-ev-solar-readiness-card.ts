@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
 import { localized } from "../localize";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -34,7 +34,7 @@ export class LumaEvSolarReadinessCard extends LitElement implements LovelaceCard
     ha-card{display:grid;gap:16px;padding:18px;border:1px solid color-mix(in srgb,var(--tone) 16%,var(--luma-border));border-radius:var(--luma-radius-hero);background:linear-gradient(140deg,color-mix(in srgb,var(--tone) 8%,var(--luma-surface)),var(--luma-surface) 68%);box-shadow:var(--luma-shadow)}
     .hero{appearance:none;display:grid;grid-template-columns:52px minmax(0,1fr) auto;grid-template-areas:"icon eyebrow badge" "icon label badge" "icon detail badge";align-items:center;gap:2px 13px;width:100%;min-width:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}
     .hero-icon{grid-area:icon;display:grid;place-items:center;width:52px;height:52px;border-radius:17px;color:var(--tone);background:color-mix(in srgb,var(--tone) 14%,transparent)}.hero-icon ha-icon{--mdc-icon-size:27px}
-    .eyebrow{grid-area:eyebrow;color:var(--luma-muted);font-size:9px;font-weight:760;letter-spacing:.065em;text-transform:uppercase}.label{grid-area:label;font-size:22px;font-weight:780;letter-spacing:-.025em;line-height:1.15}.detail{grid-area:detail;margin-top:2px;color:var(--luma-muted);font-size:11px;line-height:1.4}
+    .eyebrow{ ${lumaCardTitle} grid-area:eyebrow; }.label{grid-area:label;font-size:22px;font-weight:780;letter-spacing:-.025em;line-height:1.15}.detail{grid-area:detail;margin-top:2px;color:var(--luma-muted);font-size:11px;line-height:1.4}
     .badge{grid-area:badge;display:flex;align-items:center;gap:6px;min-height:30px;padding:6px 10px;border-radius:999px;background:color-mix(in srgb,var(--tone) 11%,transparent);color:var(--tone);font-size:10px;font-weight:740;white-space:nowrap}.badge ha-icon{--mdc-icon-size:15px}
     .window{display:grid;gap:9px;padding:14px;border-radius:17px;background:color-mix(in srgb,var(--primary-text-color) 3.5%,transparent)}
     .window-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.window-title{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:720}.window-title ha-icon{--mdc-icon-size:17px;color:var(--tone)}.window-state{display:flex;align-items:center;gap:5px;color:var(--luma-muted);font-size:9px;font-weight:680}.window-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--tone);box-shadow:0 0 0 3px color-mix(in srgb,var(--tone) 12%,transparent)}

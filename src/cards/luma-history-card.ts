@@ -2,7 +2,7 @@ import { LitElement, css, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized } from "../localize";
 import { formatNumber } from "../presentation";
-import { lumaTokens } from "../styles";
+import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import { activityAt, activityIntervals, mergeActivityIntervals, bucketCenter, bucketStart, chartWindow, historyGroups, historyNumber, historySegments, historyLinePoints, historyCurve, withoutTransientSpikes, historyTimestamp, recordTime, recordValue, shiftBucket, temperatureAxis, tooltipLeft, type ActivityInterval, type ActivityPoint, type HistoryPoint, type HistorySpikeFilter, type HistoryWindow } from "../history";
 
@@ -79,7 +79,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
       box-shadow: var(--luma-shadow);
     }
     .heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 7px 14px; }
-    .title { margin: 0; font-size: var(--luma-text-md); font-weight: var(--luma-weight-title); }
+    .title { ${lumaCardTitle} margin: 0; }
     .ranges { display: flex; flex-wrap: wrap; padding: 3px; border-radius: 12px; background: color-mix(in srgb,var(--primary-text-color) 5%,transparent); }
     .range {
       appearance: none; border: 0; min-height: 34px; min-width: 44px; padding: 4px 9px; border-radius: 9px;

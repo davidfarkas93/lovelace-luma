@@ -4,7 +4,7 @@ import {attentionPolicy} from '../attention-runtime';
 import {dailyReportView,validDailyReport,reportSummaryPreview,reportHeadline,currentTodayAdvice,type DailyReport,type ReportState,type ReportFacts,type EnergyMetric,type EnergyProfile,type HeatingProfile,type NasProfile} from '../daily-report';
 import {localized} from '../localize';
 import {runAction} from '../helpers';
-import {lumaTokens} from '../styles';
+import { lumaCardTitle, lumaTokens} from '../styles';
 import type {HomeAssistant,LovelaceCard} from '../types';
 import '../components/luma-bottom-sheet';
 import type {LumaBottomSheet} from '../components/luma-bottom-sheet';
@@ -36,7 +36,7 @@ export class LumaDailyReportCard extends LitElement implements LovelaceCard {
 
   .preview-button{display:grid;grid-template-columns:30px minmax(0,1fr) 18px;align-items:center;column-gap:10px;row-gap:7px;width:100%;padding:16px;text-align:left;border:0;border-radius:var(--luma-radius-card);color:var(--primary-text-color);font-weight:400;white-space:normal}
   .preview-button:hover{background:color-mix(in srgb,var(--primary-color) 4%,transparent)}
-  .preview-button:focus-visible{outline-offset:-3px}.preview-button .icon{grid-column:1;grid-row:1;width:30px;height:30px;border-radius:12px}.preview-button .icon ha-icon{--mdc-icon-size:18px}.preview-copy{display:contents}.preview-head{grid-column:2;grid-row:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px}.preview-title{font-size:var(--luma-text-sm);font-weight:650}.preview-period{font-size:var(--luma-text-xs);color:var(--luma-muted)}
+  .preview-button:focus-visible{outline-offset:-3px}.preview-button .icon{grid-column:1;grid-row:1;width:30px;height:30px;border-radius:12px}.preview-button .icon ha-icon{--mdc-icon-size:18px}.preview-copy{display:contents}.preview-head{grid-column:2;grid-row:1;display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 10px}.preview-title{ ${lumaCardTitle} }.preview-period{font-size:var(--luma-text-xs);color:var(--luma-muted)}
   .preview-text{grid-column:1/-1;grid-row:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden;font-size:var(--luma-text-sm);font-weight:450;line-height:1.55;margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.preview-footer{grid-column:1/-1;grid-row:3;display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;font-size:var(--luma-text-xs);line-height:1.5;color:var(--luma-muted);margin-top:0}.preview-quality{color:var(--tone)}.preview-arrow{grid-column:3;grid-row:1;--mdc-icon-size:18px;color:var(--luma-muted);align-self:center}.ai-diagnostics pre{max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--luma-text-xs);line-height:1.6;padding:12px;border-radius:var(--luma-radius-control);background:color-mix(in srgb,var(--primary-text-color) 4%,transparent)}.overnight-preview{color:var(--warning-color);font-weight:650}.overnight-summary{border-left:3px solid var(--warning-color);padding:4px 12px;margin:14px 0}.overnight-summary h3{margin:0}.report-details{min-width:0}.report-details .status{margin-top:0}.report-details .summary{margin-top:8px}
 
   ha-card.hero-report{background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
