@@ -123,19 +123,29 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
       .flow-node svg { width: 34px; }
     }
     @container (width > 720px) {
-      .dashboard .day .readings { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); }
+      ha-card.dashboard:has(.day) { padding: 22px 24px; }
+      .dashboard .content:has(.day) { column-gap: 24px; }
+      .dashboard .day { padding-inline-start: 24px; }
+      .dashboard .day h2 { margin-inline-start: 12px; }
+      .dashboard .day .readings {
+        grid-auto-flow: row;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-rows: 1fr;
+      }
       .dashboard .day .reading {
         grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: 1fr auto 1fr;
+        grid-template-areas: ". ." "label value" ". note";
         align-items: center;
-        align-content: center;
-        gap: 3px 12px;
-        min-height: 48px;
-        padding: 7px 4px;
+        gap: 0 12px;
+        min-height: 68px;
+        padding: 6px 12px;
         border-radius: 0;
       }
       .dashboard .day .reading + .reading { border-top: 1px solid var(--luma-border); }
-      .dashboard .day .reading-value { justify-self: end; white-space: nowrap; }
-      .dashboard .day .day-note { grid-column: 2; text-align: end; }
+      .dashboard .day .reading-label { grid-area: label; }
+      .dashboard .day .reading-value { grid-area: value; justify-self: end; white-space: nowrap; }
+      .dashboard .day .day-note { grid-area: note; align-self: start; text-align: end; }
     }
     @container (max-width: 720px) {
       .content { grid-template-columns: minmax(0, 1fr); gap: 13px; }
