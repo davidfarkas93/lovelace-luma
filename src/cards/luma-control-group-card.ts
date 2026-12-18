@@ -31,6 +31,7 @@ export class LumaControlGroupCard extends LitElement implements LovelaceCard {
     .group.compact button{grid-template-columns:18px minmax(0,1fr);grid-template-areas:"icon name";gap:6px;min-height:44px;padding:8px;border-radius:12px}
     .group.compact .icon{width:18px;height:18px;border-radius:0;background:none}.group.compact .icon ha-icon{--mdc-icon-size:18px}
     .group.compact .name{align-self:center;font-size:11px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+    .group.stacked { align-content:start; }
     .group.stacked button {
       grid-template-columns:minmax(0,1fr); grid-template-areas:"icon" "name";
       place-items:center; align-content:center; gap:7px; min-height:64px;
