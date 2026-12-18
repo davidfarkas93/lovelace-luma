@@ -331,9 +331,10 @@ returns when the entity turns on.
 `luma-control-group-card` supports `compact: true` for icon-and-name action
 buttons without state text, useful for scene selectors in bottom sheets.
 Set `columns: 3` for six scenes in two rows, or use `columns: 6` with
-`mobile_columns: 3` to fit them on one row above a card width of 640 px.
-Set `heading`, optional `heading_icon`, and `layout: stacked` to put the title
-and centered icon-and-label buttons on a shared scene card.
+`mobile_columns: 3` to show six buttons in one row on wide cards. The card
+uses `mobile_columns` up to 800 px with `layout: stacked`, or up to 640 px
+with the standard layout. Set `heading`, optional `heading_icon`, and
+`layout: stacked` for a shared scene card with centered icon-and-label buttons.
 Labels wrap and touch targets remain at least 44 px high. Each item keeps its configured `tap_action` and optional
 `hold_action`. Scene timestamps are not shown or treated as an active scene.
 

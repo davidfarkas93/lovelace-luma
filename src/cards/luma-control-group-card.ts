@@ -19,6 +19,7 @@ export class LumaControlGroupCard extends LitElement implements LovelaceCard {
   static styles=[lumaTokens,css`
     :host([responsive-columns]) { container: luma-control-group / inline-size; }
     @container luma-control-group (max-width: 640px) { .controls { --effective-columns: var(--mobile-columns); } }
+    @container luma-control-group (max-width: 800px) { .group.stacked .controls { --effective-columns: var(--mobile-columns); } }
     .group{display:grid;gap:6px;padding:6px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-card);background:var(--luma-surface);box-shadow:0 10px 28px rgba(0,0,0,.04)}
     .controls { display:grid; grid-template-columns:repeat(var(--effective-columns, var(--columns)),minmax(0,1fr)); gap:6px; min-width:0; }
     .group.titled { gap:10px; padding:13px; }
