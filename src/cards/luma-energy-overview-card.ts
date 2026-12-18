@@ -122,6 +122,21 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
       .flow-values { inset-inline: 32px; }
       .flow-node svg { width: 34px; }
     }
+    @container (width > 720px) {
+      .dashboard .day .readings { grid-auto-flow: row; grid-auto-columns: minmax(0, 1fr); }
+      .dashboard .day .reading {
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        align-content: center;
+        gap: 3px 12px;
+        min-height: 48px;
+        padding: 7px 4px;
+        border-radius: 0;
+      }
+      .dashboard .day .reading + .reading { border-top: 1px solid var(--luma-border); }
+      .dashboard .day .reading-value { justify-self: end; white-space: nowrap; }
+      .dashboard .day .day-note { grid-column: 2; text-align: end; }
+    }
     @container (max-width: 720px) {
       .content { grid-template-columns: minmax(0, 1fr); gap: 13px; }
       .day { padding: 11px 0 0; border-inline-start: 0; border-top: 1px solid var(--luma-border); }
