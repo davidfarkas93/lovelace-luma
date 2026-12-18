@@ -63,7 +63,7 @@ const styles = `
   }
 `;
 
-function livingLuma(playing: boolean) {
+function livingLuma(playing: boolean, inlineLightsOff = false) {
   const page = document.createElement("main");
   page.className = "luma-living-page";
   const stylesheet = document.createElement("style");
@@ -135,17 +135,18 @@ function livingLuma(playing: boolean) {
     artwork: false, tap_action: link("living-tv"),
     off_action: { action: "perform-action", perform_action: "media_player.turn_on", target: { entity_id: "media_player.tv" } },
   }, "room-tv");
+  const visibleScenes = inlineLightsOff ? scenes.filter(([id]) => id !== "off") : scenes;
   const sceneCard = card({
-    type: "custom:luma-control-group-card", compact: true, layout: "stacked", columns: 6, mobile_columns: 3,
+    type: "custom:luma-control-group-card", compact: true, layout: "stacked", columns: visibleScenes.length, mobile_columns: 3,
     heading: "Fényhangulatok", heading_icon: "mdi:palette-outline",
-    items: scenes.map(([id, name, icon, color]) => ({
+    items: visibleScenes.map(([id, name, icon, color]) => ({
       entity: `scene.${id}`, name, icon, color,
       tap_action: { action: "perform-action", perform_action: "scene.turn_on", data: { transition: 2 }, target: { entity_id: `scene.${id}` } },
       hold_action: { action: "more-info" },
     })),
   });
   const lightPanel = card(layout([
-    { ...heading("Világítás", "mdi:lightbulb-group-outline"), active_entities: lights.map(([id]) => id) },
+    { ...heading("Világítás", "mdi:lightbulb-group-outline"), active_entities: lights.map(([id]) => id), lights_off: inlineLightsOff },
     ...lights.map(([entity, name, icon]) => row(entity, name, icon)),
   ], true), "light-panel");
   const comfort = {
@@ -207,6 +208,13 @@ function livingLuma(playing: boolean) {
     definitions["remote.tv"].state = on ? "off" : "on";
   }
   function command({ domain, service, data, target }: ServiceCall) {
+    if (domain === "homeassistant" && service === "turn_off" && Array.isArray(target?.entity_id)) {
+      for (const [lightId] of lights) {
+        if (target.entity_id.includes(lightId)) definitions[lightId] = lampState(false);
+      }
+      refresh();
+      return;
+    }
     const id = String(target?.entity_id ?? data?.entity_id ?? "");
     const entity = definitions[id];
     if (!entity) return;
@@ -290,3 +298,6 @@ function livingLuma(playing: boolean) {
 
 export const Everyday: Story = { render: () => livingLuma(false) };
 export const Watching: Story = { render: () => livingLuma(true) };
+
+export const InlineLightsOff: Story = { render: () => livingLuma(false,true) };
+export const InlineLightsOffWatching: Story = { render: () => livingLuma(true,true) };

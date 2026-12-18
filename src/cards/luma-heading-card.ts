@@ -6,12 +6,22 @@ import { localized } from "../localize";
 import { entityAvailable } from "../presentation";
 import type { HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
-interface Config { type: string; heading: string; icon?: string; description?: string; active_entities?: string[]; tap_action?: LumaAction }
+interface Config {
+  type: string;
+  heading: string;
+  icon?: string;
+  description?: string;
+  active_entities?: string[];
+  tap_action?: LumaAction;
+  lights_off?: boolean;
+}
 
 @customElement("luma-heading-card")
 export class LumaHeadingCard extends LitElement implements LovelaceCard {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: Config;
+  @state() private turningOff = false;
+  @state() private lightsOffFailed = false;
   static styles = [lumaTokens, css`
     .heading { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; padding:8px 2px 5px; box-sizing:border-box; border:0; color:inherit; background:transparent; font:inherit; text-align:left; }
     .heading.interactive{cursor:pointer;border-radius:12px;transition:color .16s ease,background .16s ease,transform .16s ease}.heading.interactive:hover{color:var(--luma-accent);background:color-mix(in srgb,var(--luma-accent) 5%,transparent);transform:translateX(2px)}
@@ -32,10 +42,37 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
     .active-count[data-active] {
       color: var(--warning-color); background: color-mix(in srgb, var(--warning-color) 12%, transparent);
     }
+    .with-lights-off { container-type:inline-size; }
+    .heading-actions { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px; }
+    .heading-actions .heading { padding-block:5px; gap:7px; }
+    .lights-off { display:grid; place-items:center; min-width:44px; min-height:44px; padding:0; border:0; border-radius:12px; color:var(--luma-accent); background:none; font:inherit; }
+    .lights-off:disabled { cursor:default; color:var(--luma-muted); }
+    .lights-off-face { display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:34px; min-height:29px; padding:0 8px; border-radius:10px; white-space:nowrap; background:color-mix(in srgb,currentColor 10%,transparent); font-size:11px; font-weight:var(--luma-weight-strong); }
+    .lights-off:hover:not(:disabled) .lights-off-face { background:color-mix(in srgb,currentColor 18%,transparent); }
+    .lights-off:disabled .lights-off-face { opacity:.62; }
+    .lights-off ha-icon { --mdc-icon-size:16px; }
+    .lights-off-error { margin:2px; color:var(--error-color); }
+    @container(max-width:280px) {
+      .lights-off-label { display:none; }
+    }
     .arrow{color:var(--luma-muted);opacity:.72}.arrow ha-icon{--mdc-icon-size:18px}
   `];
   setConfig(config: Config) { if (!config?.heading) throw new Error("heading is required"); this.config = config; }
   getCardSize() { return 1; }
+
+  private async turnLightsOff(entityIds: string[]) {
+    const { hass, config } = this;
+    if (!hass || !entityIds.length || this.turningOff) return;
+    this.turningOff = true;
+    this.lightsOffFailed = false;
+    try {
+      await hass.callService("homeassistant", "turn_off", {}, { entity_id: entityIds });
+    } catch {
+      if (this.config === config) this.lightsOffFailed = true;
+    } finally {
+      this.turningOff = false;
+    }
+  }
   render() {
     const { config, hass } = this;
     if (!config) return nothing;
@@ -43,9 +80,9 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
     const active = ids.filter(id => {
       const entity = hass?.states[id];
       return entityAvailable(entity) && entity.state === "on";
-    }).length;
-    const count = hass && ids.length ? html`<span class="active-count" ?data-active=${active > 0}
-      role="status">${active}/${ids.length} ${localized(hass, "active", "aktív")}</span>` : nothing;
+    });
+    const count = hass && ids.length ? html`<span class="active-count" ?data-active=${active.length > 0}
+      role="status">${active.length}/${ids.length} ${localized(hass, "active", "aktív")}</span>` : nothing;
     const content = html`
       ${config.icon ? html`<span class="icon"><ha-icon icon=${config.icon} aria-hidden="true"></ha-icon></span>` : nothing}
       <div class="heading-copy"><h2>${config.heading}</h2>${config.description ? html`<p>${config.description}</p>` : nothing}</div>
@@ -54,8 +91,26 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
         ${config.tap_action ? html`<span class="arrow"><ha-icon icon="mdi:chevron-right" aria-hidden="true"></ha-icon></span>` : nothing}
       </span>` : nothing}
     `;
-    return config.tap_action
+    const heading = config.tap_action
       ? html`<button type="button" class="heading interactive" @click=${() => hass && runAction(this, hass, config.tap_action)}>${content}</button>`
       : html`<div class="heading">${content}</div>`;
+    if (!config.lights_off) return heading;
+
+    const activeLights = active.filter(id => id.startsWith("light.") || id.startsWith("switch."));
+    const label = localized(hass, "Lights off", "Fények le");
+    return html`<div class="with-lights-off">
+      <div class="heading-actions">
+        ${heading}
+        <button type="button" class="lights-off interactive" aria-label=${label} title=${label}
+          ?disabled=${!activeLights.length || this.turningOff} aria-busy=${this.turningOff}
+          @click=${() => this.turnLightsOff(activeLights)}>
+          <span class="lights-off-face">
+            <ha-icon icon=${this.turningOff ? "mdi:loading" : "mdi:lightbulb-group-off-outline"} aria-hidden="true"></ha-icon>
+            <span class="lights-off-label">${label}</span>
+          </span>
+        </button>
+      </div>
+      ${this.lightsOffFailed ? html`<p class="lights-off-error" role="alert">${localized(hass, "Could not turn off the lights", "Nem sikerült lekapcsolni a lámpákat")}</p>` : nothing}
+    </div>`;
   }
 }

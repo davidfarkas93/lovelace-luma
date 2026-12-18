@@ -332,7 +332,9 @@ opens More Info. The switch toggles the configured entity directly. Place multip
 a single shared card background.
 
 `luma-heading-card` accepts `active_entities` to show the number of listed
-entities that are on. A control card can take an `off_action` to render a
+entities that are on. Set `lights_off: true` on a lighting section to show a
+dedicated button beside that count. It turns off the active lights and switches
+in `active_entities`, so list only switches that operate lighting. A control card can take an `off_action` to render a
 single power button while its entity is known to be off. The regular control
 returns when the entity turns on.
 

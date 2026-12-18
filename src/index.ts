@@ -136,7 +136,7 @@ const cards = [
   { type:"luma-gate-card", name:"Luma Gate", description:"A confirmed gate and garage controller." },
   { type:"luma-remote-card", name:"Luma Remote", description:"A compact Android TV remote controller." },
   { type:"luma-sensor-grid-card", name:"Luma Sensor Grid", description:"A responsive sensor summary with collapsible normal states and visible exceptions." },
-  { type:"luma-heading-card", name:"Luma Heading", description:"A compact, consistent section heading." },
+  { type:"luma-heading-card", name:"Luma Heading", description:"A compact section heading with an optional active count and lights-off button." },
   {
     type:"luma-alarm-card",name:"Luma Alarm",description:"A contextual alarm status and arming-mode controller.",
   },
