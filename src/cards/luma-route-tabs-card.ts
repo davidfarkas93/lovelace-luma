@@ -27,7 +27,7 @@ export class LumaRouteTabsCard extends LitElement implements LovelaceCard {
       nav.fit a { flex: 1 1 0; min-width: 0; padding-inline: 3px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
       nav.fit ha-icon { display: none; }
     }
-    nav.page { container-type:inline-size; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; padding:0; overflow:visible; border:0; border-radius:0; background:none; }
+    nav.page { container-type:inline-size; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(min-content,1fr); gap:4px; padding:0; overflow:visible; border:0; border-radius:0; background:none; }
     nav.page a { min-width:0; padding:6px 8px; border-radius:10px; text-align:center; white-space:normal; }
     nav.page a:is(:hover,[aria-current="page"]) { color:var(--primary-color); }
     nav.page a:hover { background:transparent; }
@@ -35,8 +35,12 @@ export class LumaRouteTabsCard extends LitElement implements LovelaceCard {
     nav.page span { min-width:0; overflow-wrap:anywhere; }
     nav.page ha-icon { flex:none; --mdc-icon-size:16px; }
     @container (max-width:470px) {
-      nav.page a { font-size:11px; }
+      nav.page a { font-size:clamp(10px,2.7cqi,11px); }
+      nav.page span { text-wrap:balance; }
       nav.page ha-icon { display:none; }
+    }
+    @container (350px <= width <= 470px) {
+      nav.page span { white-space:nowrap; }
     }
   `];
 
