@@ -6,7 +6,7 @@ import { runAction } from "../helpers";
 import { flowMotionToggle, flowParticles, lumaFlowMotionStyles } from "../flow-motion";
 import { localized } from "../localize";
 import { formatNumber, missingLabel } from "../presentation";
-import { lumaCardTitle, lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaHoverStyles, lumaInteractionStyles, lumaSurfaceStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
 interface Config {
@@ -37,7 +37,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
   @state() private config?: Config;
   @state() private flowPaused = false;
 
-  static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, lumaFlowMotionStyles, css`
+  static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, lumaHoverStyles, lumaFlowMotionStyles, css`
     :host { container-type: inline-size; min-width: 0; }
     ha-card { --tone: var(--primary-color); padding: 18px 20px; }
     .content { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; }
@@ -63,17 +63,16 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     .readings { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; min-width: 0; }
     .reading {
       display: grid; align-content: start; gap: 5px;
-      min-width: 0; min-height: 60px; padding: 4px 7px;
-      border: 0; border-radius: var(--luma-radius-control); background: transparent;
+      min-width: 0; min-height: 60px;
+      border: 0; background: transparent;
       text-align: start;
     }
-    .reading:hover { background: var(--luma-hover-surface); }
     .reading-label { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--luma-muted); font-size: 11px; font-weight: var(--luma-weight-strong); }
     .reading-label span { overflow-wrap: anywhere; }
     .reading-label ha-icon { color: var(--reading-tone); --mdc-icon-size: 16px; flex: none; }
-    .reading-value { font-size: clamp(16px, 2.6cqi, 25px); font-weight: var(--luma-weight-title); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .reading-value { font-size: clamp(16px, 2.6cqi, 25px); font-weight: var(--luma-weight-title); line-height: 1.15; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
     .reading-value.missing { font-size: 12px; color: var(--luma-muted); }
-    .unit { margin-inline-start: 3px; color: var(--luma-muted); font-size: 10px; white-space: nowrap; }
+    .unit { display: inline-block; margin-inline-start: 3px; color: var(--luma-muted); font-size: 10px; white-space: nowrap; }
     .day-note { color: var(--luma-muted); font-size: 10px; line-height: 1.25; }
     .balance { display: grid; gap: 6px; min-width: 0; padding: 0 5px; }
     .balance-row { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 9px; min-height: 15px; }
@@ -85,14 +84,13 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     .flow-live { display: grid; grid-template-rows: auto minmax(min-content, 1fr) auto; gap: 5px; min-width: 0; }
     .flow-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .flow-heading h2 { margin: 0; }
-    .flow-value:hover { background: var(--luma-hover-surface); color: var(--primary-text-color); }
     .flow-canvas { display: grid; grid-template-columns: 58px minmax(0, 1fr) 58px; min-width: 0; min-height: 122px; position: relative; }
     .flow-graph { width: 100%; height: 100%; overflow: visible; display: block; grid-column: 2; grid-row: 1; }
     .flow-values {
       position: absolute; z-index: 1; inset: 0 46px auto; display: flex; justify-content: center;
       align-items: start; gap: clamp(8px, 5cqi, 30px); pointer-events: none;
     }
-    .flow-value { display: grid; justify-items: center; gap: 1px; min-height: 44px; min-width: 0; padding: 3px 4px; border: 0; border-radius: var(--luma-radius-control); background: transparent; color: var(--primary-text-color); text-align: center; pointer-events: auto; }
+    .flow-value { display: grid; justify-items: center; gap: 1px; min-height: 44px; border: 0; background: transparent; color: var(--primary-text-color); text-align: center; pointer-events: auto; --luma-hover-padding-block: 6px; }
     .flow-label { font-size: 11px; font-weight: var(--luma-weight-strong); white-space: nowrap; color: var(--flow-color); }
     .flow-watts { font-size: clamp(25px, 4.7cqi, 37px); line-height: 1; letter-spacing: -.035em; font-weight: var(--luma-weight-title); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .flow-watts .unit { font-size: .48em; font-weight: var(--luma-weight-strong); letter-spacing: 0; margin-inline-start: 4px; }
@@ -115,11 +113,12 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     .flow-footer { border-top: 1px solid var(--luma-border); padding-top: 6px; }
     .flow-context { display: flex; align-items: center; flex-wrap: wrap; gap: 3px 8px; margin: 0; font-size: var(--luma-text-xs); color: var(--luma-muted); }
     .flow-context ha-icon { --mdc-icon-size: 15px; flex: none; }
-    .flow-readings .reading { min-height: 42px; padding-block: 2px; gap: 3px; }
+    .flow-readings .reading { min-height: 44px; gap: 3px; --luma-hover-padding-block: 6px; }
     .flow-readings .reading-value { font-size: 17px; }
     @container (max-width: 380px) {
       .flow-canvas { grid-template-columns: 47px minmax(0, 1fr) 47px; }
-      .flow-values { inset-inline: 32px; }
+      .flow-values { inset-inline: 20px; gap: 8px; }
+      .flow-value { --luma-hover-padding-inline: 8px; }
       .flow-node svg { width: 34px; }
     }
     @container (width > 720px) {
@@ -139,7 +138,6 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
         align-items: center;
         gap: 0 12px;
         min-height: 68px;
-        padding: 6px 12px;
         border-radius: 0;
       }
       .dashboard .day .reading + .reading { border-top: 1px solid var(--luma-border); }
@@ -154,7 +152,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     @container (max-width: 400px) {
       ha-card { padding: 13px 10px; }
       .section { gap: 8px; }
-      .reading { gap: 4px; min-height: 55px; padding-inline: 5px; }
+      .reading { gap: 4px; min-height: 55px; --luma-hover-padding-inline: 8px; --luma-hover-padding-block: 6px; }
       .reading-label { font-size: 10px; }
       .reading-label ha-icon { --mdc-icon-size: 14px; }
       .balance-row { grid-template-columns: 78px minmax(0, 1fr); gap: 6px; }
@@ -197,7 +195,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
     const hass = this.hass!;
     const missing = this.t("No data", "Nincs adat");
     const value = reading ? formatNumber(hass, reading[0], reading[2]) : missing;
-    return html`<button type="button" class="reading" style=${`--reading-tone:${tone}`}
+    return html`<button type="button" class="reading hover-surface" style=${`--reading-tone:${tone}`}
       aria-label=${[label, reading ? `${value} ${reading[1]}` : missingLabel(hass, hass.states[entity]), note].filter(Boolean).join(" · ")}
       @click=${() => runAction(this, hass, { action: "more-info" }, entity)}>
       <span class="reading-label"><ha-icon icon=${icon} aria-hidden="true"></ha-icon><span>${label}</span></span>
@@ -263,7 +261,7 @@ export class LumaEnergyOverviewCard extends LitElement implements LovelaceCard {
           ${active.map(({ key, watts, label }) => {
             const [number, unit, decimals] = this.power(watts!);
             const formatted = formatNumber(this.hass, number, decimals);
-            return html`<button class="flow-value" type="button" style=${`--flow-color:${palette[key]}`}
+            return html`<button class="flow-value hover-surface" type="button" style=${`--flow-color:${palette[key]}`}
               aria-label=${`${label} · ${formatted} ${unit} · ${meter}`}
               @click=${() => runAction(this, this.hass!, { action: "more-info" }, grid_entity)}>
               <span class="flow-label"><span aria-hidden="true">${key === "import" ? "→" : "←"}</span> ${label}</span>

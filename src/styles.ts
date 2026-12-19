@@ -76,6 +76,23 @@ export const lumaInteractionStyles = css`
   .action-cue { --mdc-icon-size: 16px; color: var(--luma-muted); flex-shrink: 0; }
 `;
 
+/**
+ * Hover fills a control's padded box. Reserve the padding in every state so
+ * labels, values, and icons keep the same bounds when hover or focus appears.
+ * Use a text or icon cue for links that must stay flush with the surrounding copy.
+ */
+export const lumaHoverStyles = css`
+  .hover-surface {
+    padding: var(--luma-hover-padding-block, 8px) var(--luma-hover-padding-inline, 12px);
+    border-radius: var(--luma-radius-control);
+  }
+  @media (any-hover: hover) {
+    .hover-surface:not(:disabled):hover {
+      background: var(--luma-hover-surface, color-mix(in srgb, var(--primary-text-color) 9%, transparent));
+    }
+  }
+`;
+
 /** Opt-in surface/contrast contract; migrate and validate cards before opting in. */
 export const lumaSurfaceStyles = css`
   :host {

@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { isHungarian, localized } from "../localize";
-import { lumaCardTitle, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaHoverStyles, lumaTokens } from "../styles";
 import { weatherVisual, precipitationChance, dailyTemperatureBands, weatherNumber, type WeatherForecast as Forecast } from "../weather";
 import "../components/luma-bottom-sheet";
 import type { HomeAssistant, LovelaceCard } from "../types";
@@ -24,14 +24,13 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
   set hass(value: HomeAssistant | undefined) { this._hass = value; this.requestUpdate(); void this.load(); }
   get hass() { return this._hass; }
 
-  static styles = [lumaTokens, css`
+  static styles = [lumaTokens, lumaHoverStyles, css`
     :host { display:block; min-width:0; container-type:inline-size; }
     ha-card { padding:12px; border:1px solid var(--luma-border); border-radius:var(--luma-radius-card); background:linear-gradient(145deg,color-mix(in srgb,var(--primary-color) 3%,var(--luma-surface)),var(--luma-surface) 65%); box-shadow:var(--luma-shadow); }
     .days { display:grid; }
-    .day { display:grid; grid-template-columns:76px minmax(136px,1fr) minmax(140px,280px) 58px 16px; grid-template-areas:"date sky temps rain arrow"; align-items:center; gap:12px; min-width:0; width:100%; min-height:78px; padding:12px; border:0; border-bottom:1px solid var(--luma-border); border-radius:0; color:inherit; background:transparent; font:inherit; text-align:left; cursor:pointer; transition:background .18s ease; }
+    .day { display:grid; grid-template-columns:76px minmax(136px,1fr) minmax(140px,280px) 58px 16px; grid-template-areas:"date sky temps rain arrow"; align-items:center; gap:12px; min-width:0; width:100%; min-height:78px; --luma-hover-padding-block:12px; --luma-hover-surface:color-mix(in srgb,var(--primary-color) 7%,transparent); border:0; border-bottom:1px solid var(--luma-border); border-radius:0; color:inherit; background:transparent; font:inherit; text-align:left; cursor:pointer; transition:background .18s ease; }
     .day:last-child { border-bottom-color:transparent; }
     .day.today { border-radius:var(--luma-radius-control); background:color-mix(in srgb,var(--primary-color) 5%,transparent); box-shadow:inset 3px 0 0 color-mix(in srgb,var(--primary-color) 45%,transparent); }
-    .day:hover { background:color-mix(in srgb,var(--primary-color) 6%,transparent); }
     .date { grid-area:date; display:grid; gap:4px; min-width:0; }
     .date-label { font-size:13px; font-weight:var(--luma-weight-strong); text-transform:capitalize; }
     .today .date-label { color:var(--primary-color); }
@@ -54,18 +53,18 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
     .range-key { display:flex; align-items:center; gap:6px; padding:10px 12px 2px; color:var(--luma-muted); font-size:10px; line-height:1.5; }
     .range-key ha-icon { --mdc-icon-size:15px; }
     .weekly-overview { padding:14px 22px 8px; }
-    .weekly-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 0 11px; }
+    .weekly-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px var(--weekly-inset, 12px) 11px; }
     .weekly-heading h2 { ${lumaCardTitle} margin:0; }
     .weekly-heading span { color:var(--luma-muted); font-size:11px; }
-    .weekly-overview .day { min-height:48px; padding:5px 0; border-top:1px solid var(--luma-border); border-bottom:0; border-radius:0; }
-    .weekly-overview .day.today { background:transparent; box-shadow:none; }
+    .weekly-overview .day { min-height:48px; --luma-hover-padding-block:6px; --luma-hover-padding-inline:var(--weekly-inset, 12px); border-top:1px solid var(--luma-border); border-bottom:0; border-radius:0; }
+    :where(.weekly-overview) .day.today { background:transparent; box-shadow:none; }
     .weekly-overview .weather-icon { background:none; flex-basis:23px; width:23px; height:23px; }
     .weekly-overview .icon { --mdc-icon-size:18px; }
     .weekly-overview .high { font-size:14px; }
     .weekly-overview .calendar-date { display:none; }
     @container(max-width:640px) {
-      ha-card.weekly-overview { padding:12px 13px 6px; }
-      .weekly-overview .day { grid-template-columns:58px 25px minmax(0,1fr) 42px 12px; grid-template-areas:"date sky temps rain arrow"; gap:4px; }
+      ha-card.weekly-overview { padding:12px 13px 6px; --weekly-inset:8px; }
+      .weekly-overview .day { grid-template-columns:58px 25px minmax(0,1fr) 42px 16px; grid-template-areas:"date sky temps rain arrow"; gap:4px; }
       .weekly-overview .temps { grid-template-columns:20px minmax(14px,1fr) 24px; gap:5px; }
       .weekly-overview .condition { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
       .weekly-overview .rain ha-icon { --mdc-icon-size:12px; }
@@ -87,7 +86,7 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
     .hour-rain { color:var(--info-color,var(--primary-color)); font-size:8px; }
     @container(max-width:640px) {
       ha-card { padding:8px; }
-      .day { grid-template-columns:58px minmax(0,1fr) 46px 14px; grid-template-areas:"date sky rain arrow" "date temps temps arrow"; gap:7px 9px; min-height:88px; padding:12px 10px; }
+      .day { grid-template-columns:58px minmax(0,1fr) 46px 16px; grid-template-areas:"date sky rain arrow" "date temps temps arrow"; gap:7px 9px; min-height:88px; --luma-hover-padding-inline:10px; }
       .sky { gap:8px; }
       .weather-icon { flex-basis:30px; width:30px; height:30px; border-radius:10px; }
       .day .icon { --mdc-icon-size:21px; }
@@ -191,7 +190,7 @@ export class LumaWeatherForecastCard extends LitElement implements LovelaceCard 
       const format = (value: number | undefined) => value == null ? "—" : new Intl.NumberFormat(lang, { maximumFractionDigits: 0 }).format(value);
       const unit = String(weatherAttrs.temperature_unit || "°C");
       const label = `${dateLabel} · ${calendarDate} · ${visual.label} · ${localized(this.hass,"Minimum","Minimum")}: ${format(low)} ${unit} · ${localized(this.hass,"Maximum","Maximum")}: ${format(high)} ${unit}${chance == null ? "" : ` · ${localized(this.hass,"Chance of precipitation","Csapadék esélye")}: ${chance}%`}`;
-      return html`<button type="button" class=${`day interactive ${dayKey === today ? "today" : ""}`} aria-current=${dayKey === today ? "date" : nothing} aria-label=${label} style=${`--weather-tone:${visual.tone}`} @click=${() => {this.selected = item;this.detailsOpen=true;}}>
+      return html`<button type="button" class=${`day interactive hover-surface ${dayKey === today ? "today" : ""}`} aria-current=${dayKey === today ? "date" : nothing} aria-label=${label} style=${`--weather-tone:${visual.tone}`} @click=${() => {this.selected = item;this.detailsOpen=true;}}>
         <span class="date"><span class="date-label">${dateLabel}</span><time class="calendar-date" datetime=${dayDate?.toISOString() || nothing}>${calendarDate}</time></span>
         <span class="sky"><span class="weather-icon"><ha-icon class="icon" icon=${visual.icon}></ha-icon></span><span class="condition">${visual.label}</span></span>
         <span class="temps"><span class="low">${low == null ? "—" : `${format(low)}°`}</span><span class=${`track ${band ? "" : "no-data"}`} aria-hidden="true">${band ? html`<span class="band" style=${`--range-start:${band.start}%;--range-end:${band.end}%`}></span>` : nothing}</span><span class="high">${high == null ? "—" : `${format(high)}°`}</span></span>

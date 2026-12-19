@@ -24,7 +24,7 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
   @state() private lightsOffFailed = false;
   static styles = [lumaTokens, css`
     .heading { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:10px; align-items:center; width:100%; padding:8px 2px 5px; box-sizing:border-box; border:0; color:inherit; background:transparent; font:inherit; text-align:left; }
-    .heading.interactive{cursor:pointer;border-radius:12px;transition:color .16s ease,background .16s ease,transform .16s ease}.heading.interactive:hover{color:var(--luma-accent);background:color-mix(in srgb,var(--luma-accent) 5%,transparent);transform:translateX(2px)}
+    .heading.interactive{cursor:pointer;border-radius:12px;transition:color .16s ease}.heading.interactive:is(:hover,:focus-visible){color:var(--luma-accent)}.heading.interactive:is(:hover,:focus-visible) .arrow{color:var(--luma-accent);opacity:1}
     .icon { display:grid; place-items:center; width:30px; height:30px; border-radius:10px; color:var(--luma-accent); background:color-mix(in srgb,var(--luma-accent) 10%,transparent); }
     ha-icon { --mdc-icon-size:17px; }
     h2 { ${lumaCardTitle} margin:0; }

@@ -4,7 +4,7 @@ import { entityAreaName, entityIcon, entityName, entityState, mediaAppName, runA
 import { localize, localized } from "../localize";
 import { entityAvailable, missingLabel, presentedState } from "../presentation";
 import { HoldGesture } from "../hold-gesture";
-import { lumaCardTitle, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaHoverStyles, lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
 interface Config { type:string; entity:string; state_entity?:string; name?:string; subtitle?:string; subtitle_entity?:string; subtitle_state_map?:Record<string,string>; icon?:string; color?:string; active_color?:string; active_states?:string[]; state_map?:Record<string,string>; action_label?:string; display_as?:"light"|"media_player"|"switch"; artwork?:boolean; artwork_entity?:string; embedded_details?:boolean; compact?:boolean; variant?:"row"; wrap_value?:boolean; wrap_subtitle?:boolean; off_action?:LumaAction; tap_action?:LumaAction; hold_action?:LumaAction }
@@ -18,7 +18,7 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
   @state() private quickFailed = false;
   private press = new HoldGesture();
   private confirmTimer?:number;
-  static styles=[lumaTokens,css`
+  static styles=[lumaTokens,lumaHoverStyles,css`
     :host{display:grid;min-width:0}
     .card{align-content:center;position:relative;isolation:isolate;display:grid;grid-template-columns:46px minmax(0,1fr) auto;grid-template-areas:"icon name value" "icon subtitle action";align-items:center;gap:3px 12px;padding:16px;overflow:hidden;border:1px solid color-mix(in srgb,var(--tone) var(--border-mix),transparent);border-radius:var(--luma-radius-card);background:linear-gradient(145deg,color-mix(in srgb,var(--tone) var(--mix),var(--luma-surface)),color-mix(in srgb,var(--tone) 2%,var(--luma-surface)) 72%);box-shadow:0 13px 34px color-mix(in srgb,var(--tone) var(--shadow-mix),transparent);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
     .art-backdrop{position:absolute;z-index:-2;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(22px) saturate(1.12);opacity:.16;transform:scale(1.06);pointer-events:none}.card.has-art::after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--luma-surface) 90%,transparent),color-mix(in srgb,var(--luma-surface) 70%,transparent));pointer-events:none}
@@ -53,10 +53,10 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
       color: inherit; background: transparent; border: 0; border-radius: 10px; font: inherit;
     }
     .row button:not(:disabled) { cursor: pointer; }
-    .row button:not(:disabled):hover { background: var(--luma-hover-surface, var(--luma-border)); }
+    .row-switch:not(:disabled):hover { background: var(--luma-hover-surface, var(--luma-border)); }
     .row button:focus-visible { outline: 2px solid var(--primary-color); outline-offset: -2px; }
     .row button:disabled { opacity: .55; }
-    .row-details { gap: 9px; padding: 3px 4px; text-align: left; }
+    .row-details { gap: 9px; --luma-hover-padding-block: 6px; --luma-hover-padding-inline: 8px; text-align: left; }
     .row-details .icon { width: 30px; height: 30px; border-radius: 10px; flex: none; }
     .row-details .icon ha-icon { --mdc-icon-size: 17px; }
     .row-copy { display: grid; gap: 3px; min-width: 0; }
@@ -144,7 +144,7 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     const name = config.name || entityName(entity, config.entity);
     const status = available ? presentedState(hass, entity, config.state_map) : missingLabel(hass, entity);
     return html`<div class="row" style=${vars}>
-      <button type="button" class="row-details" ?disabled=${!entity} @click=${(event: Event) => this.moreInfo(event)}>
+      <button type="button" class="row-details hover-surface" ?disabled=${!entity} @click=${(event: Event) => this.moreInfo(event)}>
         <span class="icon" aria-hidden="true"><ha-icon icon=${config.icon || entityIcon(entity)}></ha-icon></span>
         <span class="row-copy"><span class="row-name">${name}</span>
           ${binary ? nothing : html`<span class="row-note">${status}</span>`}
