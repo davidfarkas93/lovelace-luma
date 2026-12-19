@@ -35,24 +35,19 @@ function preview(pv: number, grid: number | string, home: number, phaseReadings?
     ...Object.fromEntries((phaseReadings ?? []).map((reading, index) => [phases[index], value(reading, "W")])),
   });
   const overview = phaseReadings ? { ...config, grid_phase_entities: phases } : config;
-  const { production_today_entity, consumption_today_entity, forecast_today_entity, ...live } = overview;
   const page = document.createElement(dashboard ? "luma-dashboard-grid-card" : "luma-energy-overview-card") as LovelaceCard;
-  page.style.width = "min(1180px, calc(100vw - 32px))";
+  page.style.width = "min(1032px, calc(100vw - 32px))";
   page.style.margin = "16px auto";
   page.setConfig(dashboard ? {
     type: "custom:luma-dashboard-grid-card",
-    columns: 6, tablet_columns: 6, mobile_columns: 2, gap: 16, match_row_height: true,
+    columns: 6, tablet_columns: 6, mobile_columns: 3, gap: 12, match_row_height: true,
     items: [
-      { span: 6, tablet_span: 6, mobile_span: 2, card: { type: "custom:luma-hero-card", name: "Energia", icon: "mdi:lightning-bolt" } },
-      { span: 6, tablet_span: 6, mobile_span: 2, card: energyPreviewTabs },
-      { span: 4, tablet_span: 4, mobile_span: 2, card: { ...live, display: "dashboard" } },
-      { span: 2, tablet_span: 2, mobile_span: 2, card: { type: "custom:luma-metric-group-card", name: "Mai energia", density: "compact", items: [
-        { entity: production_today_entity, name: "Termelés", icon: "mdi:solar-power", color: "var(--warning-color)", decimals: 1 },
-        { entity: consumption_today_entity, name: "Fogyasztás", icon: "mdi:home-lightning-bolt-outline", color: "var(--primary-color)", decimals: 1 },
-        { entity: forecast_today_entity, name: "Várható termelés", icon: "mdi:weather-partly-cloudy", decimals: 1 },
-      ] } },
-      { span: 4, tablet_span: 4, mobile_span: 2, card: { type: "custom:luma-daily-report-card", energy_profile: "demo", title: "Reggeli energiaáttekintés", due_time: "08:00" } },
-      { span: 2, tablet_span: 2, mobile_span: 2, card: { type: "custom:luma-navigation-card", name: "Diagnosztika", subtitle: "Inverterállapot és műszaki adatok", icon: "mdi:tune-variant", tap_action: { action: "navigate", navigation_path: "#diagnostics" } } },
+      { span: 6, mobile_span: 3, card: { type: "custom:luma-heading-card", display: "page", heading: "Energia",
+        link: { label: "Diagnosztika", url: "#diagnostics", icon: "mdi:arrow-top-right" } } },
+      { span: 6, mobile_span: 3, card: { type: "custom:luma-daily-report-card", energy_profile: "demo", title: "Reggeli energiaáttekintés", due_time: "08:00", presentation: "hero" } },
+      { span: 6, mobile_span: 3, card: { ...energyPreviewTabs, display: "page", routes: energyPreviewTabs.routes.map((route, index) =>
+        index === 0 ? { ...route, match_paths: [location.pathname] } : index === 4 ? { url: route.url, label: "Szimulátor" } : route) } },
+      { span: 6, mobile_span: 3, card: { ...overview, display: "dashboard" } },
     ],
   } : overview);
   const fallback = hass.callWS!;
@@ -61,8 +56,10 @@ function preview(pv: number, grid: number | string, home: number, phaseReadings?
     const now = Date.now() / 1000;
     const day = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
     const completed = { id: "reading", day, started: now - 60, finished: now - 30, status: "completed", ai_status: "success",
-      facts: { day, scope: "energy_statistics", metrics: [] },
-      narrative: { summary: "A mai termelés már meghaladta a reggeli előrejelzést.", evidence_refs: [] } };
+      facts: { day, scope: "energy_statistics", assessment: "no_anomaly_found", data_quality: "complete",
+        coverage_seconds: 86_400, window_seconds: 86_400, coverage_percent: 100, metrics: [] },
+      narrative: { headline: "A termelés az otthoni fogyasztás közel felét fedezte.",
+        summary: "A tegnapi termelés az otthoni fogyasztás közel felét fedezte.", evidence_refs: [] } };
     return { schema_version: 1, policy_id: "energy:demo", energy_profile: "demo", timezone: "Europe/Budapest",
       expected_day: day, generated_at: now, due_at: now - 3600, state: "no_anomaly_found", attempt: completed, last_success: completed } as never;
   } };
@@ -73,24 +70,19 @@ const meta: Meta = { title: "Cards/Energy Overview", component: "luma-energy-ove
 export default meta;
 type Story = StoryObj;
 const dashboardRows = async (canvasElement: HTMLElement) => {
-    const page = canvasElement.querySelector("luma-dashboard-grid-card")!;
-    const surface = (name: string) => page.shadowRoot?.querySelector(name)?.shadowRoot?.querySelector('[part="surface"]');
-    await waitFor(async () => {
-      for (const [left, right] of [
-        ["luma-energy-overview-card", "luma-metric-group-card"],
-        ["luma-daily-report-card", "luma-navigation-card"],
-      ]) {
-        const rowStart = surface(left)?.getBoundingClientRect();
-        const rowEnd = surface(right)?.getBoundingClientRect();
-        if (!rowStart || !rowEnd) throw Error("Waiting for both grid surfaces");
-        if (page.clientWidth <= 599) {
-          await expect(rowEnd.top).toBeGreaterThan(rowStart.bottom);
-        } else {
-          await expect(rowEnd.top).toBeCloseTo(rowStart.top);
-          await expect(rowEnd.bottom).toBeCloseTo(rowStart.bottom);
-        }
-      }
-    });
+  const page = canvasElement.querySelector("luma-dashboard-grid-card")!;
+  const root = (name: string) => page.shadowRoot?.querySelector(name)?.shadowRoot;
+  await waitFor(async () => {
+    const headingLink = root("luma-heading-card")?.querySelector("a");
+    const reportLink = root("luma-daily-report-card")?.querySelector(".hero-details");
+    const grid = root("luma-energy-overview-card")?.querySelector(".content");
+    if (!headingLink || !reportLink || !grid) throw Error("Waiting for the heading, report and energy readings");
+    await expect(grid.querySelectorAll(".day .reading")).toHaveLength(3);
+    await expect(root("luma-route-tabs-card")?.querySelector('[aria-current="page"]')?.textContent).toContain("Áttekintés");
+    if (page.clientWidth > 540) {
+      await expect(reportLink.getBoundingClientRect().right).toBeCloseTo(headingLink.getBoundingClientRect().right);
+    }
+  });
 };
 export const Dashboard: Story = {
   render: () => preview(2.4, -240, 2_160, [540, -500, -280], true),

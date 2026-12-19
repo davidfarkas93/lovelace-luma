@@ -338,6 +338,10 @@ in `active_entities`, so list only switches that operate lighting. A control car
 single power button while its entity is known to be off. The regular control
 returns when the entity turns on.
 
+Set `display: page` on a heading to render a flat page title. An optional
+`link` accepts a `label`, `url`, and `icon`. A full-width daily report with
+`presentation: hero` can sit under this title on the same page surface.
+
 `luma-control-group-card` supports `compact: true` for icon-and-name action
 buttons without state text, useful for scene selectors in bottom sheets.
 Set `columns: 3` for six scenes in two rows, or use `columns: 6` with
@@ -450,6 +454,8 @@ navigation label) and `routes` in the same URL/label/icon/`match_paths` format.
 The active link stays visible in a horizontally scrollable row on narrow screens.
 For a short menu, set `fit_on_mobile: true` to place all links in the row and
 show only labels on phone screens.
+Set `display: page` for a short flat row of equal-width links, with compact
+labels and hidden icons on narrow cards.
 These are page links with `aria-current`, rather than in-page ARIA tabs.
 
 ```yaml

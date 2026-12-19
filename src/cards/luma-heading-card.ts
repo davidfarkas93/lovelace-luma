@@ -3,12 +3,15 @@ import { customElement, property, state } from "lit/decorators.js";
 import { lumaCardTitle, lumaTokens } from "../styles";
 import { runAction } from "../helpers";
 import { localized } from "../localize";
+import { navigateRoute, type NavigationRoute } from "../navigation";
 import { entityAvailable } from "../presentation";
 import type { HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
 interface Config {
   type: string;
   heading: string;
+  display?: "page";
+  link?: Pick<NavigationRoute, "label" | "url" | "icon">;
   icon?: string;
   description?: string;
   active_entities?: string[];
@@ -56,6 +59,12 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
       .lights-off-label { display:none; }
     }
     .arrow{color:var(--luma-muted);opacity:.72}.arrow ha-icon{--mdc-icon-size:18px}
+    .page-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; }
+    .page-heading h1 { margin:0; color:var(--primary-text-color); font-size:clamp(25px,4cqi,36px); letter-spacing:-.043em; line-height:1.15; overflow-wrap:anywhere; }
+    .page-heading a { display:inline-flex; align-items:center; gap:4px; min-height:44px; color:var(--primary-color); font-size:var(--luma-text-sm); font-weight:650; text-align:end; text-decoration:none; }
+    .page-heading a:hover { text-decoration:underline; text-underline-offset:3px; }
+    .page-heading a:focus-visible { outline:2px solid var(--primary-color); outline-offset:3px; }
+    .page-heading a ha-icon { flex:none; --mdc-icon-size:14px; }
   `];
   setConfig(config: Config) { if (!config?.heading) throw new Error("heading is required"); this.config = config; }
   getCardSize() { return 1; }
@@ -76,6 +85,13 @@ export class LumaHeadingCard extends LitElement implements LovelaceCard {
   render() {
     const { config, hass } = this;
     if (!config) return nothing;
+    if (config.display === "page") {
+      const { link } = config;
+      return html`<header class="page-heading">
+        <h1>${config.heading}</h1>
+        ${link ? html`<a href=${link.url} @click=${(event: MouseEvent) => navigateRoute(event, link.url)}>${link.label}${link.icon ? html`<ha-icon icon=${link.icon} aria-hidden="true"></ha-icon>` : nothing}</a>` : nothing}
+      </header>`;
+    }
     const ids = [...new Set(config.active_entities ?? [])];
     const active = ids.filter(id => {
       const entity = hass?.states[id];

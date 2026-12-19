@@ -5,7 +5,7 @@ import { navigateRoute, routeIsActive, type NavigationRoute } from "../navigatio
 import { lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 
-interface Config { type: string; name?: string; fit_on_mobile?: boolean; routes: NavigationRoute[] }
+interface Config { type: string; name?: string; fit_on_mobile?: boolean; display?: "page"; routes: NavigationRoute[] }
 
 @customElement("luma-route-tabs-card")
 export class LumaRouteTabsCard extends LitElement implements LovelaceCard {
@@ -26,6 +26,17 @@ export class LumaRouteTabsCard extends LitElement implements LovelaceCard {
       nav.fit { gap: 2px; }
       nav.fit a { flex: 1 1 0; min-width: 0; padding-inline: 3px; white-space: normal; text-align: center; overflow-wrap: anywhere; }
       nav.fit ha-icon { display: none; }
+    }
+    nav.page { container-type:inline-size; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; padding:0; overflow:visible; border:0; border-radius:0; background:none; }
+    nav.page a { min-width:0; padding:6px 8px; border-radius:10px; text-align:center; white-space:normal; }
+    nav.page a:is(:hover,[aria-current="page"]) { color:var(--primary-color); }
+    nav.page a:hover { background:transparent; }
+    nav.page a[aria-current="page"] { background:color-mix(in srgb,var(--primary-color) 11%,var(--luma-surface)); box-shadow:none; }
+    nav.page span { min-width:0; overflow-wrap:anywhere; }
+    nav.page ha-icon { flex:none; --mdc-icon-size:16px; }
+    @container (max-width:470px) {
+      nav.page a { font-size:11px; }
+      nav.page ha-icon { display:none; }
     }
   `];
 
@@ -56,7 +67,7 @@ export class LumaRouteTabsCard extends LitElement implements LovelaceCard {
   }
   render() {
     if (!this.config) return nothing;
-    return html`<nav class=${this.config.fit_on_mobile ? "fit" : nothing} aria-label=${this.config.name || localized(this.hass, "Section pages", "Oldalak")}>
+    return html`<nav class=${this.config.display === "page" ? "page" : this.config.fit_on_mobile ? "fit" : nothing} aria-label=${this.config.name || localized(this.hass, "Section pages", "Oldalak")}>
       ${this.config.routes.map(route => html`<a href=${route.url} aria-current=${routeIsActive(route, this.path) ? "page" : nothing}
         @click=${(event: MouseEvent) => navigateRoute(event, route.url)}>
         ${route.icon ? html`<ha-icon aria-hidden="true" icon=${route.icon}></ha-icon>` : nothing}<span>${route.label}</span>
