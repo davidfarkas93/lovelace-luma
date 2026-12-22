@@ -48,7 +48,7 @@ export class LumaStoryHost extends LitElement {
 
   render() {
     return html`
-      <div class="stage">
+      <div class="stage" part="stage">
         <div class="canvas"></div>
         ${this.calls.length
           ? html`<div class="log"><strong>Home Assistant action</strong><br>${this.calls.map((call) => html`${call.domain}.${call.service} ${JSON.stringify(call.target || call.data || {})}<br>`)}</div>`

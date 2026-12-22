@@ -222,6 +222,35 @@ clock+=46000;backRows=backRuntime.policyRows('shared',backHass);
 assert.equal(backRows.length,1,'expired cached alerts must not masquerade as fresh observations');
 assert.equal(backRows[0].reason,'backend_unavailable');
 assert.equal(backRuntime.policyRows('shared',{...backHass,connection:{}})[0].status,'loading','a new account/connection cannot reuse a prior private snapshot');
+let completeStartupWait;
+let startupCalls = 0;
+const startupWindow = {...backendWin, setTimeout: resolve => { completeStartupWait = resolve; }};
+const startupRuntime = compile('../src/attention-runtime.ts', name => name === './localize' ? localize : name === './household-context' ? household : model, {window: startupWindow});
+failBackend = false;
+let stillStarting = false;
+const startupHass = {...backHass, callWS: async command => {
+  startupCalls++;
+  if (startupCalls === 1 || stillStarting) throw {code:'attention_unavailable'};
+  return backHass.callWS(command);
+}};
+const firstRead = startupRuntime.refreshAttentionBackend(startupHass,'shared');
+await settle();
+assert.equal(startupRuntime.policyRows('shared',startupHass)[0].status,'loading','a pending first retry should not flash a data gap');
+completeStartupWait();
+await firstRead;
+assert.equal(startupCalls,2);
+assert.equal(startupRuntime.policyRows('shared',startupHass)[0].name,'Server result');
+
+stillStarting = true;
+const newConnection = {...startupHass, connection:{}};
+const failedRead = startupRuntime.refreshAttentionBackend(newConnection,'shared');
+await settle();
+assert.equal(startupRuntime.policyRows('shared',newConnection)[0].status,'loading');
+completeStartupWait();
+await failedRead;
+assert.equal(startupCalls,4,'a failed startup retry must stop');
+assert.equal(startupRuntime.policyRows('shared',newConnection)[0].status,'unavailable','persistent failures must be visible');
+assert.equal(startupRuntime.policyRows('shared',{...newConnection, locale:{language:'en'}})[0].status,'loading','a previous locale error is not current coverage');
 console.log('Attention backend: authority, fail-closed errors, freshness, locale and connection isolation passed.');
 
 const nativeRow={id:'native',key:'native',rule:'native',source:'sensor.native',name:'Native',message:'Active',scope:'home',category:'health',kind:'incident',status:'active',reason:'condition_met',tone:'warning',dismissible:true,episodeId:'episode',handling:{revision:1,snooze_override:true,snoozed_until:clock/1000+100}};

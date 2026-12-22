@@ -25,6 +25,7 @@ export async function recordAttentionHandling(hass:HomeAssistant,name:string,row
   await refreshAttentionBackend(hass,name,true);
 }
 const backend = new Map<string,{binding:string;language:string;data?:BackendResult;fetching:boolean;at:number;error:boolean;health:unknown;request?:number}>();
+const ATTENTION_STARTUP_RETRY_MS = 750;
 export async function refreshAttentionBackend(hass:HomeAssistant,name:string,force=false) {
   session(hass);const policy=window.lumaAttentionPolicies?.[name],binding=policy?.backend;
   if(!binding)return;
@@ -35,21 +36,33 @@ export async function refreshAttentionBackend(hass:HomeAssistant,name:string,for
   if(entry.fetching&&!force||!force&&entry.health===health&&Date.now()-entry.at<15000)return;
   entry.fetching=true;entry.health=health;entry.at=Date.now();const epoch=generation;
   const request=entry.request=(entry.request||0)+1;
+  const isCurrent = () => epoch === generation && backend.get(name) === entry && entry.request === request;
   try {
     if(!hass.callWS)throw Error('WebSocket unavailable');
-    const result=await hass.callWS<BackendResult>({type:'home_insights/attention',policy_id:binding.policy_id,language});
-    if(epoch!==generation||backend.get(name)!==entry||entry.request!==request)return;
+    const read = () => hass.callWS!<BackendResult>({type:'home_insights/attention',policy_id:binding.policy_id,language});
+    let result: BackendResult;
+    try {
+      result = await read();
+    } catch (error) {
+      // Home Insights can receive the first request before it has an observation.
+      if (entry.data || entry.error || (error as {code?:string})?.code !== "attention_unavailable" || !isCurrent()) throw error;
+      await new Promise<void>(resolve => window.setTimeout(resolve, ATTENTION_STARTUP_RETRY_MS));
+      if (!isCurrent()) return;
+      result = await read();
+    }
+    if(!isCurrent())return;
     if(result.schema_version!==1||result.policy_id!==binding.policy_id||!Array.isArray(result.rows)||!result.policy?.rules||typeof result.policy_hash!=='string'||!Number.isFinite(result.generated_at)||Date.now()-result.generated_at>45000||result.generated_at>Date.now()+10000||result.rows.some(r=>!r||typeof r.id!=='string'||typeof r.key!=='string'||!['active','inactive','pending','unavailable','excluded','installing','event','loading'].includes(r.status)))throw Error('Invalid backend attention snapshot');
     entry.data=result;entry.error=false;
-  } catch {if(epoch===generation&&backend.get(name)===entry&&entry.request===request)entry.error=true;}
-  finally{if(epoch===generation&&backend.get(name)===entry&&entry.request===request){entry.fetching=false;externalVersion++;changed();}}
+  } catch {if(isCurrent())entry.error=true;}
+  finally{if(isCurrent()){entry.fetching=false;externalVersion++;changed();}}
 }
 function backendRows(name:string,hass:HomeAssistant,policy:AttentionPolicy,now:number):AttentionEntry[]{
   const current=backend.get(name),valid=current?.binding===JSON.stringify(policy.backend)&&current.language===(hass.locale?.language?.startsWith('hu')?'hu':'en');
   const data=valid?current.data:undefined,expired=data&&now-data.generated_at>45000;
+  const failed = valid && current.error;
   const rows=data&&!expired?data.rows.map(row=>({...row})):[];
-  if(!data||current?.error||expired){
-    const error=!!current?.error||!!expired;
+  if(!data||failed||expired){
+    const error=!!failed||!!expired;
     rows.push({id:'attention_backend',key:'attention_backend',rule:'backend_health',source:'backend',scope:'system',category:'system',kind:'incident',status:error?'unavailable':'loading',reason:error?'backend_unavailable':'backend_loading',tone:'error',dismissible:false,name:localized(hass,'Notification monitoring','Jelzésfigyelés'),message:error?localized(hass,'The background observer could not be read. Current monitoring cannot be confirmed.','A háttérfigyelő adatai nem olvashatók. Az aktuális felügyelet nem igazolható.'):localized(hass,'Reading the background observer…','Háttérfigyelő adatainak betöltése…')});
   }
   return groupAttention(rows,data?.policy||policy,hass,now);

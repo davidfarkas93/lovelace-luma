@@ -3,11 +3,11 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
-import { activeAttention, attentionAckValue, attentionCoverageRows, attentionSummaries, type AttentionEntry } from "../attention";
+import { activeAttention, attentionAckValue, attentionCoverageRows, attentionSummaries, updateProgress, type AttentionEntry } from "../attention";
 import { AttentionSubscription, attentionPolicy, dismissAttentionNotification, policyRows, recordAttentionHandling } from "../attention-runtime";
 import { localized } from "../localize";
 import { runAction } from "../helpers";
-import { lumaCardTitle, lumaTokens } from "../styles";
+import { lumaCardTitle, lumaHoverStyles, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import "./luma-update-card";
 import type { LumaBottomSheet } from "../components/luma-bottom-sheet";
@@ -27,6 +27,16 @@ interface Config {
   panel?: boolean;
 }
 
+const UPDATE_PREVIEW_LIMIT = 3;
+const UPDATE_FILTERS = [
+  ["all", "All", "Mind"],
+  ["active", "Available", "Elérhető"],
+  ["installing", "Installing", "Telepítés alatt"],
+  ["unavailable", "Data gaps", "Adathiány"],
+  ["issues", "System alerts", "Rendszerjelzések"],
+  ["snoozed", "Snoozed", "Szüneteltetve"],
+] as const;
+
 @customElement("luma-attention-card")
 export class LumaAttentionCard extends LitElement implements LovelaceCard {
   @property({ type: Boolean }) open = false;
@@ -39,6 +49,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   private selectedHistory: AttentionEntry[]=[];
   @state() private selectedUpdateCategory?: string;
   @state() private detailsOpen = false;
+  @state() private updatesSheetMounted = false;
   @state() private limit = 50;
   @state() private saving = false;
   @state() private error = "";
@@ -48,9 +59,10 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   private listScroll = 0;
   private listScroller?: HTMLElement;
   private opener?: HTMLElement;
+  private updatesOpener?: HTMLElement;
   private subscription = new AttentionSubscription(() => this.requestUpdate());
 
-  static styles = [lumaTokens, css`
+  static styles = [lumaTokens, lumaHoverStyles, css`
     :host{display:block;min-width:0;container-type:inline-size}
     ha-card{padding:20px;border:1px solid var(--luma-border);border-radius:var(--luma-radius-card);background:var(--luma-surface);box-shadow:var(--luma-shadow)}
     ha-card.embedded{padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
@@ -83,6 +95,57 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     button:focus-visible,summary:focus-visible{outline:2px solid var(--primary-color);outline-offset:3px}
     @container(max-width:1000px){.updates{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @container(max-width:580px){ha-card{padding:16px}.updates{grid-template-columns:1fr}.header{gap:12px}.summary{width:100%}.view{flex:1 1 150px}.item{grid-template-columns:36px minmax(0,1fr) 16px;gap:10px;padding:12px}.item>.icon{width:36px;height:36px;border-radius:12px}.item>.pill{grid-column:2;justify-self:start;padding:3px 8px;font-size:10px}.item>.chevron{grid-column:3;grid-row:1}.name{font-size:13px}dl{grid-template-columns:1fr;gap:3px}dd{margin-bottom:9px}.empty{padding:26px 10px}}
+
+    .update-header {
+      display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;
+    }
+    .update-count {
+      flex-shrink:0; color:var(--primary-color); font-size:var(--luma-text-sm);
+      font-weight:var(--luma-weight-strong); font-variant-numeric:tabular-nums;
+    }
+    .update-list { margin:0; padding:0; list-style:none; }
+    .update-list > li + li { border-top:1px solid var(--luma-border); }
+    .update-line, .update-link {
+      box-sizing:border-box; width:100%; min-height:44px; border:0; background:transparent;
+      color:var(--primary-text-color); font:inherit; text-align:start; cursor:pointer;
+    }
+    .update-line {
+      display:grid; grid-template-columns:20px minmax(0, 1fr) minmax(0, 34%) 16px;
+      align-items:center; gap:10px;
+    }
+    .update-line > ha-icon:first-child { --mdc-icon-size:20px; color:var(--tone); }
+    .update-name, .update-category, .update-value {
+      display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+    }
+    .update-name { font-size:var(--luma-text-md); font-weight:var(--luma-weight-title); line-height:1.45; }
+    .update-category, .update-value, .update-meta {
+      color:var(--luma-muted); font-size:var(--luma-text-sm); line-height:1.45;
+    }
+    .update-value { text-align:end; font-variant-numeric:tabular-nums; }
+    .update-value.installing { color:var(--info-color,var(--primary-color)); }
+    .update-footer { margin-top:8px; border-top:1px solid var(--luma-border); padding-top:5px; }
+    .update-link {
+      display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--primary-color);
+      font-size:var(--luma-text-sm); font-weight:var(--luma-weight-strong);
+    }
+    .update-link ha-icon { --mdc-icon-size:18px; flex-shrink:0; }
+    .update-meta { display:flex; gap:6px 16px; flex-wrap:wrap; padding:6px 12px 0; }
+    .update-meta > span { display:inline-flex; align-items:center; gap:5px; }
+    .update-meta ha-icon { --mdc-icon-size:15px; }
+    .update-notice { display:flex; align-items:center; gap:9px; margin:0; padding:10px 12px; }
+    .update-notice ha-icon { --mdc-icon-size:19px; flex-shrink:0; }
+    .update-notice.clear ha-icon { color:var(--success-color); }
+    .update-sheet-toolbar { margin-bottom:8px; }
+    .update-sheet-toolbar .view { flex:0 1 200px; }
+    .update-sheet-list .update-name, .update-sheet-list .update-category {
+      white-space:normal; overflow-wrap:anywhere;
+    }
+    @container(max-width:520px) {
+      .update-line { grid-template-columns:20px minmax(0, 1fr) 16px; gap:0 9px; }
+      .update-line .chevron { grid-column:3; grid-row:1 / span 2; }
+      .update-value { grid-column:2; text-align:start; max-width:100%; }
+      .update-sheet-toolbar .view { flex:1 1 150px; }
+    }
   `];
 
   setConfig(config: Config) {
@@ -90,11 +153,11 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     if (config.mode && !["incidents", "updates", "diagnostics"].includes(config.mode)) throw Error("Unknown attention mode");
     this.config = { mode: "incidents", ...config };
     this.query = ""; this.filter = "active"; this.limit = 50;
-    this.detailsOpen = false; this.selected = undefined; this.selectedUpdateCategory = undefined; this.confirming = false; this.actionSent = false;
+    this.detailsOpen = false; this.updatesSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; this.confirming = false; this.actionSent = false;
   }
   getCardSize() { return 4; }
   connectedCallback() { super.connectedCallback(); this.subscription.connect(); }
-  disconnectedCallback() { super.disconnectedCallback(); this.subscription.disconnect(); this.detailsOpen = false; }
+  disconnectedCallback() { super.disconnectedCallback(); this.subscription.disconnect(); this.detailsOpen = false; this.updatesSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; }
   protected updated() { this.subscription.update(this.hass, this.config?.policy); }
   private t(en: string, hu: string) { return localized(this.hass, en, hu); }
 
@@ -163,6 +226,8 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
       adapter_unavailable: ["Home Assistant could not provide this data source.", "Nem sikerült beolvasni ezt a Home Assistant adatforrást."],
       covered_by_stronger_rule: ["A more severe alert already covers this condition.", "Ezt az állapotot már lefedi egy súlyosabb jelzés."],
       policy_unavailable: ["The monitoring configuration could not be loaded.", "A felügyeleti beállításokat nem sikerült betölteni."],
+      backend_loading: ["Reading the background observer…", "Háttérfigyelő adatainak betöltése…"],
+      backend_unavailable: ["The background observer could not be read.", "A háttérfigyelő adatai nem olvashatók."],
     };
     return labels[row.reason] ? this.t(...labels[row.reason]) : row.reason;
   }
@@ -177,8 +242,9 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     return String(a?.release_summary || `${a?.installed_version || "—"} → ${a?.latest_version || "—"}`);
   }
   private sheet(){return this.renderRoot.querySelector<LumaBottomSheet>("luma-bottom-sheet")}
+  private get compactUpdates() { return this.config?.mode === "updates" && !this.config.panel; }
   private scrollContainer() {
-    if(this.config?.panel)return this.sheet()?.shadowRoot?.querySelector<HTMLElement>(".content") || undefined;
+    if(this.config?.panel || this.compactUpdates)return this.sheet()?.shadowRoot?.querySelector<HTMLElement>(".content") || undefined;
     for(let node:HTMLElement | undefined=this;node;){
       if(node.scrollHeight>node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))return node;
       const root=node.getRootNode();
@@ -189,7 +255,12 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   private back() {
     if(this.saving)return;
     this.selected=undefined;this.selectedUpdateCategory=undefined;this.confirming=false;this.actionSent=false;this.feedback="";this.error="";
-    void this.updateComplete.then(()=>{this.listScroller?.scrollTo({top:this.listScroll});this.opener?.focus({preventScroll:true});});
+    void this.updateComplete.then(()=>{
+      this.listScroller?.scrollTo({top:this.listScroll});
+      const target = this.compactUpdates && !this.opener?.closest(".update-sheet-list")
+        ? this.renderRoot.querySelector<HTMLElement>(".update-sheet-toolbar input") : this.opener;
+      target?.focus({preventScroll:true});
+    });
   }
   private close() {
     if(this.saving)return;
@@ -201,7 +272,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     this.selectedSnapshot={...row};
     this.selectedHistory=this.hass&&this.config?policyRows(this.config.policy,this.hass).filter(r=>r.key===row.key&&r.episodeId).map(r=>({...r})):[];
     this.opener=event.currentTarget as HTMLElement;this.listScroller=this.scrollContainer();this.listScroll=this.listScroller?.scrollTop || 0;
-    this.selected=row.id;this.selectedUpdateCategory=row.kind==="update"?row.category:undefined;this.error="";this.feedback="";this.confirming=false;this.actionSent=false;this.detailsOpen=true;
+    this.selected=row.id;this.selectedUpdateCategory=row.kind==="update"&&!this.compactUpdates?row.category:undefined;this.error="";this.feedback="";this.confirming=false;this.actionSent=false;this.detailsOpen=true;
     void this.updateComplete.then(()=>{this.listScroller?.scrollTo({top:0});(this.sheet()?.shadowRoot?.querySelector('button[aria-label]') as HTMLElement | null)?.focus({preventScroll:true});});
   }
   private async snooze(row:AttentionEntry, days:number) {
@@ -278,31 +349,35 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     </div>`;
   }
   private updateCard(row:AttentionEntry) {
-    return html`<luma-update-card .hass=${this.hass} ${ref(node=>{
+    return html`<luma-update-card .hass=${this.hass} .embedded=${this.compactUpdates} ${ref(node=>{
       const card=node as HTMLElement & LovelaceCard;
       if(card && card.dataset.entity!==row.source){card.setConfig({type:"custom:luma-update-card",entity:row.source});card.dataset.entity=row.source;}
     })}></luma-update-card>`;
   }
   private details(row: AttentionEntry, all:AttentionEntry[]) {
     const policy = attentionPolicy(this.config?.policy);
-    const description = this.description(row), explanation = this.reason(row);
+    const updateDetail = this.compactUpdates && row.kind === "update";
+    const description = updateDetail && (row.status === "active" || row.status === "installing")
+      ? String(this.hass?.states[row.source]?.attributes.release_summary || "") : this.description(row);
+    const explanation = this.reason(row);
     const members=all.filter(item=>item.key===row.key && ["active","installing"].includes(item.status));
+    const updateMembers = updateDetail ? members.filter(item => item.source === row.source) : members;
     const handling=members.length?members:row.episodeId?[row]:this.selectedHistory.map(r=>({...r,canHandle:false}));
     const canSnooze=row.handling?members.length>0&&members.every(r=>r.canHandle):!!policy?.acknowledgements_entity;
     const notifications=row.relatedNotifications || (row.notificationId ? [{id:row.notificationId,title:row.name,message:row.message}] : []);
     return html`<div class="detail">
       <div class="detail-status"><span class="pill" style=${`--tone:${this.tone(row)}`}>${this.status(row)}</span>${row.snoozedUntil ? html`<span class="muted">${this.t("Until", "Eddig")}: ${new Date(row.snoozedUntil * 1000).toLocaleString(this.hass?.locale?.language)}</span>` : nothing}</div>
-      <p class="detail-message">${description}</p>
-      ${row.kind === "update" && members.length ? html`<div class="members">${repeat(members,member=>member.source,member=>this.updateCard(member))}</div>` : nothing}
+      ${description ? html`<p class="detail-message">${description}</p>` : nothing}
+      ${row.kind === "update" && updateMembers.length ? html`<div class="members">${repeat(updateMembers,member=>member.source,member=>this.updateCard(member))}</div>` : nothing}
       ${row.context?.length ? html`<div class="context">${row.context.map(item=>item.entity ? html`<button class="context-item" @click=${()=>runAction(this,this.hass!,{action:"more-info"},item.entity)}><span>${item.label}</span><strong>${item.value}</strong></button>` : html`<div class="context-item"><span>${item.label}</span><strong>${item.value}</strong></div>`)}</div>` : nothing}
-      ${description !== explanation ? html`<p class="explanation">${explanation}</p>` : nothing}
+      ${!updateDetail && description !== explanation ? html`<p class="explanation">${explanation}</p>` : nothing}
       ${row.completion ? html`<div class="actions"><button class="action" ?disabled=${this.saving || this.actionSent} @click=${()=>this.confirming=true}><ha-icon icon="mdi:check-circle-outline"></ha-icon>${row.completion.label}</button></div>` : nothing}
       ${this.confirming && row.completion ? html`<div class="confirmation" role="group" aria-label=${row.completion.label}><p>${row.completion.confirmation}</p><div class="actions"><button class="action" ?disabled=${this.saving} @click=${()=>this.complete(row)}>${this.t("Confirm", "Megerősítés")}</button><button class="action secondary" ?disabled=${this.saving} @click=${()=>this.confirming=false}>${this.t("Cancel", "Mégse")}</button></div>${this.error ? html`<p class="error" role="alert">${this.error}</p>` : nothing}</div>` : nothing}
       ${this.actionSent ? html`<p class="muted" role="status">${this.t("Action sent. The source state determines whether the task is still active.","A művelet elküldve. A feladat fennállását a forrás állapota határozza meg.")}</p>` : nothing}
       <div class="actions">
         ${row.notificationId ? html`<button class="action" ?disabled=${this.saving} @click=${() => this.dismissNotification(row)}><ha-icon icon="mdi:bell-remove-outline"></ha-icon>${this.t("Dismiss in Home Assistant", "Törlés a Home Assistantból")}</button>` : nothing}
         ${row.path && row.path !== policy?.diagnostics_path ? html`<button class="action" @click=${() => runAction(this, this.hass!, { action: "navigate", navigation_path: row.path! })}><ha-icon icon="mdi:arrow-top-right"></ha-icon>${this.t("Open related dashboard", "Kapcsolódó oldal megnyitása")}</button>` : nothing}
-        ${this.hass?.states[row.source] && members.length <= 1 ? html`<button class="action secondary" @click=${() => runAction(this, this.hass!, { action: "more-info" }, row.source)}><ha-icon icon="mdi:chart-timeline-variant"></ha-icon>${this.t("Entity & history", "Entitás és előzmények")}</button>` : nothing}
+        ${this.hass?.states[row.source] && (updateDetail || members.length <= 1) ? html`<button class="action secondary" @click=${() => runAction(this, this.hass!, { action: "more-info" }, row.source)}><ha-icon icon="mdi:chart-timeline-variant"></ha-icon>${this.t("Entity & history", "Entitás és előzmények")}</button>` : nothing}
         ${row.dismissible && row.tone !== "error" && !row.snoozedUntil && canSnooze ? html`<button class="action secondary" ?disabled=${this.saving} @click=${()=>this.snooze(row,1)}>${this.t("Remind me tomorrow", "Emlékeztess holnap")}</button><button class="action secondary" ?disabled=${this.saving} @click=${()=>this.snooze(row,7)}>${this.t("Snooze for 7 days", "Szüneteltetés 7 napra")}</button>` : nothing}
         ${row.snoozedUntil && canSnooze ? html`<button class="action" ?disabled=${this.saving} @click=${() => this.unsnooze(row)}><ha-icon icon="mdi:bell-ring-outline"></ha-icon>${this.t("Show alert again", "Jelzés visszaállítása")}</button>` : nothing}
       </div>
@@ -322,11 +397,144 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     </div>`;
   }
 
+  private openUpdates(event: Event, row?: AttentionEntry) {
+    this.updatesOpener = event.currentTarget as HTMLElement;
+    this.query = "";
+    this.setFilter("all");
+    this.updatesSheetMounted = true;
+    this.detailsOpen = true;
+    if (row) this.select(row, event);
+    else void this.updateComplete.then(() => this.sheet()?.restoreScrollPosition(0));
+  }
+
+  private finishClosingUpdates() {
+    if (!this.updatesSheetMounted) return;
+    this.updatesSheetMounted = false;
+    this.close();
+    const target = this.updatesOpener?.isConnected ? this.updatesOpener
+      : this.renderRoot.querySelector<HTMLElement>(".update-link") || this.renderRoot.querySelector<HTMLElement>(".update-header");
+    target?.focus({preventScroll:true});
+    this.updatesOpener = undefined;
+  }
+
+  private updateLine(row: AttentionEntry, preview = false) {
+    const active = row.kind === "update" && row.status === "active" && !row.snoozedUntil;
+    const installing = row.kind === "update" && row.status === "installing" && !row.snoozedUntil;
+    const attributes = this.hass?.states[row.source]?.attributes;
+    const version = attributes?.installed_version && attributes.latest_version
+      ? `${attributes.installed_version} → ${attributes.latest_version}` : attributes?.latest_version;
+    const progress = installing ? updateProgress(attributes) : undefined;
+    const value = active && version ? String(version) : progress !== undefined ? `${this.status(row)} · ${progress}%` : this.status(row);
+    const category = row.kind === "update" ? row.message : this.kind(row);
+    const icon = row.status === "unavailable" ? "mdi:cloud-question-outline" : installing ? "mdi:progress-download" : this.icon(row);
+    return html`<li><button class="update-line hover-surface" style=${`--tone:${this.tone(row)}`}
+      @click=${(event: Event) => preview ? this.openUpdates(event, row) : this.select(row, event)}>
+      <ha-icon icon=${icon} aria-hidden="true"></ha-icon>
+      <span class="copy"><span class="update-name">${row.name}</span><span class="update-category">${category}</span></span>
+      <span class=${`update-value ${installing ? "installing" : ""}`}>${value}</span>
+      <ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
+    </button></li>`;
+  }
+
+  private updateNotice(label: string, icon: string, clear = false) {
+    return html`<p class=${`muted update-notice ${clear ? "clear" : ""}`} role="status"><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${label}</p>`;
+  }
+
+  private updateFilter(row: AttentionEntry): Exclude<typeof UPDATE_FILTERS[number][0], "all"> {
+    if (row.snoozedUntil) return "snoozed";
+    if (row.status === "unavailable") return "unavailable";
+    if (row.kind !== "update") return "issues";
+    return row.status === "installing" ? "installing" : "active";
+  }
+
+  private updatesList(rows: AttentionEntry[], counts: Record<typeof UPDATE_FILTERS[number][0], number>) {
+    const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+    const query = normalize(this.query.trim());
+    const filter = this.filter;
+    const filtered = rows.filter(row => {
+      if (filter !== "all" && this.updateFilter(row) !== filter) return false;
+      const attributes = this.hass?.states[row.source]?.attributes;
+      return !query || normalize([row.name, row.source, row.message, row.category, attributes?.installed_version, attributes?.latest_version].join(" ")).includes(query);
+    });
+    const searchLabel = this.t("Search updates", "Frissítések keresése");
+    return html`<div ?hidden=${!!this.selected}>
+      <div class="toolbar update-sheet-toolbar">
+        <label class="field search"><ha-icon icon="mdi:magnify" aria-hidden="true"></ha-icon>
+          <input type="search" aria-label=${searchLabel} placeholder=${searchLabel} .value=${this.query}
+            @input=${(event: Event) => { this.query = (event.target as HTMLInputElement).value; this.limit = 50; }}>
+        </label>
+        <label class="field view"><ha-icon icon="mdi:filter-variant" aria-hidden="true"></ha-icon>
+          <select aria-label=${this.t("Status filter", "Állapotszűrő")} @change=${(event: Event) => this.setFilter((event.target as HTMLSelectElement).value)}>
+            ${UPDATE_FILTERS.filter(([key]) => counts[key] || key === "all" || key === filter).map(([key, en, hu]) =>
+              html`<option value=${key} .selected=${filter === key}>${this.t(en, hu)} (${counts[key]})</option>`)}
+          </select>
+        </label>
+      </div>
+      ${filtered.length ? html`<ul class="update-list update-sheet-list">${repeat(filtered.slice(0, this.limit), row => row.id, row => this.updateLine(row))}</ul>`
+        : this.updateNotice(this.t("No results", "Nincs találat"), "mdi:magnify")}
+      ${filtered.length > this.limit ? html`<button class="action secondary more" @click=${() => this.limit += 50}>${this.t("Show more", "Továbbiak")} (${filtered.length - this.limit})<ha-icon icon="mdi:chevron-down"></ha-icon></button>` : nothing}
+    </div>`;
+  }
+
+  private renderUpdates(relevant: AttentionEntry[], loading: boolean, title: string) {
+    const buckets: Record<ReturnType<LumaAttentionCard["updateFilter"]>, AttentionEntry[]> = {
+      installing: [], active: [], issues: [], unavailable: [], snoozed: [],
+    };
+    const collator = new Intl.Collator(this.hass?.locale?.language, { numeric: true, sensitivity: "base" });
+    for (const row of relevant) {
+      if (row.status === "active" || row.status === "installing" || row.status === "unavailable") buckets[this.updateFilter(row)].push(row);
+    }
+    for (const bucket of Object.values(buckets)) bucket.sort((a, b) => collator.compare(a.name, b.name));
+    const { installing, active, issues, unavailable, snoozed } = buckets;
+    const rows = [...installing, ...active, ...issues, ...unavailable, ...snoozed];
+    const counts = { all: rows.length, active: active.length, installing: installing.length, unavailable: unavailable.length, issues: issues.length, snoozed: snoozed.length };
+    const preview = [...installing, ...active].slice(0, UPDATE_PREVIEW_LIMIT);
+    const selected = relevant.find(row => row.id === this.selected);
+    const icon = "mdi:package-up";
+    const checking = this.t("Checking sources…", "Adatforrások ellenőrzése…");
+    const countLabel = this.t("available", "elérhető");
+    const meta = [
+      [counts.installing, this.t("installing", "telepítés alatt"), "mdi:progress-download"],
+      [counts.issues, this.t(counts.issues === 1 ? "system alert" : "system alerts", "rendszerjelzés"), "mdi:alert-outline"],
+      [counts.unavailable, this.t(counts.unavailable === 1 ? "data gap" : "data gaps", "adathiány"), "mdi:cloud-question-outline"],
+      [counts.snoozed, this.t("snoozed", "szüneteltetve"), "mdi:bell-sleep-outline"],
+    ].filter(([count]) => count);
+
+    return html`<ha-card class=${this.config?.embedded ? "embedded" : ""}>
+      <div class="update-header" tabindex="-1">
+        ${!this.config?.embedded ? html`<div class="header-main"><span class="icon"><ha-icon icon=${icon} aria-hidden="true"></ha-icon></span><div class="title">${title}</div></div>` : nothing}
+        ${counts.active ? html`<span class="update-count">${counts.active} ${countLabel}</span>` : nothing}
+      </div>
+      ${preview.length ? html`<ul class="update-list">${repeat(preview, row => row.id, row => this.updateLine(row, true))}</ul>`
+        : loading ? this.updateNotice(checking, "mdi:progress-clock")
+        : counts.unavailable ? this.updateNotice(this.t("Some sources could not be checked.", "Néhány forrás állapota nem ismert."), "mdi:cloud-question-outline")
+        : this.updateNotice(this.t("No new updates reported", "Nincs elérhető frissítés"), "mdi:check-circle-outline", true)}
+      ${rows.length ? html`<div class="update-footer">
+        ${meta.length || (loading && preview.length) ? html`<div class="update-meta">${meta.map(([count, label, statusIcon]) =>
+          html`<span><ha-icon icon=${statusIcon} aria-hidden="true"></ha-icon>${count} ${label}</span>`)}
+          ${loading && preview.length ? html`<span role="status">${checking}</span>` : nothing}</div>` : nothing}
+        <button class="update-link hover-surface" @click=${(event: Event) => this.openUpdates(event)}>
+          ${this.t("View updates", "Frissítések megnyitása")}<ha-icon icon="mdi:arrow-right" aria-hidden="true"></ha-icon>
+        </button>
+      </div>` : nothing}
+    </ha-card>
+    <luma-bottom-sheet .open=${this.detailsOpen}
+      .heading=${this.selected ? selected?.name || this.t("Update status changed", "A frissítés állapota megváltozott") : title}
+      .subtitle=${selected ? selected.kind === "update" ? selected.message : this.kind(selected) : loading ? checking : ""}
+      .backLabel=${this.selected ? this.t("Back to updates", "Vissza a frissítésekhez") : ""} .icon=${selected ? this.icon(selected) : icon}
+      .maxWidth=${720} .closeLabel=${this.t("Close", "Bezárás")}
+      @sheet-back=${this.back} @sheet-dismiss=${() => { if (!this.saving) this.detailsOpen = false; }} @sheet-closed=${this.finishClosingUpdates}>
+      ${this.updatesSheetMounted ? html`${this.updatesList(rows, counts)}
+        ${this.selected ? selected ? this.details(selected, relevant) : this.updateNotice(this.t("This item is no longer reported.", "A forrás már nem jelez ilyen tételt."), "mdi:information-outline") : nothing}` : nothing}
+    </luma-bottom-sheet>`;
+  }
+
   render() {
     if (!this.hass || !this.config) return nothing;
     const mode = this.config.mode;
     const all = filterDashboardAttention(policyRows(this.config.policy, this.hass), this.config.rules).filter(row => !this.config?.scope || row.scope === this.config.scope || row.scope === "system");
     const relevant = attentionCoverageRows(all.filter(row => mode === "diagnostics" || (mode === "updates" ? row.kind === "update" || row.scope === "system" : row.kind !== "update")), this.hass);
+    if (this.compactUpdates) return this.renderUpdates(relevant, relevant.some(row => row.status === "loading"), this.config.title || this.t("Available updates", "Elérhető frissítések"));
     const loading = all.some(row=>row.status==="loading");
     const active = activeAttention(relevant), missing = relevant.filter(row => row.status === "unavailable");
     const snoozed = new Set(relevant.filter(row => row.snoozedUntil).map(row => row.key)).size;

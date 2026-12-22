@@ -40,6 +40,61 @@ type Story=StoryObj<Args>;
 export const Coverage:Story={};
 export const Mobile:Story={args:{width:358}};
 export const Updates:Story={args:{config:{policy:"demo",mode:"updates"}}};
+const homelabUpdates: AttentionPolicy = {
+  version: 1,
+  revision: "Homelab preview",
+  rules: [],
+  updates: {
+    enabled: true,
+    groups: [
+      { id: "firmware", name: "Firmware", platforms: ["esphome"] },
+      { id: "software", name: "Szoftver", platforms: ["hacs", "komodo"] },
+    ],
+  },
+};
+window.lumaAttentionPolicies["demo-homelab-updates"] = homelabUpdates;
+const updateFixture = (friendly_name: string, platform = "komodo", state = "on"): EntityDefinition => ({
+  state, platform, attributes: { friendly_name, installed_version: "2.14.0", latest_version: "2.15.1", supported_features: 1 },
+});
+const busyUpdates: Record<string, EntityDefinition> = {
+  "update.backup": updateFixture("Átjáró a biztonsági mentésekhez és a távoli tárolóhoz", "esphome"),
+  "update.gateway": updateFixture("Adatgyűjtő átjáró", "esphome"),
+  "update.media_indexer": { state: "on", platform: "komodo", attributes: {
+    friendly_name: "Médiaindexelő", installed_version: "4.6.1", latest_version: "4.7.0", in_progress: 42, supported_features: 1,
+  } },
+  "update.history": updateFixture("Naplózási szolgáltatás", "komodo", "unavailable"),
+  "update.media": updateFixture("Médiakiszolgáló", "komodo", "unavailable"),
+  "update.metrics": updateFixture("Mérési adatok tárolója", "komodo", "unavailable"),
+  ...Object.fromEntries(Array.from({ length: 60 }, (_, index) =>
+    [`update.worker_${index}`, updateFixture(`Háttérszolgáltatás ${index + 1}`)])),
+};
+const homelabConfig = { policy: "demo-homelab-updates", mode: "updates" };
+export const HomelabUpdates: Story = {
+  args: { config: homelabConfig, entities: busyUpdates },
+  globals: { locale: "hu" },
+  parameters: { layout: "fullscreen" },
+  render: args => html`
+    <style>
+      .homelab-updates-preview {
+        color-scheme:dark; color:#e7edf4; --primary-text-color:#e7edf4; --secondary-text-color:#a6b5c5;
+        --primary-background-color:#0d141d; --ha-card-background:#162431; --card-background-color:#162431;
+        --primary-color:#5bb7ff; --info-color:#81c7ff; --success-color:#72c6a9; --warning-color:#e7ba6c;
+        --error-color:#f19496; background:var(--primary-background-color); box-sizing:border-box;
+        min-height:100vh; display:grid; justify-items:center; align-content:start; padding:24px 16px;
+      }
+      .homelab-updates-preview luma-story-host { width:min(100%,var(--preview-width,1050px)); }
+      .homelab-updates-preview luma-story-host::part(stage) { padding:0; border:0; box-shadow:none; }
+    </style>
+    <div class="homelab-updates-preview">${renderCard("custom:luma-attention-card", args.config, args.entities, args.width)}</div>`,
+};
+export const HomelabUpdatesMobile: Story = {
+  ...HomelabUpdates,
+  args: { ...HomelabUpdates.args, width: 358 },
+};
+export const UpdatesMissingData: Story = {
+  ...HomelabUpdates,
+  args: { config: homelabConfig, entities: { "update.history": busyUpdates["update.history"] } },
+};
 export const Incidents:Story={args:{config:{policy:"demo",mode:"incidents"}}};
 export const MissingPolicy:Story={args:{config:{policy:"not-registered",mode:"diagnostics"}}};
 export const NativeNotification:Story={args:{config:{policy:"demo-notifications",mode:"incidents"},entities:{},width:620}};

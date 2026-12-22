@@ -103,8 +103,10 @@ and presentation metadata; the client only groups/renders rows and performs conf
 user actions. Existing card `attention_policy`/`policy` references stay the same.
 Keep the household binding locally too when its editor must remain usable before the
 first backend read. A backend-bound policy never falls back to browser evaluation:
-loading, errors and expired observations are visible. Private cache data is reset
-between HA connections and locales. Standalone browser policies remain supported.
+loading, errors and expired observations are visible. If the first read reports
+that the observer is unavailable, the client stays in the checking state for
+one retry. Private cache data is reset between HA connections and locales.
+Standalone browser policies remain supported.
 
 Luma **0.49 + Home Insights 0.3** adds durable handling inside the existing detail
 surface: report a user-performed fix, add a plain-text note and read
@@ -708,7 +710,8 @@ demonstrate full-width VM and update grids and combined compute metrics.
 - Metric cards accept `secondary_tap_action`, e.g. `{ action: more-info, entity:
   sensor.cpu_temperature }`. Secondary clicks do not trigger the main card action.
   Without this option, existing secondary text remains non-interactive.
-- Discovery mode `infrastructure-updates` uses the shared `luma-update-card` and
+- Discovery mode `infrastructure-updates` uses the compact update list when
+  `attention_policy` is set. Label-based discovery uses `luma-update-card` and
   accepts `columns`, `tablet_columns`, `mobile_columns` (all default to 1).
   Installing items remain visible, including numeric `in_progress: 0`.
 - Rack cooling uses a horizontal summary/metrics layout when its available width
@@ -1460,6 +1463,11 @@ heading and surface. Discovery cards use this presentation automatically.
 Nonzero summary pills provide quick status filters in diagnostics; source/rule
 IDs and policy revision live in the detail sheet's expandable Technical details
 section. Data gaps stay distinct from active alerts, including in empty states.
+
+Use `mode: updates` for the standalone maintenance card. It shows the available
+count and up to three updates, with installs in progress first. The full list
+opens in a searchable sheet with status filters. Select an update to see its
+release details and confirm installation where Home Assistant supports it.
 
 Home Assistant persistent notifications have a native **Dismiss in Home Assistant**
 action in the Home summary and detail sheet. It calls `persistent_notification.dismiss`

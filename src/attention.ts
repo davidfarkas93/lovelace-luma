@@ -82,6 +82,13 @@ export const attentionAckMap = (raw = ""): Record<string, number> => Object.from
 }));
 const available = (e?: HassEntity) => !!e && !["", "unknown", "unavailable"].includes(e.state) && e.attributes.restored !== true;
 export const updateInstalling = (e: HassEntity) => e.attributes.in_progress === true || (typeof e.attributes.in_progress === "number" && e.attributes.in_progress >= 0);
+
+export function updateProgress(attributes?: HassEntity["attributes"]): number | undefined {
+  const raw = attributes?.update_percentage ?? attributes?.in_progress;
+  if (typeof raw !== "number" && (typeof raw !== "string" || !raw.trim())) return undefined;
+  const percentage = Number(raw);
+  return Number.isFinite(percentage) ? Math.round(Math.max(0, Math.min(100, percentage))) : undefined;
+}
 /** HA UpdateEntityFeature.INSTALL. An advertised update may be informational only. */
 export const updateCanInstall = (e?:HassEntity):boolean => !!e && e.state === "on" && !e.attributes.restored && Boolean(Number(e.attributes.supported_features) & 1) && typeof e.attributes.latest_version === "string" && !!e.attributes.latest_version.trim() && !["unknown","unavailable"].includes(e.attributes.latest_version) && !updateInstalling(e);
 const normal = (v: unknown) => String(v ?? "").trim().toLowerCase();
