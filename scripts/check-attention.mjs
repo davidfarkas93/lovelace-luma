@@ -157,6 +157,26 @@ assert.equal(model.attentionOverview(rows,hass).loading,true);
 rows=model.attentionSnapshot(hass,policy,{registry:hass.entities,readiness:{registry:'error'}},clock);
 assert.ok(rows.some(row=>row.source==='binary_sensor.boiler_fault'&&row.status==='active'),'a failed metadata refresh cannot hide a known safety fault');
 assert.ok(rows.some(row=>row.source==='registry'&&row.status==='unavailable'),'cached metadata still exposes incomplete coverage');
+
+const incident = rows.find(row=>row.source==='binary_sensor.boiler_fault');
+const update = rows.find(row=>row.source==='update.shelly_new');
+const sourceGap = rows.find(row=>row.source==='registry');
+const monitoring = model.monitoringOverview([
+ {...incident, id:'warning', key:'w', name:'A warning', tone:'warning'},
+ incident,
+ {...incident, id:'another-member'},
+ {...incident, id:'snoozed', key:'s', tone:'warning', snoozedUntil:clock/1000+60},
+ update,
+ sourceGap,
+ {...sourceGap, id:'duplicate-gap', rule:'another-rule'},
+ {...sourceGap, id:'loading', source:'adapter:repairs', status:'loading'},
+], hass);
+assert.deepEqual([...monitoring.incidents.map(row=>row.id)], ['another-member','warning'], 'monitoring groups incident members, ranks critical incidents first and leaves updates to maintenance');
+assert.equal(monitoring.gaps.length,1);
+assert.equal(monitoring.gaps[0].affectedRules.length,2);
+assert.equal(monitoring.snoozed,1);
+assert.equal(monitoring.checking,true);
+assert.ok(monitoring.sources.some(row=>row.id===update.id));
 // Human Repairs: supported translations and placeholders, not source codes.
 const repairExternal={repairs:{issues:[{domain:'marketplace',issue_id:'restart',translation_key:'restart_required',translation_placeholders:{name:'Komodo Integration'}}]},repairTranslations:{'component.marketplace.issues.restart_required.title':'Restart required: {name}','component.marketplace.issues.restart_required.description':'Restart to finish installing {name}.'}};
 const repair=model.attentionSnapshot(hass,policy,repairExternal,clock).find(row=>row.kind==='repair');

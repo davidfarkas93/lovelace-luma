@@ -1469,6 +1469,14 @@ count and up to three updates, with installs in progress first. The full list
 opens in a searchable sheet with status filters. Select an update to see its
 release details and confirm installation where Home Assistant supports it.
 
+Use `mode: monitoring` for a single card for active incidents and source coverage.
+The card previews up to three incidents with critical ones first and links to a
+sheet with Active, Data gaps and All sources views. All sources can be filtered
+by monitoring state, including snoozed and excluded sources. Use `scope` to
+limit both the card and the sheet while retaining system-wide source failures.
+Set `embedded: true` to use the same list inside an existing hash-driven Luma
+popup and preserve links to it from other dashboards.
+
 Home Assistant persistent notifications have a native **Dismiss in Home Assistant**
 action in the Home summary and detail sheet. It calls `persistent_notification.dismiss`
 for that notification ID and refreshes the shared list immediately. These notices

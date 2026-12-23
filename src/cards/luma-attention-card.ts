@@ -3,7 +3,7 @@ import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { ref } from "lit/directives/ref.js";
 import { repeat } from "lit/directives/repeat.js";
-import { activeAttention, attentionAckValue, attentionCoverageRows, attentionSummaries, updateProgress, type AttentionEntry } from "../attention";
+import { activeAttention, attentionAckValue, attentionCoverageRows, attentionSummaries, monitoringOverview, updateProgress, type AttentionEntry } from "../attention";
 import { AttentionSubscription, attentionPolicy, dismissAttentionNotification, policyRows, recordAttentionHandling } from "../attention-runtime";
 import { localized } from "../localize";
 import { runAction } from "../helpers";
@@ -19,7 +19,7 @@ interface Config {
   policy: string;
   scope?: string;
   rules?: string[];
-  mode?: "incidents" | "updates" | "diagnostics";
+  mode?: "incidents" | "updates" | "diagnostics" | "monitoring";
   title?: string;
   /** The containing popup already supplies the surface and heading. */
   embedded?: boolean;
@@ -36,6 +36,20 @@ const UPDATE_FILTERS = [
   ["issues", "System alerts", "Rendszerjelzések"],
   ["snoozed", "Snoozed", "Szüneteltetve"],
 ] as const;
+const MONITORING_PREVIEW_LIMIT = 3;
+const SOURCE_FILTERS = [
+  ["all", "Any status", "Minden állapot"],
+  ["active", "Needs attention", "Figyelmet kér"],
+  ["updates", "Updates", "Frissítések"],
+  ["unavailable", "Data gaps", "Adathiány"],
+  ["snoozed", "Snoozed", "Szüneteltetve"],
+  ["excluded", "Excluded", "Kizárva"],
+  ["inactive", "Clear", "Rendben"],
+  ["pending", "Waiting", "Megfigyelés alatt"],
+  ["loading", "Checking", "Ellenőrzés alatt"],
+  ["event", "Events", "Események"],
+] as const;
+const normalizeSearch = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 
 @customElement("luma-attention-card")
 export class LumaAttentionCard extends LitElement implements LovelaceCard {
@@ -44,12 +58,13 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   @state() private config?: Config;
   @state() private query = "";
   @state() private filter = "active";
+  @state() private monitoringView: "incidents" | "gaps" | "sources" = "incidents";
   @state() private selected?: string;
   private selectedSnapshot?: AttentionEntry;
   private selectedHistory: AttentionEntry[]=[];
   @state() private selectedUpdateCategory?: string;
   @state() private detailsOpen = false;
-  @state() private updatesSheetMounted = false;
+  @state() private compactSheetMounted = false;
   @state() private limit = 50;
   @state() private saving = false;
   @state() private error = "";
@@ -59,7 +74,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   private listScroll = 0;
   private listScroller?: HTMLElement;
   private opener?: HTMLElement;
-  private updatesOpener?: HTMLElement;
+  private sheetOpener?: HTMLElement;
   private subscription = new AttentionSubscription(() => this.requestUpdate());
 
   static styles = [lumaTokens, lumaHoverStyles, css`
@@ -96,68 +111,91 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     @container(max-width:1000px){.updates{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @container(max-width:580px){ha-card{padding:16px}.updates{grid-template-columns:1fr}.header{gap:12px}.summary{width:100%}.view{flex:1 1 150px}.item{grid-template-columns:36px minmax(0,1fr) 16px;gap:10px;padding:12px}.item>.icon{width:36px;height:36px;border-radius:12px}.item>.pill{grid-column:2;justify-self:start;padding:3px 8px;font-size:10px}.item>.chevron{grid-column:3;grid-row:1}.name{font-size:13px}dl{grid-template-columns:1fr;gap:3px}dd{margin-bottom:9px}.empty{padding:26px 10px}}
 
-    .update-header {
+    .compact-header {
       display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px;
     }
-    .update-count {
+    .compact-count {
       flex-shrink:0; color:var(--primary-color); font-size:var(--luma-text-sm);
       font-weight:var(--luma-weight-strong); font-variant-numeric:tabular-nums;
     }
-    .update-list { margin:0; padding:0; list-style:none; }
-    .update-list > li + li { border-top:1px solid var(--luma-border); }
-    .update-line, .update-link {
+    .compact-list { margin:0; padding:0; list-style:none; }
+    .compact-list > li + li { border-top:1px solid var(--luma-border); }
+    .compact-line, .compact-link {
       box-sizing:border-box; width:100%; min-height:44px; border:0; background:transparent;
       color:var(--primary-text-color); font:inherit; text-align:start; cursor:pointer;
     }
-    .update-line {
+    .compact-line {
       display:grid; grid-template-columns:20px minmax(0, 1fr) minmax(0, 34%) 16px;
       align-items:center; gap:10px;
     }
-    .update-line > ha-icon:first-child { --mdc-icon-size:20px; color:var(--tone); }
-    .update-name, .update-category, .update-value {
+    .compact-line > ha-icon:first-child { --mdc-icon-size:20px; color:var(--tone); }
+    .compact-name, .compact-category, .compact-value {
       display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     }
-    .update-name { font-size:var(--luma-text-md); font-weight:var(--luma-weight-title); line-height:1.45; }
-    .update-category, .update-value, .update-meta {
+    .compact-name { font-size:var(--luma-text-md); font-weight:var(--luma-weight-title); line-height:1.45; }
+    .compact-category, .compact-value, .compact-meta {
       color:var(--luma-muted); font-size:var(--luma-text-sm); line-height:1.45;
     }
-    .update-value { text-align:end; font-variant-numeric:tabular-nums; }
-    .update-value.installing { color:var(--info-color,var(--primary-color)); }
-    .update-footer { margin-top:8px; border-top:1px solid var(--luma-border); padding-top:5px; }
-    .update-link {
+    .compact-value { text-align:end; font-variant-numeric:tabular-nums; }
+    .compact-value.installing { color:var(--info-color,var(--primary-color)); }
+    .compact-footer { margin-top:8px; border-top:1px solid var(--luma-border); padding-top:5px; }
+    .compact-link {
       display:flex; align-items:center; justify-content:space-between; gap:12px; color:var(--primary-color);
       font-size:var(--luma-text-sm); font-weight:var(--luma-weight-strong);
     }
-    .update-link ha-icon { --mdc-icon-size:18px; flex-shrink:0; }
-    .update-meta { display:flex; gap:6px 16px; flex-wrap:wrap; padding:6px 12px 0; }
-    .update-meta > span { display:inline-flex; align-items:center; gap:5px; }
-    .update-meta ha-icon { --mdc-icon-size:15px; }
-    .update-notice { display:flex; align-items:center; gap:9px; margin:0; padding:10px 12px; }
-    .update-notice ha-icon { --mdc-icon-size:19px; flex-shrink:0; }
-    .update-notice.clear ha-icon { color:var(--success-color); }
-    .update-sheet-toolbar { margin-bottom:8px; }
-    .update-sheet-toolbar .view { flex:0 1 200px; }
-    .update-sheet-list .update-name, .update-sheet-list .update-category {
+    .compact-link ha-icon { --mdc-icon-size:18px; flex-shrink:0; }
+    .compact-meta { display:flex; gap:6px 16px; flex-wrap:wrap; padding:6px 12px 0; }
+    .compact-meta > span { display:inline-flex; align-items:center; gap:5px; }
+    .compact-meta ha-icon { --mdc-icon-size:15px; }
+    .compact-notice { display:flex; align-items:center; gap:9px; margin:0; padding:10px 12px; }
+    .compact-notice ha-icon { --mdc-icon-size:19px; flex-shrink:0; }
+    .compact-notice.clear ha-icon { color:var(--success-color); }
+    .compact-sheet-toolbar { margin-bottom:8px; }
+    .compact-sheet-toolbar .view { flex:0 1 200px; }
+    .compact-sheet-list .compact-name, .compact-sheet-list .compact-category {
       white-space:normal; overflow-wrap:anywhere;
     }
+    .monitoring-flag { color:var(--tone); }
+    .monitoring-views {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+      border-bottom:1px solid var(--luma-border); margin-bottom:12px;
+    }
+    .monitoring-views button {
+      display:flex; justify-content:center; align-items:center; gap:5px; flex-wrap:wrap;
+      min-height:44px; padding:6px; border:0; border-bottom:2px solid transparent;
+      border-radius:var(--luma-radius-control) var(--luma-radius-control) 0 0;
+      background:transparent; color:var(--luma-muted); font:inherit; font-size:var(--luma-text-sm);
+      font-weight:var(--luma-weight-strong); cursor:pointer;
+    }
+    .monitoring-views button[aria-pressed=true] {
+      border-bottom-color:var(--primary-color); color:var(--primary-color);
+      background:color-mix(in srgb,var(--primary-color) 7%,transparent);
+    }
+    .monitoring-views small { font-size:inherit; font-variant-numeric:tabular-nums; }
+    .monitoring-detail h3 { margin:0 0 14px; font-size:var(--luma-text-md); overflow-wrap:anywhere; }
+    .monitoring-preview .compact-category { white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+    @container(min-width:521px) {
+      .monitoring-preview .compact-line { grid-template-columns:20px minmax(0,1fr) max-content 16px; }
+    }
     @container(max-width:520px) {
-      .update-line { grid-template-columns:20px minmax(0, 1fr) 16px; gap:0 9px; }
-      .update-line .chevron { grid-column:3; grid-row:1 / span 2; }
-      .update-value { grid-column:2; text-align:start; max-width:100%; }
-      .update-sheet-toolbar .view { flex:1 1 150px; }
+      .compact-line { grid-template-columns:20px minmax(0, 1fr) 16px; gap:0 9px; }
+      .compact-line .chevron { grid-column:3; grid-row:1 / span 2; }
+      .compact-value { grid-column:2; text-align:start; max-width:100%; }
+      .compact-sheet-toolbar .view { flex:1 1 150px; }
     }
   `];
 
   setConfig(config: Config) {
     if (!config?.policy) throw Error("Attention policy required");
-    if (config.mode && !["incidents", "updates", "diagnostics"].includes(config.mode)) throw Error("Unknown attention mode");
+    if (config.mode && !["incidents", "updates", "diagnostics", "monitoring"].includes(config.mode)) throw Error("Unknown attention mode");
     this.config = { mode: "incidents", ...config };
-    this.query = ""; this.filter = "active"; this.limit = 50;
-    this.detailsOpen = false; this.updatesSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; this.confirming = false; this.actionSent = false;
+    this.query = ""; this.filter = config.mode === "monitoring" ? "all" : "active"; this.limit = 50;
+    this.monitoringView = "incidents";
+    this.detailsOpen = false; this.compactSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; this.confirming = false; this.actionSent = false;
   }
   getCardSize() { return 4; }
   connectedCallback() { super.connectedCallback(); this.subscription.connect(); }
-  disconnectedCallback() { super.disconnectedCallback(); this.subscription.disconnect(); this.detailsOpen = false; this.updatesSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; }
+  disconnectedCallback() { super.disconnectedCallback(); this.subscription.disconnect(); this.detailsOpen = false; this.compactSheetMounted = false; this.selected = undefined; this.selectedUpdateCategory = undefined; }
   protected updated() { this.subscription.update(this.hass, this.config?.policy); }
   private t(en: string, hu: string) { return localized(this.hass, en, hu); }
 
@@ -243,8 +281,9 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   }
   private sheet(){return this.renderRoot.querySelector<LumaBottomSheet>("luma-bottom-sheet")}
   private get compactUpdates() { return this.config?.mode === "updates" && !this.config.panel; }
+  private get compactLists() { return this.compactUpdates || this.config?.mode === "monitoring"; }
   private scrollContainer() {
-    if(this.config?.panel || this.compactUpdates)return this.sheet()?.shadowRoot?.querySelector<HTMLElement>(".content") || undefined;
+    if(this.config?.panel || this.compactUpdates || (this.compactLists && !this.config?.embedded))return this.sheet()?.shadowRoot?.querySelector<HTMLElement>(".content") || undefined;
     for(let node:HTMLElement | undefined=this;node;){
       if(node.scrollHeight>node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY))return node;
       const root=node.getRootNode();
@@ -257,8 +296,8 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     this.selected=undefined;this.selectedUpdateCategory=undefined;this.confirming=false;this.actionSent=false;this.feedback="";this.error="";
     void this.updateComplete.then(()=>{
       this.listScroller?.scrollTo({top:this.listScroll});
-      const target = this.compactUpdates && !this.opener?.closest(".update-sheet-list")
-        ? this.renderRoot.querySelector<HTMLElement>(".update-sheet-toolbar input") : this.opener;
+      const target = this.compactLists && (!this.opener?.isConnected || !this.opener.closest(".compact-sheet-list"))
+        ? this.renderRoot.querySelector<HTMLElement>(".compact-sheet-toolbar input") : this.opener;
       target?.focus({preventScroll:true});
     });
   }
@@ -272,8 +311,13 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     this.selectedSnapshot={...row};
     this.selectedHistory=this.hass&&this.config?policyRows(this.config.policy,this.hass).filter(r=>r.key===row.key&&r.episodeId).map(r=>({...r})):[];
     this.opener=event.currentTarget as HTMLElement;this.listScroller=this.scrollContainer();this.listScroll=this.listScroller?.scrollTop || 0;
-    this.selected=row.id;this.selectedUpdateCategory=row.kind==="update"&&!this.compactUpdates?row.category:undefined;this.error="";this.feedback="";this.confirming=false;this.actionSent=false;this.detailsOpen=true;
-    void this.updateComplete.then(()=>{this.listScroller?.scrollTo({top:0});(this.sheet()?.shadowRoot?.querySelector('button[aria-label]') as HTMLElement | null)?.focus({preventScroll:true});});
+    this.selected=row.id;this.selectedUpdateCategory=row.kind==="update"&&!this.compactLists?row.category:undefined;this.error="";this.feedback="";this.confirming=false;this.actionSent=false;this.detailsOpen=true;
+    void this.updateComplete.then(()=>{
+      this.listScroller?.scrollTo({top:0});
+      const target = this.sheet()?.shadowRoot?.querySelector<HTMLElement>("button[aria-label]")
+        || this.renderRoot.querySelector<HTMLElement>(".monitoring-detail .back");
+      target?.focus({preventScroll:true});
+    });
   }
   private async snooze(row:AttentionEntry, days:number) {
     if(row.handling){
@@ -349,21 +393,22 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     </div>`;
   }
   private updateCard(row:AttentionEntry) {
-    return html`<luma-update-card .hass=${this.hass} .embedded=${this.compactUpdates} ${ref(node=>{
+    return html`<luma-update-card .hass=${this.hass} .embedded=${this.compactLists} ${ref(node=>{
       const card=node as HTMLElement & LovelaceCard;
       if(card && card.dataset.entity!==row.source){card.setConfig({type:"custom:luma-update-card",entity:row.source});card.dataset.entity=row.source;}
     })}></luma-update-card>`;
   }
   private details(row: AttentionEntry, all:AttentionEntry[]) {
     const policy = attentionPolicy(this.config?.policy);
-    const updateDetail = this.compactUpdates && row.kind === "update";
+    const updateDetail = this.compactLists && row.kind === "update";
     const description = updateDetail && (row.status === "active" || row.status === "installing")
       ? String(this.hass?.states[row.source]?.attributes.release_summary || "") : this.description(row);
     const explanation = this.reason(row);
     const members=all.filter(item=>item.key===row.key && ["active","installing"].includes(item.status));
     const updateMembers = updateDetail ? members.filter(item => item.source === row.source) : members;
     const handling=members.length?members:row.episodeId?[row]:this.selectedHistory.map(r=>({...r,canHandle:false}));
-    const canSnooze=row.handling?members.length>0&&members.every(r=>r.canHandle):!!policy?.acknowledgements_entity;
+    const canSnooze=(!this.compactLists || members.length > 0) &&
+      (row.handling ? members.length > 0 && members.every(r=>r.canHandle) : !!policy?.acknowledgements_entity);
     const notifications=row.relatedNotifications || (row.notificationId ? [{id:row.notificationId,title:row.name,message:row.message}] : []);
     return html`<div class="detail">
       <div class="detail-status"><span class="pill" style=${`--tone:${this.tone(row)}`}>${this.status(row)}</span>${row.snoozedUntil ? html`<span class="muted">${this.t("Until", "Eddig")}: ${new Date(row.snoozedUntil * 1000).toLocaleString(this.hass?.locale?.language)}</span>` : nothing}</div>
@@ -397,24 +442,25 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     </div>`;
   }
 
-  private openUpdates(event: Event, row?: AttentionEntry) {
-    this.updatesOpener = event.currentTarget as HTMLElement;
+  private openCompactSheet(event: Event, row?: AttentionEntry) {
+    this.sheetOpener = event.currentTarget as HTMLElement;
     this.query = "";
     this.setFilter("all");
-    this.updatesSheetMounted = true;
+    this.monitoringView = "incidents";
+    this.compactSheetMounted = true;
     this.detailsOpen = true;
     if (row) this.select(row, event);
     else void this.updateComplete.then(() => this.sheet()?.restoreScrollPosition(0));
   }
 
-  private finishClosingUpdates() {
-    if (!this.updatesSheetMounted) return;
-    this.updatesSheetMounted = false;
+  private finishClosingCompactSheet() {
+    if (!this.compactSheetMounted) return;
+    this.compactSheetMounted = false;
     this.close();
-    const target = this.updatesOpener?.isConnected ? this.updatesOpener
-      : this.renderRoot.querySelector<HTMLElement>(".update-link") || this.renderRoot.querySelector<HTMLElement>(".update-header");
+    const target = this.sheetOpener?.isConnected ? this.sheetOpener
+      : this.renderRoot.querySelector<HTMLElement>(".compact-link") || this.renderRoot.querySelector<HTMLElement>(".compact-header");
     target?.focus({preventScroll:true});
-    this.updatesOpener = undefined;
+    this.sheetOpener = undefined;
   }
 
   private updateLine(row: AttentionEntry, preview = false) {
@@ -427,17 +473,21 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     const value = active && version ? String(version) : progress !== undefined ? `${this.status(row)} · ${progress}%` : this.status(row);
     const category = row.kind === "update" ? row.message : this.kind(row);
     const icon = row.status === "unavailable" ? "mdi:cloud-question-outline" : installing ? "mdi:progress-download" : this.icon(row);
-    return html`<li><button class="update-line hover-surface" style=${`--tone:${this.tone(row)}`}
-      @click=${(event: Event) => preview ? this.openUpdates(event, row) : this.select(row, event)}>
+    return this.compactLine(row, category, value, icon, preview, installing ? "installing" : "");
+  }
+
+  private compactLine(row: AttentionEntry, description: string, value: string, icon: string, preview = false, valueClass = "") {
+    return html`<li><button class="compact-line hover-surface" style=${`--tone:${this.tone(row)}`}
+      @click=${(event: Event) => preview ? this.openCompactSheet(event, row) : this.select(row, event)}>
       <ha-icon icon=${icon} aria-hidden="true"></ha-icon>
-      <span class="copy"><span class="update-name">${row.name}</span><span class="update-category">${category}</span></span>
-      <span class=${`update-value ${installing ? "installing" : ""}`}>${value}</span>
+      <span class="copy"><span class="compact-name">${row.name}</span><span class="compact-category">${description}</span></span>
+      <span class=${`compact-value ${valueClass}`}>${value}</span>
       <ha-icon class="chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
     </button></li>`;
   }
 
   private updateNotice(label: string, icon: string, clear = false) {
-    return html`<p class=${`muted update-notice ${clear ? "clear" : ""}`} role="status"><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${label}</p>`;
+    return html`<p class=${`muted compact-notice ${clear ? "clear" : ""}`} role="status"><ha-icon icon=${icon} aria-hidden="true"></ha-icon>${label}</p>`;
   }
 
   private updateFilter(row: AttentionEntry): Exclude<typeof UPDATE_FILTERS[number][0], "all"> {
@@ -448,17 +498,16 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
   }
 
   private updatesList(rows: AttentionEntry[], counts: Record<typeof UPDATE_FILTERS[number][0], number>) {
-    const normalize = (value: string) => value.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
-    const query = normalize(this.query.trim());
+    const query = normalizeSearch(this.query.trim());
     const filter = this.filter;
     const filtered = rows.filter(row => {
       if (filter !== "all" && this.updateFilter(row) !== filter) return false;
       const attributes = this.hass?.states[row.source]?.attributes;
-      return !query || normalize([row.name, row.source, row.message, row.category, attributes?.installed_version, attributes?.latest_version].join(" ")).includes(query);
+      return !query || normalizeSearch([row.name, row.source, row.message, row.category, attributes?.installed_version, attributes?.latest_version].join(" ")).includes(query);
     });
     const searchLabel = this.t("Search updates", "Frissítések keresése");
     return html`<div ?hidden=${!!this.selected}>
-      <div class="toolbar update-sheet-toolbar">
+      <div class="toolbar compact-sheet-toolbar">
         <label class="field search"><ha-icon icon="mdi:magnify" aria-hidden="true"></ha-icon>
           <input type="search" aria-label=${searchLabel} placeholder=${searchLabel} .value=${this.query}
             @input=${(event: Event) => { this.query = (event.target as HTMLInputElement).value; this.limit = 50; }}>
@@ -470,7 +519,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
           </select>
         </label>
       </div>
-      ${filtered.length ? html`<ul class="update-list update-sheet-list">${repeat(filtered.slice(0, this.limit), row => row.id, row => this.updateLine(row))}</ul>`
+      ${filtered.length ? html`<ul class="compact-list compact-sheet-list">${repeat(filtered.slice(0, this.limit), row => row.id, row => this.updateLine(row))}</ul>`
         : this.updateNotice(this.t("No results", "Nincs találat"), "mdi:magnify")}
       ${filtered.length > this.limit ? html`<button class="action secondary more" @click=${() => this.limit += 50}>${this.t("Show more", "Továbbiak")} (${filtered.length - this.limit})<ha-icon icon="mdi:chevron-down"></ha-icon></button>` : nothing}
     </div>`;
@@ -501,19 +550,19 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     ].filter(([count]) => count);
 
     return html`<ha-card class=${this.config?.embedded ? "embedded" : ""}>
-      <div class="update-header" tabindex="-1">
+      <div class="compact-header" tabindex="-1">
         ${!this.config?.embedded ? html`<div class="header-main"><span class="icon"><ha-icon icon=${icon} aria-hidden="true"></ha-icon></span><div class="title">${title}</div></div>` : nothing}
-        ${counts.active ? html`<span class="update-count">${counts.active} ${countLabel}</span>` : nothing}
+        ${counts.active ? html`<span class="compact-count">${counts.active} ${countLabel}</span>` : nothing}
       </div>
-      ${preview.length ? html`<ul class="update-list">${repeat(preview, row => row.id, row => this.updateLine(row, true))}</ul>`
+      ${preview.length ? html`<ul class="compact-list">${repeat(preview, row => row.id, row => this.updateLine(row, true))}</ul>`
         : loading ? this.updateNotice(checking, "mdi:progress-clock")
         : counts.unavailable ? this.updateNotice(this.t("Some sources could not be checked.", "Néhány forrás állapota nem ismert."), "mdi:cloud-question-outline")
         : this.updateNotice(this.t("No new updates reported", "Nincs elérhető frissítés"), "mdi:check-circle-outline", true)}
-      ${rows.length ? html`<div class="update-footer">
-        ${meta.length || (loading && preview.length) ? html`<div class="update-meta">${meta.map(([count, label, statusIcon]) =>
+      ${rows.length ? html`<div class="compact-footer">
+        ${meta.length || (loading && preview.length) ? html`<div class="compact-meta">${meta.map(([count, label, statusIcon]) =>
           html`<span><ha-icon icon=${statusIcon} aria-hidden="true"></ha-icon>${count} ${label}</span>`)}
           ${loading && preview.length ? html`<span role="status">${checking}</span>` : nothing}</div>` : nothing}
-        <button class="update-link hover-surface" @click=${(event: Event) => this.openUpdates(event)}>
+        <button class="compact-link hover-surface" @click=${(event: Event) => this.openCompactSheet(event)}>
           ${this.t("View updates", "Frissítések megnyitása")}<ha-icon icon="mdi:arrow-right" aria-hidden="true"></ha-icon>
         </button>
       </div>` : nothing}
@@ -523,9 +572,122 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
       .subtitle=${selected ? selected.kind === "update" ? selected.message : this.kind(selected) : loading ? checking : ""}
       .backLabel=${this.selected ? this.t("Back to updates", "Vissza a frissítésekhez") : ""} .icon=${selected ? this.icon(selected) : icon}
       .maxWidth=${720} .closeLabel=${this.t("Close", "Bezárás")}
-      @sheet-back=${this.back} @sheet-dismiss=${() => { if (!this.saving) this.detailsOpen = false; }} @sheet-closed=${this.finishClosingUpdates}>
-      ${this.updatesSheetMounted ? html`${this.updatesList(rows, counts)}
+      @sheet-back=${this.back} @sheet-dismiss=${() => { if (!this.saving) this.detailsOpen = false; }} @sheet-closed=${this.finishClosingCompactSheet}>
+      ${this.compactSheetMounted ? html`${this.updatesList(rows, counts)}
         ${this.selected ? selected ? this.details(selected, relevant) : this.updateNotice(this.t("This item is no longer reported.", "A forrás már nem jelez ilyen tételt."), "mdi:information-outline") : nothing}` : nothing}
+    </luma-bottom-sheet>`;
+  }
+
+  private monitoringLine(row: AttentionEntry, preview = false) {
+    const showStatus = !preview && this.monitoringView === "sources";
+    if (row.kind === "update") {
+      return showStatus ? this.updateLine(row) : this.compactLine(row, row.message, "", this.icon(row));
+    }
+    const label = row.status === "active" && row.tone === "error" && !row.snoozedUntil
+      ? this.t("Critical", "Kritikus") : showStatus ? this.status(row) : "";
+    return this.compactLine(row, this.description(row), label, this.icon(row), preview,
+      row.status === "active" && !row.snoozedUntil ? "monitoring-flag" : "");
+  }
+
+  private monitoringSourceMatches(row: AttentionEntry) {
+    if (this.filter === "all") return true;
+    if (this.filter === "snoozed") return !!row.snoozedUntil;
+    if (this.filter === "updates" || this.filter === "active") {
+      return (row.kind === "update") === (this.filter === "updates")
+        && !row.snoozedUntil && (row.status === "active" || row.status === "installing");
+    }
+    return row.status === this.filter;
+  }
+
+  private monitoringList(model: ReturnType<typeof monitoringOverview>) {
+    const { incidents, gaps, sources, checking } = model;
+    const visible = this.monitoringView === "incidents" ? incidents : this.monitoringView === "gaps" ? gaps
+      : sources.filter(row => this.monitoringSourceMatches(row));
+    const query = normalizeSearch(this.query.trim());
+    const filtered = query ? visible.filter(row => normalizeSearch([
+      row.name, row.source, row.message, row.category, row.rule, ...(row.affectedRules || []), this.description(row),
+    ].join(" ")).includes(query)) : visible;
+    const searchLabel = this.t("Find a signal or source", "Jelzés vagy forrás keresése");
+    const tabs = [
+      ["incidents", this.t("Active", "Aktív"), incidents.length],
+      ["gaps", this.t("Data gaps", "Adathiány"), gaps.length],
+      ["sources", this.t("All sources", "Összes forrás")],
+    ] as const;
+    return html`<div ?hidden=${!!this.selected}>
+      <div class="monitoring-views" role="group" aria-label=${this.t("Monitoring view", "Felügyeleti nézet")}>
+        ${tabs.map(([view, label, count]) => html`<button class="hover-surface" aria-pressed=${String(this.monitoringView === view)}
+          @click=${() => { this.monitoringView = view; this.limit = 50; }}>
+          ${label}${count === undefined ? nothing : html`<small>${count}</small>`}
+        </button>`)}
+      </div>
+      <div class="toolbar compact-sheet-toolbar">
+        <label class="field search"><ha-icon icon="mdi:magnify" aria-hidden="true"></ha-icon>
+          <input type="search" aria-label=${searchLabel} placeholder=${searchLabel} .value=${this.query}
+            @input=${(event: Event) => { this.query = (event.target as HTMLInputElement).value; this.limit = 50; }}>
+        </label>
+        ${this.monitoringView === "sources" ? html`<label class="field view"><ha-icon icon="mdi:filter-variant" aria-hidden="true"></ha-icon>
+          <select aria-label=${this.t("Status filter", "Állapotszűrő")} @change=${(event: Event) => this.setFilter((event.target as HTMLSelectElement).value)}>
+            ${SOURCE_FILTERS.map(([key, en, hu]) => html`<option value=${key} .selected=${this.filter === key}>${this.t(en, hu)}</option>`)}
+          </select>
+        </label>` : nothing}
+      </div>
+      ${checking ? this.updateNotice(this.t("Checking sources…", "Adatforrások ellenőrzése…"), "mdi:progress-clock") : nothing}
+      ${filtered.length ? html`<ul class="compact-list compact-sheet-list">${repeat(filtered.slice(0, this.limit), row => row.id, row => this.monitoringLine(row))}</ul>`
+        : !checking || query ? this.updateNotice(query || this.monitoringView === "sources" ? this.t("No results", "Nincs találat")
+          : this.monitoringView === "gaps" ? this.t("No sources are reporting data gaps", "Jelenleg nincs jelzett adathiány")
+          : this.t("No active alerts", "Nincs aktív jelzés"), query ? "mdi:magnify" : "mdi:information-outline") : nothing}
+      ${filtered.length > this.limit ? html`<button class="action secondary more" @click=${() => this.limit += 50}>
+        ${this.t("Show more", "Továbbiak")} (${filtered.length - this.limit})<ha-icon icon="mdi:chevron-down"></ha-icon>
+      </button>` : nothing}
+    </div>`;
+  }
+
+  private renderMonitoring(rows: AttentionEntry[]) {
+    const model = monitoringOverview(rows, this.hass!);
+    const { incidents, gaps, sources, snoozed, checking } = model;
+    const preview = incidents.slice(0, MONITORING_PREVIEW_LIMIT);
+    const selected = sources.find(row => row.id === this.selected);
+    const detailTitle = selected?.summaryName || selected?.name || this.t("Signal changed", "A jelzés állapota megváltozott");
+    const header = this.config?.title || this.t("System alerts", "Rendszerjelzések");
+    const sheetTitle = this.t("Alerts & sources", "Jelzések és források");
+    const backLabel = this.t("Back to list", "Vissza a listához");
+    const icon = "mdi:bell-cog-outline";
+    const detail = this.selected ? selected
+      ? this.details({ ...selected, name: detailTitle, message: selected.summary || selected.message }, sources)
+      : html`${this.updateNotice(this.t("This item is no longer reported.", "A forrás már nem jelez ilyen tételt."), "mdi:information-outline")}
+        ${this.selectedHistory.length ? html`<luma-attention-handling .hass=${this.hass} .policy=${this.config!.policy} .entries=${this.selectedHistory.map(row => ({...row, canHandle:false}))}></luma-attention-handling>` : nothing}`
+      : nothing;
+    if (this.config?.embedded) return html`${this.monitoringList(model)}
+      ${this.selected ? html`<div class="monitoring-detail"><button class="action secondary back" @click=${this.back}>
+        <ha-icon icon="mdi:arrow-left" aria-hidden="true"></ha-icon>${backLabel}</button><h3>${detailTitle}</h3>${detail}</div>` : nothing}`;
+
+    return html`<ha-card>
+      <div class="compact-header" tabindex="-1">
+        <div class="header-main"><span class="icon"><ha-icon icon=${icon} aria-hidden="true"></ha-icon></span><div class="title">${header}</div></div>
+        ${incidents.length ? html`<span class="compact-count monitoring-flag" style=${`--tone:var(--${incidents[0].tone === "error" ? "error" : "warning"}-color)`}>
+          ${incidents.length} ${this.t("active", "aktív")}
+        </span>` : nothing}
+      </div>
+      ${preview.length ? html`<ul class="compact-list monitoring-preview">${repeat(preview, row => row.id, row => this.monitoringLine(row, true))}</ul>`
+        : checking ? this.updateNotice(this.t("Checking sources…", "Adatforrások ellenőrzése…"), "mdi:progress-clock")
+        : !sources.length ? this.updateNotice(this.t("No monitored sources", "Nincs felügyelt forrás"), "mdi:information-outline")
+        : this.updateNotice(this.t("No active alerts", "Nincs aktív jelzés"), gaps.length ? "mdi:bell-outline" : "mdi:check-circle-outline", !gaps.length)}
+      <div class="compact-footer">
+        ${gaps.length || snoozed || (checking && preview.length) ? html`<div class="compact-meta">
+          ${gaps.length ? html`<span><ha-icon icon="mdi:cloud-question-outline" aria-hidden="true"></ha-icon>${gaps.length} ${this.t(gaps.length === 1 ? "data gap" : "data gaps", "adathiány")}</span>` : nothing}
+          ${snoozed ? html`<span><ha-icon icon="mdi:bell-sleep-outline" aria-hidden="true"></ha-icon>${snoozed} ${this.t("snoozed", "szüneteltetve")}</span>` : nothing}
+          ${checking && preview.length ? html`<span role="status">${this.t("Checking sources…", "Adatforrások ellenőrzése…")}</span>` : nothing}
+        </div>` : nothing}
+        <button class="compact-link hover-surface" @click=${(event: Event) => this.openCompactSheet(event)}>
+          ${sheetTitle}<ha-icon icon="mdi:arrow-right" aria-hidden="true"></ha-icon>
+        </button>
+      </div>
+    </ha-card>
+    <luma-bottom-sheet .open=${this.detailsOpen} .heading=${this.selected ? detailTitle : sheetTitle}
+      .subtitle=${selected ? this.kind(selected) : ""} .backLabel=${this.selected ? backLabel : ""}
+      .icon=${selected ? this.icon(selected) : icon} .maxWidth=${760} .closeLabel=${this.t("Close", "Bezárás")}
+      @sheet-back=${this.back} @sheet-dismiss=${() => { if (!this.saving) this.detailsOpen = false; }} @sheet-closed=${this.finishClosingCompactSheet}>
+      ${this.compactSheetMounted ? html`${this.monitoringList(model)}${detail}` : nothing}
     </luma-bottom-sheet>`;
   }
 
@@ -533,6 +695,7 @@ export class LumaAttentionCard extends LitElement implements LovelaceCard {
     if (!this.hass || !this.config) return nothing;
     const mode = this.config.mode;
     const all = filterDashboardAttention(policyRows(this.config.policy, this.hass), this.config.rules).filter(row => !this.config?.scope || row.scope === this.config.scope || row.scope === "system");
+    if (mode === "monitoring") return this.renderMonitoring(all);
     const relevant = attentionCoverageRows(all.filter(row => mode === "diagnostics" || (mode === "updates" ? row.kind === "update" || row.scope === "system" : row.kind !== "update")), this.hass);
     if (this.compactUpdates) return this.renderUpdates(relevant, relevant.some(row => row.status === "loading"), this.config.title || this.t("Available updates", "Elérhető frissítések"));
     const loading = all.some(row=>row.status==="loading");

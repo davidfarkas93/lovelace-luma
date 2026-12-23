@@ -69,11 +69,7 @@ const busyUpdates: Record<string, EntityDefinition> = {
     [`update.worker_${index}`, updateFixture(`Háttérszolgáltatás ${index + 1}`)])),
 };
 const homelabConfig = { policy: "demo-homelab-updates", mode: "updates" };
-export const HomelabUpdates: Story = {
-  args: { config: homelabConfig, entities: busyUpdates },
-  globals: { locale: "hu" },
-  parameters: { layout: "fullscreen" },
-  render: args => html`
+const homelabStory = (args: Args, type = "custom:luma-attention-card") => html`
     <style>
       .homelab-updates-preview {
         color-scheme:dark; color:#e7edf4; --primary-text-color:#e7edf4; --secondary-text-color:#a6b5c5;
@@ -85,7 +81,12 @@ export const HomelabUpdates: Story = {
       .homelab-updates-preview luma-story-host { width:min(100%,var(--preview-width,1050px)); }
       .homelab-updates-preview luma-story-host::part(stage) { padding:0; border:0; box-shadow:none; }
     </style>
-    <div class="homelab-updates-preview">${renderCard("custom:luma-attention-card", args.config, args.entities, args.width)}</div>`,
+    <div class="homelab-updates-preview">${renderCard(type, args.config, args.entities, args.width)}</div>`;
+export const HomelabUpdates: Story = {
+  args: { config: homelabConfig, entities: busyUpdates },
+  globals: { locale: "hu" },
+  parameters: { layout: "fullscreen" },
+  render: args => homelabStory(args),
 };
 export const HomelabUpdatesMobile: Story = {
   ...HomelabUpdates,
@@ -94,6 +95,81 @@ export const HomelabUpdatesMobile: Story = {
 export const UpdatesMissingData: Story = {
   ...HomelabUpdates,
   args: { config: homelabConfig, entities: { "update.history": busyUpdates["update.history"] } },
+};
+const monitoringPolicyName = "demo-homelab-monitoring";
+const monitoringRules: AttentionPolicy["rules"] = [
+  {id:"cooling", entity:"binary_sensor.demo_cooling", state:"on", tone:"error", dismissible:false, message:"Az egyik rackventilátor fordulatszáma a határérték alá esett."},
+  {id:"backup", entity:"binary_sensor.demo_backup", state:"on", message:"A tegnap esti mentés hibával zárult."},
+  {id:"sync", entity:"binary_sensor.demo_sync", state:"on", message:"A távoli tároló szinkronizálása szünetel."},
+  {id:"index", entity:"binary_sensor.demo_index", state:"on", message:"A médiafájlok indexelése elmaradt."},
+  {id:"certificates", entity_pattern:"sensor.*_validity", below:14, message:"Hamarosan lejár a tanúsítvány."},
+];
+window.lumaAttentionPolicies[monitoringPolicyName] = {
+  ...homelabUpdates,
+  rules: monitoringRules.map(rule => ({...rule, scope:"homelab"})),
+  ignored: { "sensor.retired_validity": "Kivezetett próbakörnyezet" },
+};
+const monitoringEntities: Record<string, EntityDefinition> = {
+  "binary_sensor.demo_cooling": { state:"on", attributes:{ friendly_name:"Rack hűtés" } },
+  "binary_sensor.demo_backup": { state:"on", attributes:{ friendly_name:"Éjszakai mentés" } },
+  "binary_sensor.demo_sync": { state:"on", attributes:{ friendly_name:"Távoli tároló szinkronizálása" } },
+  "binary_sensor.demo_index": { state:"on", attributes:{ friendly_name:"Médiatár indexelése" } },
+  "sensor.archive_validity": { state:"unavailable", attributes:{ friendly_name:"Archívum tanúsítványa" } },
+  "sensor.retired_validity": { state:90, attributes:{ friendly_name:"Korábbi próbakörnyezet" } },
+  "sensor.demo_disk_usage": { state:42, attributes:{ unit_of_measurement:"%" } },
+  "sensor.demo_load": { state:18, attributes:{ unit_of_measurement:"%" } },
+  "sensor.demo_ups": { state:98, attributes:{ unit_of_measurement:"%" } },
+  "sensor.demo_intake": { state:19.1 },
+  "sensor.demo_exhaust": { state:31.3 },
+  "sensor.demo_delta": { state:12.2 },
+  "sensor.demo_fan": { state:468 },
+  "sensor.demo_fan_2": { state:372 },
+  "sensor.demo_pwm": { state:24 },
+  "update.backup": busyUpdates["update.backup"],
+  "update.gateway": busyUpdates["update.gateway"],
+  "update.history": busyUpdates["update.history"],
+  "update.media": busyUpdates["update.media"],
+  "update.metrics": busyUpdates["update.metrics"],
+  ...Object.fromEntries(Array.from({ length: 60 }, (_, index) => [
+    `sensor.demo_${index}_validity`, { state:90, attributes:{friendly_name:`Tesztforrás ${index + 1}`} },
+  ])),
+};
+const monitoringConfig = { policy:monitoringPolicyName, scope:"homelab", mode:"monitoring", title:"Rendszerjelzések" };
+const overviewGrid = {
+  columns:12, tablet_columns:12, mobile_columns:12, gap:12,
+  items: [
+    { span:12, mobile_span:12, card:{ type:"custom:luma-heading-card", display:"page", heading:"Homelab" } },
+    { span:12, mobile_span:12, card:{ type:"custom:luma-heading-card", heading:"Rendszerállapot", icon:"mdi:shield-check-outline" } },
+    ...[["sensor.demo_disk_usage","Cache tárhely","mdi:database-outline"],["sensor.demo_load","Terhelés","mdi:server"],["sensor.demo_ups","Szünetmentes táp","mdi:battery-high"]].map(([entity,name,icon]) =>
+      ({span:4, mobile_span:4, card:{type:"custom:luma-metric-card",display:"compact",entity,name,icon}})),
+    { span:12, mobile_span:12, card:{ type:"custom:luma-attention-card", ...monitoringConfig } },
+  ],
+};
+export const HomelabMonitoring: Story = {
+  ...HomelabUpdates,
+  args: { config:overviewGrid, entities:monitoringEntities },
+  render: args => homelabStory(args, "custom:luma-dashboard-grid-card"),
+};
+export const HomelabMonitoringMobile: Story = {
+  ...HomelabMonitoring,
+  args: { ...HomelabMonitoring.args, width:358 },
+};
+export const HomelabOperations: Story = {
+  ...HomelabMonitoring,
+  args: { entities:monitoringEntities, config:{...overviewGrid, items:[
+    {span:12, mobile_span:12, card:{type:"custom:luma-heading-card",display:"page",heading:"Üzemeltetés"}},
+    {span:12, mobile_span:12, card:{type:"custom:luma-attention-card",policy:monitoringPolicyName,mode:"updates"}},
+    {span:12, mobile_span:12, card:{type:"custom:luma-rack-cooling-card",intake_entity:"sensor.demo_intake",exhaust_entity:"sensor.demo_exhaust",
+      delta_entity:"sensor.demo_delta",rpm_entity:"sensor.demo_fan",rpm_2_entity:"sensor.demo_fan_2",pwm_entity:"sensor.demo_pwm"}},
+  ]}},
+};
+export const HomelabCoverageLink: Story = {
+  ...HomelabUpdates,
+  args:{entities:monitoringEntities,config:{
+    hash:"#attention-coverage", name:"Jelzések és források", icon:"mdi:bell-cog-outline", max_width:760,
+    cards:[{type:"custom:luma-attention-card", policy:monitoringPolicyName, mode:"monitoring", embedded:true}],
+  }},
+  render:args=>homelabStory(args, "custom:luma-popup-card"),
 };
 export const Incidents:Story={args:{config:{policy:"demo",mode:"incidents"}}};
 export const MissingPolicy:Story={args:{config:{policy:"not-registered",mode:"diagnostics"}}};

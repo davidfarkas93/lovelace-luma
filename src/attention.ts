@@ -374,6 +374,21 @@ export function groupAttention(rows: AttentionEntry[], policy: AttentionPolicy, 
 
 export const attentionSummaries = (rows: AttentionEntry[], scope?: string, includeSnoozed = false) => [...new Map(activeAttention(rows,scope,includeSnoozed).map(x=>[x.key,{...x,name:x.summaryName||x.name,message:x.summary||x.message}])).values()];
 
+export function monitoringOverview(rows: AttentionEntry[], hass: HomeAssistant) {
+  const sources = attentionCoverageRows(rows, hass);
+  const collator = new Intl.Collator(hass.locale?.language, { numeric: true, sensitivity: "base" });
+  const byName = (a: AttentionEntry, b: AttentionEntry) => collator.compare(a.name, b.name);
+  const incidents = attentionSummaries(sources.filter(row => row.kind !== "update"));
+  incidents.sort((a, b) => Number(b.tone === "error") - Number(a.tone === "error") || byName(a, b));
+  return {
+    incidents,
+    gaps: sources.filter(row => row.status === "unavailable").sort(byName),
+    sources: sources.sort(byName),
+    snoozed: new Set(sources.filter(row => row.snoozedUntil).map(row => row.key)).size,
+    checking: sources.some(row => row.status === "loading"),
+  };
+}
+
 /** Fixed-size legacy input_text storage, compact keys, no truncation of a record. */
 export function attentionAckValue(raw: string, key: string, expiry: number | null, now: number, max = 255) {
   const map = attentionAckMap(raw); delete map[key];

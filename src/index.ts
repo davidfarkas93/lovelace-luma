@@ -83,7 +83,7 @@ const cards = [
   { type:"luma-wall-panel-card", name:"Luma Wall Panel", description:"Viewport-filling wall display with vertical light faders, scenes, shutter controls and shortcuts. Explicit-entity updates, no polling." },
   { type:"luma-daily-report-card", name:"Luma Daily Report", description:"Focused previous-day interpretation with a minimal hero presentation and full metadata, evidence and chronology in the shared detail sheet." },
   { type:"luma-household-context-card", name:"Luma Household Context", description:"Review and approve durable household knowledge, conditional exceptions and rule change history." },
-  { type:"luma-attention-card", name:"Luma Attention", description:"Shared policy incidents, a compact update list with a searchable sheet, and source coverage." },
+  { type:"luma-attention-card", name:"Luma Attention", description:"Compact system alerts and updates, with searchable views for alerts and monitoring sources." },
   { type:"luma-ev-overview-card", name:"Luma EV Overview", description:"Context-aware EV charging state, Solar opportunity and live charging-source overview." },
   { type:"luma-ev-solar-readiness-card", name:"Luma EV Solar Readiness", description:"Canonical EV Solar recommendation with operational overrides and the current or next useful charging window." },
   { type:"luma-ev-mode-card", name:"Luma EV Mode", description:"Persistent EV charging strategy selector with confirmed mode changes." },
