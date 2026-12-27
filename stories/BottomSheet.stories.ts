@@ -48,6 +48,11 @@ const frequentStory = (quiet = false) => {
   ] as const);
   const entities = {
     ...Object.fromEntries(lamps),
+    "switch.demo_pantry": {state:"off", area:"Kamra", attributes:{friendly_name:"Kamra fénye"}},
+    "switch.demo_technical": {state:"off", area:"Kamra", attributes:{friendly_name:"Technikai relé"}},
+    "light.demo_entry": {state:"unavailable", area:"Előtér", attributes:{friendly_name:"Előszobai lámpa"}},
+    "light.demo_hidden": {state:"off", area:"Előtér", hidden:true, attributes:{friendly_name:"Rejtett relé"}},
+    "light.demo_all": {state:"off", attributes:{friendly_name:"Lámpacsoport",entity_id:lamps.map(([id]) => id)}},
     ...Object.fromEntries(sceneNames.map((name, index) => [`scene.demo_${index}`, {state:"2026-01-01", attributes:{friendly_name:name}}])),
     "sensor.demo_favorites": { state:"ready", attributes:{lights:[6,0,2,4,5].map(index => ({entity_id:lamps[index][0]}))} },
     "cover.demo_covers": {state:"open", attributes:{current_position:65,supported_features:15}},
@@ -63,6 +68,7 @@ const frequentStory = (quiet = false) => {
       return {entity,name,icon:sceneIcons[index],color:["#ac9fe4","#d6ae77","#d6ae77","#8cc0a5","#92b7cd","#a5b2bf"][index],
         tap_action:{action:"perform-action",perform_action:"scene.turn_on",target:{entity_id:entity},data:{transition:2}},hold_action:{action:"more-info"}};
     }),
+    active:{include:[{entity:"switch.demo_pantry",state:"on"},{domain:"light",state:"on",exclude_groups:true}]},
     favorites:{source_entity:"sensor.demo_favorites"},
     lights_off:{tap_action:{action:"perform-action",perform_action:"homeassistant.turn_off",target:{entity_id:lamps.map(([id]) => id)}}},
     sections:[

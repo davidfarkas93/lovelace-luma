@@ -1909,8 +1909,11 @@ For a quick-access bottom sheet, put `custom:luma-quick-access-card` inside
 and optionally set `scenes_heading`. `active` uses the normal active-entity
 rules for lights and explicitly included switches. `favorites` accepts
 `source_entity`, `limit`, `exclude` and `empty_text` from favorite-lights
-discovery. The two lighting views share a list of switch rows with a separate
-More Info target. `lights_off` accepts an explicit `tap_action` and uses an
+discovery. Frequent lights also link to a searchable, room-grouped list of all
+lights in the same sheet. This list uses the same inclusion and exclusion
+rules without the state filters, so off and unavailable lights remain visible.
+The lighting views share a list of switch rows with a separate More Info target.
+`lights_off` accepts an explicit `tap_action` and uses an
 inline confirmation. Add supporting `sections` with `heading`, optional
 `icon` and `cards`. Use `variant: row` for a shade group and `variant: link`
 on a control card with a navigation action for a media remote.
