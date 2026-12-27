@@ -1843,6 +1843,9 @@ conditions.
 A home overview can combine five reusable cards inside `custom:luma-dashboard-grid-card`.
 Set `columns`, `tablet_columns`, `mobile_columns` and `gap`, and supply `items` with
 `card`, optional `span`, `tablet_span`, and `mobile_span` per item.
+Set `mobile_gap` to override both row and column spacing in the mobile layout.
+It inherits `gap` when omitted. Set `mobile_gap: 8` to align mobile columns
+with the compact home room strip.
 Set `match_row_height: true` to align the visible surfaces of participating cards
 within each row. The row follows the tallest card's content. Optional `bottom_padding`
 reserves space for a fixed navigation bar. Spans are clamped
