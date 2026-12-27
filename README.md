@@ -2176,3 +2176,25 @@ group with `hash`, `items: [{ entity, name, icon }]`, and an
 `acknowledgement_entity` in the `input_boolean` domain. The item sensors
 supply `daysTo`. `due_days` defaults to 1. The overview groups the nearest
 collection types and offers a confirmed acknowledgement while they are due.
+
+### Equipment operation
+
+Use `custom:luma-operation-card` for current equipment state, measurements,
+and actions on one surface. Set `name`, optionally `icon`, and supply
+`states` in precedence order. A state can provide `label`, `note`,
+`icon`, `tone`, and `moving`. Conditions in `when` all have to match.
+Conditions use `entity` and state or numeric criteria. Use `missing: true`
+for inaccessible entities.
+
+`readings` accept an `entity`, `label`, optional `when`, `state_map`,
+`decimals`, `unit`, or `format: date | time | duration`. Set `more_info`
+to open source details or `control: select | fan-speed` for supported
+option entities. Use `progress: { entity, when, label }` for a 0–100
+measurement gated by real activity.
+
+Each action has a `label`, optional `when` and `any` condition lists,
+optional `requires` entity IDs, and a standard Lovelace `action`.
+Use `confirm` for a second, inline confirmation. `visible_when` conditions
+hide the whole card. Use `embedded: true` inside a popup. Irrigation zone
+cards also accept `start_when` and `start_any`; those guards apply only
+to starting a timed zone, so stopping remains reachable while it runs.

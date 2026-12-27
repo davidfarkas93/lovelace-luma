@@ -44,6 +44,8 @@ const iconGlyphs: Record<string, string> = {
   "mdi:shield-check-outline": "◆", "mdi:alert-circle-outline": "!", "mdi:information-outline": "ⓘ",
   "mdi:trash-can-outline": "▤", "mdi:bottle-soda-outline": "♙", "mdi:newspaper-variant-outline": "▧", "mdi:leaf": "♧",
   "mdi:clipboard-check-outline": "✓", "mdi:calendar-clock-outline": "◷",
+  "mdi:robot-vacuum": "◉", "mdi:home-battery-outline": "⌂", "mdi:calendar-clock": "◷",
+  "mdi:map-outline": "◇", "mdi:snowflake": "❄", "mdi:water-clock": "◷", "mdi:crosshairs-gps": "⊕",
   "mdi:calendar-month-outline": "▦", "mdi:cart-outline": "◫",
 };
 

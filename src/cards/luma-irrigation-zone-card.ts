@@ -1,6 +1,9 @@
 import { LitElement, css, html, nothing } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { runAction } from "../helpers";
+import { applianceDuration, applianceSeconds } from "../appliance";
+import { operationActionEnabled, type OperationCondition } from "../operation";
+import { entityMeasurement } from "../presentation";
 import { localize, localized } from "../localize";
 import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
@@ -18,12 +21,17 @@ interface Config {
   progress_entity?: string;
   remaining_entity?: string;
   program_state_entity?: string;
+  start_when?: OperationCondition[];
+  start_any?: OperationCondition[];
 }
+const startingDurations = new Set<string>();
+
 @customElement("luma-irrigation-zone-card")
 export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
   @property({ attribute: false }) hass?: HomeAssistant;
   @state() private config?: Config;
-  @state() private pending = false;
+  @state() private pending?: "start" | "stop";
+  @state() private failed = false;
   @state() private busy = false;
   @state() private localDuration?: number;
   private timer?: number;
@@ -182,17 +190,40 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
       /* Keep the value for this card instance. */
     }
   }
+  private allowed(on: boolean) {
+    const c = this.config!;
+    const button = on ? c.stop_entity : c.start_entity;
+    if (!this.hass) return false;
+    return operationActionEnabled(this.hass, {
+      label: c.name,
+      when: [{ entity: c.entity, state: on ? "on" : "off" }, ...(on ? [] : c.start_when ?? [])],
+      any: on ? undefined : c.start_any,
+      requires: !on && button ? [c.duration_entity] : undefined,
+      action: button ? { action: "perform-action", perform_action: "button.press", target: { entity_id: button } }
+        : { action: "toggle", entity: c.entity },
+    });
+  }
+
   private async activate() {
     if (!this.hass || !this.config || this.busy) return;
     const c = this.config,
       on = this.hass.states[c.entity]?.state === "on";
-    if (!this.pending) {
-      this.pending = true;
+    if (!this.allowed(on)) return;
+    const mode = on ? "stop" : "start";
+    if (this.pending !== mode) {
+      this.pending = mode;
+      this.failed = false;
       clearTimeout(this.timer);
-      this.timer = window.setTimeout(() => (this.pending = false), 5000);
+      this.timer = window.setTimeout(() => (this.pending = undefined), 5000);
       return;
     }
-    this.pending = false;
+    this.pending = undefined;
+    const starting = !on && Boolean(c.start_entity);
+    if (starting && startingDurations.has(c.duration_entity)) {
+      this.failed = true;
+      return;
+    }
+    if (starting) startingDurations.add(c.duration_entity);
     this.busy = true;
     try {
       const button = on ? c.stop_entity : c.start_entity;
@@ -203,9 +234,8 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
           { value: this.duration() },
           { entity_id: c.duration_entity },
         );
-        await this.hass.callService("button", "press", undefined, {
-          entity_id: button,
-        });
+        if (!this.allowed(false)) return;
+        await this.hass.callService("button", "press", undefined, { entity_id: button });
         return;
       }
       if (button) {
@@ -220,7 +250,10 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
         { action: "toggle", entity: c.entity },
         c.entity,
       );
+    } catch {
+      this.failed = true;
     } finally {
+      if (starting) startingDurations.delete(c.duration_entity);
       this.busy = false;
     }
   }
@@ -230,24 +263,24 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
       s = this.hass.states,
       on = s[c.entity]?.state === "on",
       duration = this.duration(),
-      p = Math.max(
-        0,
-        Math.min(100, Number(s[c.progress_entity || ""]?.state) || 0),
-      ),
-      remaining = s[c.remaining_entity || ""]?.state,
+      reading = entityMeasurement(s[c.progress_entity || ""]),
+      p = on && reading !== null && reading >= 0 && reading <= 100 ? reading : undefined,
+      remaining = applianceDuration(applianceSeconds(s[c.remaining_entity || ""]), this.hass),
+      allowed = this.allowed(on),
+      pending = this.pending === (on ? "stop" : "start") && allowed,
       tone = on
         ? "var(--info-color,var(--primary-color))"
         : "var(--primary-color)",
       buttonLabel = this.busy
         ? `${localize(this.hass, "start")}…`
-        : this.pending
+        : pending
           ? on
             ? `${localize(this.hass, "stop")} · ${localize(this.hass, "confirm")}`
             : `${duration} min · ${localize(this.hass, "start")}`
           : on
             ? localize(this.hass, "stop")
             : localize(this.hass, "start");
-    return html`<ha-card class=${on ? "" : "inactive"} style=${`--tone:${tone}`}
+    return html`<ha-card part="surface" class=${on ? "" : "inactive"} style=${`--tone:${tone}`}
       ><div class="head">
         <span class="icon"
           ><ha-icon icon=${c.icon || "mdi:sprinkler-variant"}></ha-icon></span
@@ -258,13 +291,13 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
               ? remaining
                 ? localized(this.hass,`${remaining} left`,`${remaining} hátra`)
                 : localized(this.hass,"Irrigation in progress","Öntözés folyamatban")
-              : this.pending
+              : pending
                 ? localized(this.hass,"Set the time, then confirm","Állítsd be, majd erősítsd meg az időt")
                 : c.role || localized(this.hass,"Custom ad-hoc runtime","Saját ad-hoc futási idő")}
           </div></span
         ><button
           class="start"
-          ?disabled=${this.busy}
+          ?disabled=${this.busy || !allowed}
           @click=${() => this.activate()}
         >
           ${buttonLabel}
@@ -284,9 +317,10 @@ export class LumaIrrigationZoneCard extends LitElement implements LovelaceCard {
           >
             +
           </button></span
-        >${on ? html`<span>${Math.round(p)}%</span>` : nothing}
+        >${p !== undefined ? html`<span>${Math.round(p)}%</span>` : nothing}
       </div>
-      <div class="track"><div class="fill" style=${`width:${p}%`}></div></div
-    ></ha-card>`;
+      ${p !== undefined ? html`<div class="track"><div class="fill" style=${`width:${p}%`}></div></div>` : nothing}
+      ${this.failed ? html`<p class="sub" role="alert">${localized(this.hass, "Action failed. Try again.", "A művelet nem sikerült. Próbáld újra.")}</p>` : nothing}
+      </ha-card>`;
   }
 }
