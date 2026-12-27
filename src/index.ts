@@ -7,6 +7,7 @@ import "./cards/luma-wall-panel-card";
 import "./cards/luma-control-group-card";
 import "./cards/luma-metric-card";
 import "./cards/luma-metric-group-card";
+import "./cards/luma-maintenance-card";
 import "./cards/luma-room-card";
 import "./cards/luma-room-strip-card";
 import "./cards/luma-comfort-card";
@@ -75,6 +76,7 @@ import "./cards/luma-ev-solar-readiness-card";
 
 const cards = [
   { type:"luma-agenda-card", name:"Luma Agenda", description:"Compact next calendar events and shopping-list count with configurable detail cards." },
+  { type:"luma-maintenance-card", name:"Luma Maintenance", description:"A task-first maintenance page with live readings and detail sheets." },
   { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },
   { type:"luma-home-heading-card", name:"Luma Home Heading", description:"A compact responsive greeting, current weather and optional clothing advice." },
   { type:"luma-dashboard-grid-card", name:"Luma Dashboard Grid", description:"Responsive dashboard grid with per-card spans at desktop, tablet and mobile widths." },

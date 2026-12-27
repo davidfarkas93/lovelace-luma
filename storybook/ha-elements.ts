@@ -40,6 +40,9 @@ const iconGlyphs: Record<string, string> = {
   "mdi:solar-panel": "☀", "mdi:robot-mower": "◌", "mdi:sprinkler": "♧",
   "mdi:camera-off-outline": "◉", "mdi:camera-outline": "◉", "mdi:doorbell-video": "▣",
   "mdi:garage": "⌂", "mdi:tree": "♧", "mdi:timeline-clock-outline": "◷",
+  "mdi:home-heart": "⌂", "mdi:battery-outline": "▯", "mdi:robot-mower-outline": "◉",
+  "mdi:shield-check-outline": "◆", "mdi:alert-circle-outline": "!", "mdi:information-outline": "ⓘ",
+  "mdi:clipboard-check-outline": "✓", "mdi:calendar-clock-outline": "◷",
   "mdi:calendar-month-outline": "▦", "mdi:cart-outline": "◫",
 };
 

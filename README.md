@@ -2130,3 +2130,42 @@ motion:
   - entity: binary_sensor.hall_motion
     name: Hall
 ```
+
+### Maintenance overview
+
+Use `custom:luma-maintenance-card` for a task-first home or equipment
+maintenance view. It fits within 1060 px, shows up to three tasks on the page,
+and opens longer lists and missing readings in the shared bottom sheet.
+
+```yaml
+type: custom:luma-maintenance-card
+groups:
+  - id: air
+    title: Air care
+    icon: mdi:air-purifier
+    items:
+      - entity: sensor.purifier_pre_filter
+        name: Pre-filter
+        summary: true
+        format: number
+        unit: h
+        below: 24
+        task: Clean the pre-filter
+```
+
+- A group has a unique `id`, a `title`, and an `icon`. Use `items` for
+  individual readings, `list: { title, items }` for a numeric list ordered
+  lowest first, or `batteries: { warning_below, critical_below }` to discover
+  battery percentage sensors. Battery discovery accepts `exclude` entity IDs
+  and `exclude_platforms` and ignores hidden or disabled entries.
+- Use `summary: true` to show a group item on the page. A numeric list summarizes
+  its lowest measured value. Group `links` accept `{ label, url }` and appear
+  in the detail sheet.
+- Use a `task` label with `due_states`, `above`, or `below` to surface an
+  actionable reading. `critical_below` assigns the highest priority and
+  `priority: planned` puts matching tasks after current work. Threshold
+  comparisons are strict. Missing data remains inspectable.
+- Items support `format: number` or `date`, `unit`, `decimals`, `states`,
+  `note`, and a `url` for a relevant Home Assistant destination. For a service
+  button use `action: { label, confirm, service, target }` with an entity ID as
+  the target. Service actions require an inline confirmation.
