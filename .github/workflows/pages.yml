@@ -3,6 +3,11 @@ name: Luma documentation
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - AGENTS.md
+      - .gitignore
+      - .github/workflows/validate.yml
+      - .github/workflows/pages.yml
   workflow_dispatch:
 
 permissions:
