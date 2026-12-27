@@ -7,7 +7,7 @@ import { HoldGesture } from "../hold-gesture";
 import { lumaCardTitle, lumaHoverStyles, lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
-interface Config { type:string; entity:string; state_entity?:string; name?:string; subtitle?:string; subtitle_entity?:string; subtitle_state_map?:Record<string,string>; icon?:string; color?:string; active_color?:string; active_states?:string[]; state_map?:Record<string,string>; action_label?:string; display_as?:"light"|"media_player"|"switch"; artwork?:boolean; artwork_entity?:string; embedded_details?:boolean; compact?:boolean; variant?:"row"; wrap_value?:boolean; wrap_subtitle?:boolean; off_action?:LumaAction; tap_action?:LumaAction; hold_action?:LumaAction }
+interface Config { type:string; entity:string; state_entity?:string; name?:string; subtitle?:string; subtitle_entity?:string; subtitle_state_map?:Record<string,string>; icon?:string; color?:string; active_color?:string; active_states?:string[]; state_map?:Record<string,string>; action_label?:string; display_as?:"light"|"media_player"|"switch"; artwork?:boolean; artwork_entity?:string; embedded_details?:boolean; compact?:boolean; variant?:"row"|"link"; wrap_value?:boolean; wrap_subtitle?:boolean; off_action?:LumaAction; tap_action?:LumaAction; hold_action?:LumaAction }
 
 @customElement("luma-control-card")
 export class LumaControlCard extends LitElement implements LovelaceCard {
@@ -63,6 +63,7 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     .row-name { font-size: 13px; font-weight: var(--luma-weight-strong); overflow-wrap: anywhere; }
     .row-note { color: var(--luma-muted); font-size: var(--luma-text-xs); }
     .row-switch { justify-content: center; padding: 0; }
+    .row-switch.confirming { color:var(--tone); }
     .row-track {
       display: flex; align-items: center; width: 32px; height: 18px; padding: 3px;
       border-radius: 999px; background: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
@@ -71,6 +72,9 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     .row-switch[aria-checked="true"] .row-track { justify-content: flex-end; background: color-mix(in srgb, var(--tone) 25%, transparent); }
     .row-switch[aria-checked="true"] .row-track::before { background: var(--tone); }
     .row-error { grid-column: 1 / -1; margin: 0 4px 5px; font-size: var(--luma-text-sm); color: var(--error-color); }
+    .row.link { grid-template-columns: minmax(0, 1fr); }
+    .row .row-link { width:100%; min-height:48px; }
+    .row-chevron { margin-inline-start:auto; color:var(--luma-muted); flex:none; --mdc-icon-size:16px; }
     .card .name { ${lumaCardTitle} }
   `];
   setConfig(config:Config){if(!config?.entity)throw Error("Luma control requires entity.");clearTimeout(this.confirmTimer);this.pending=false;this.quickBusy=false;this.quickFailed=false;this.config={active_states:[],...config}}
@@ -147,13 +151,31 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
       <button type="button" class="row-details hover-surface" ?disabled=${!entity} @click=${(event: Event) => this.moreInfo(event)}>
         <span class="icon" aria-hidden="true"><ha-icon icon=${config.icon || entityIcon(entity)}></ha-icon></span>
         <span class="row-copy"><span class="row-name">${name}</span>
-          ${binary ? nothing : html`<span class="row-note">${status}</span>`}
+          ${!binary || config.subtitle ? html`<span class="row-note">${binary ? config.subtitle : status}</span>` : nothing}
         </span>
       </button>
-      <button type="button" class="row-switch" role=${binary ? "switch" : nothing} aria-label=${binary ? name : `${name} · ${status}`}
-        aria-checked=${binary ? String(entity.state === "on") : nothing} ?disabled=${!binary || this.quickBusy}
-        @click=${() => this.performQuickAction({ action: "toggle" })}><span class="row-track" aria-hidden="true"></span></button>
+      <button type="button" class=${`row-switch ${this.pending ? "confirming" : ""}`} role=${binary && !this.pending ? "switch" : nothing}
+        aria-label=${this.pending ? `${name} · ${localize(hass, "confirm")}` : binary ? name : `${name} · ${status}`}
+        aria-checked=${binary && !this.pending ? String(entity.state === "on") : nothing} ?disabled=${!binary || this.quickBusy}
+        @click=${() => this.performQuickAction(config.tap_action?.action === "toggle" ? config.tap_action : {action:"toggle"})}>
+        ${this.pending ? html`<ha-icon icon="mdi:check" aria-hidden="true"></ha-icon>` : html`<span class="row-track" aria-hidden="true"></span>`}
+      </button>
       ${this.quickFailed ? html`<p class="row-error" role="status">${localized(hass, "The command failed", "A parancs nem sikerült")}</p>` : nothing}
+    </div>`;
+  }
+
+  private renderLink(entity: HassEntity | undefined, vars: string, subtitle: string) {
+    const config = this.config!;
+    const status = entityAvailable(entity) ? subtitle : missingLabel(this.hass, entity);
+    return html`<div class="row link" style=${vars}>
+      <button type="button" class="row-details row-link hover-surface"
+        @pointerdown=${this.startHold} @pointerleave=${() => this.press.cancel()}
+        @click=${(event: MouseEvent) => { if (this.press.allowsClick(event)) this.activate(); }}>
+        <span class="icon" aria-hidden="true"><ha-icon icon=${config.icon || entityIcon(entity)}></ha-icon></span>
+        <span class="row-copy"><span class="row-name">${this.pending ? localize(this.hass, "confirm") : config.name || entityName(entity, config.entity)}</span>
+          <span class="row-note">${status}</span></span>
+        <ha-icon class="row-chevron" icon="mdi:chevron-right" aria-hidden="true"></ha-icon>
+      </button>
     </div>`;
   }
 
@@ -173,6 +195,8 @@ export class LumaControlCard extends LitElement implements LovelaceCard {
     const vars=`--tone:${tone};--mix:${active?"13%":"1.5%"};--border-mix:${active?"22%":"7%"};--icon-mix:${active?"21%":"6%"};--pill-mix:${active?"16%":"5%"};--shadow-mix:${active?"12%":"2%"};--value-color:${active?tone:"var(--luma-muted)"}`;
     const controlEntity = this.hass.states[this.config.entity];
     if (this.config.variant === "row") return this.renderRow(controlEntity, vars);
+    if (this.config.variant === "link") return this.renderLink(e, vars, this.config.subtitle ||
+      (domain === "media_player" && active && media ? media : presentedState(this.hass, e, this.config.state_map)));
     if (this.config.off_action && entityAvailable(controlEntity) && controlEntity.state === "off") {
       return this.renderIdleAction(controlEntity, this.config.off_action);
     }

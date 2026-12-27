@@ -9,6 +9,7 @@ export class LumaStoryHost extends LitElement {
   @property({ attribute: false }) config: Record<string, unknown> = {};
   @property({ attribute: false }) entities: Record<string, EntityDefinition> = {};
   @property({ type: Number }) width = 620;
+  @property({ type: Boolean }) editMode = true;
   @state() private calls: ServiceCall[] = [];
 
   static styles = css`
@@ -27,7 +28,7 @@ export class LumaStoryHost extends LitElement {
 
   protected updated(changed: Map<PropertyKey, unknown>): void {
     if (changed.has("width")) this.syncPreviewWidth();
-    if (changed.has("cardType") || changed.has("config") || changed.has("entities")) this.mountCard();
+    if (changed.has("cardType") || changed.has("config") || changed.has("entities") || changed.has("editMode")) this.mountCard();
   }
 
   private syncPreviewWidth(): void {
@@ -43,6 +44,7 @@ export class LumaStoryHost extends LitElement {
     element.hass = createMockHass(this.entities, (call) => {
       this.calls = [call, ...this.calls].slice(0, 4);
     });
+    element.hass.editMode = this.editMode;
     canvas.append(element);
   }
 

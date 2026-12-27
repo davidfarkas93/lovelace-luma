@@ -7,6 +7,7 @@ import "./luma-attention-card";
 import type { LumaUpdateCard } from "./luma-update-card";
 import { entityAreaName, entityName, runAction } from "../helpers";
 import { matchingIncidentIds } from "../incidents";
+import { favoriteLights } from "../favorite-lights";
 import { localize, localized } from "../localize";
 import { lumaTokens } from "../styles";
 import type { HassEntity, HomeAssistant, LovelaceCard, LumaIncidentRule } from "../types";
@@ -32,11 +33,6 @@ interface Config {
   attention_scope?:string;
 }
 interface DiscoveryIncidentRule extends LumaIncidentRule { name?:string; subtitle?:string; icon?:string; strip_name?:string }
-interface Favorite {
-  entity_id: string;
-  count?: number;
-  last_used?: string;
-}
 interface Incident {
   entity: HassEntity;
   name: string;
@@ -308,16 +304,8 @@ export class LumaDiscoveryCard extends LitElement implements LovelaceCard {
   }
 
   private favorites() {
-    const source = this.hass!.states[this.config!.source_entity!];
-    const raw = (source?.attributes.lights as Favorite[] | undefined) || [];
-    const items = raw
-      .filter(
-        (x) =>
-          !(this.config!.exclude || []).includes(x.entity_id) &&
-          this.hass!.states[x.entity_id] &&
-          visible(this.hass!, x.entity_id),
-      )
-      .slice(0, this.config!.limit);
+    const { source_entity, exclude, limit } = this.config!;
+    const items = favoriteLights(this.hass!, source_entity!, exclude, limit);
     if (!items.length)
       return this.empty(
         this.config!.empty_text ||

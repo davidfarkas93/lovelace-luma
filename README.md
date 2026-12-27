@@ -219,6 +219,7 @@ the OCPP value alone does not identify who sent the command.
 | `custom:luma-climate-card` | Compact climate controller |
 | `custom:luma-tab-card` | Responsive tab container for any Lovelace cards |
 | `custom:luma-active-card` | Runtime-filtered list of active entities |
+| `custom:luma-quick-access-card` | Flat sheet sections for scenes, active and frequently used lights, and related controls |
 | `custom:luma-popup-card` | Hash-driven, draggable Material-style bottom sheet |
 | `custom:luma-alarm-card` | Alarm status with segmented, confirmed arming and disarming controls |
 | `custom:luma-sensor-grid-card` | Responsive, grouped sensor values without `entities` or `card-mod` |
@@ -1900,6 +1901,23 @@ See **Design review / Garden and camera** for proposed, active, missing-data,
 empty-camera and main-page context stories. The illustrative camera image is a
 local mock, not an actual surveillance image. `scripts/check-garden-ui.mjs`
 checks responsive layout, state semantics and navigation using mocked data.
+
+### Quick access sheets
+
+For a quick-access bottom sheet, put `custom:luma-quick-access-card` inside
+`custom:luma-popup-card`. Supply `scenes` using the regular control-group items
+and optionally set `scenes_heading`. `active` uses the normal active-entity
+rules for lights and explicitly included switches. `favorites` accepts
+`source_entity`, `limit`, `exclude` and `empty_text` from favorite-lights
+discovery. The two lighting views share a list of switch rows with a separate
+More Info target. `lights_off` accepts an explicit `tap_action` and uses an
+inline confirmation. Add supporting `sections` with `heading`, optional
+`icon` and `cards`. Use `variant: row` for a shade group and `variant: link`
+on a control card with a navigation action for a media remote.
+
+The scene grid uses `embedded: true` on the control group to sit directly on
+the sheet. `variant: inline` on an action card renders a compact button for a
+section header.
 
 ### Tab container
 

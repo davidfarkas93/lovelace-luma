@@ -5,11 +5,11 @@ import { HoldGesture } from "../hold-gesture";
 import { lumaCardTitle, lumaTokens } from "../styles";
 import type { HomeAssistant, LumaAction, LovelaceCard } from "../types";
 
-interface LumaControlGroupItem {
+export interface LumaControlGroupItem {
   entity:string; name?:string; icon?:string; color?:string; active_color?:string;
   active_states?:string[]; state_map?:Record<string,string>; tap_action?:LumaAction; hold_action?:LumaAction;
 }
-interface LumaControlGroupConfig { type:string; items:LumaControlGroupItem[]; columns?:number; mobile_columns?:number; compact?:boolean; heading?:string; heading_icon?:string; layout?:"stacked"; }
+interface LumaControlGroupConfig { type:string; items:LumaControlGroupItem[]; columns?:number; mobile_columns?:number; compact?:boolean; heading?:string; heading_icon?:string; layout?:"stacked"; embedded?:boolean }
 
 @customElement("luma-control-group-card")
 export class LumaControlGroupCard extends LitElement implements LovelaceCard {
@@ -42,6 +42,7 @@ export class LumaControlGroupCard extends LitElement implements LovelaceCard {
     .group.stacked .icon { width:auto; height:auto; background:none; }
     .group.stacked .icon ha-icon { --mdc-icon-size:19px; }
     .group.stacked .name { align-self:center; font-size:12px; white-space:normal; overflow-wrap:anywhere; }
+    .group.embedded { padding:0; border:0; border-radius:0; box-shadow:none; background:none; }
   `];
   setConfig(config:LumaControlGroupConfig):void{if(!config?.items?.length)throw new Error("Luma control group requires items.");this.toggleAttribute("responsive-columns", config.mobile_columns !== undefined);this.config={columns:config.items.length,...config}}
   getCardSize():number{return 1}
@@ -52,7 +53,7 @@ export class LumaControlGroupCard extends LitElement implements LovelaceCard {
     const { hass, config } = this;
     if (!hass || !config) return nothing;
     const classes = ["group", config.compact ? "compact" : "", config.heading ? "titled" : "",
-      config.layout === "stacked" ? "stacked" : ""].filter(Boolean).join(" ");
+      config.layout === "stacked" ? "stacked" : "", config.embedded ? "embedded" : ""].filter(Boolean).join(" ");
     return html`<ha-card part="surface" class=${classes}>
       ${config.heading ? html`<header class="group-heading">
         ${config.heading_icon ? html`<ha-icon icon=${config.heading_icon} aria-hidden="true"></ha-icon>` : nothing}
