@@ -3,6 +3,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { entityIcon, runAction } from "../helpers";
 import { localize, localized } from "../localize";
 import { lumaCardTitle, lumaTokens } from "../styles";
+import { wasteDays as daysTo } from "../waste";
 import type { HassEntity, HomeAssistant, LovelaceCard, LumaAction } from "../types";
 
 interface WasteItem { entity:string; name:string; icon?:string; color?:string }
@@ -11,7 +12,6 @@ interface HeroConfig extends BaseConfig { title?:string; acknowledgement_entity?
 interface CollectionConfig extends WasteItem { type:string; tap_action?:LumaAction }
 interface AckConfig { type:string; entity:string; confirmation?:string; color?:string }
 
-const daysTo=(e:HassEntity|undefined):number|undefined=>{const n=Number(e?.attributes.daysTo);return Number.isFinite(n)?n:undefined};
 const dayLabel=(hass:HomeAssistant|undefined,days:number|undefined):string=>days===undefined?localized(hass,"No data","Nincs adat"):days===0?localized(hass,"Today","Ma"):days===1?localized(hass,"Tomorrow","Holnap"):localized(hass,`In ${days} days`,`${days} nap múlva`);
 const nextDate=(hass:HomeAssistant|undefined,e:HassEntity|undefined):string=>{const key=Object.keys(e?.attributes||{}).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort()[0];if(!key)return localized(hass,"No date","Dátum nélkül");const d=new Date(`${key}T12:00:00`);return d.toLocaleDateString(hass?.locale?.language||"en",{month:"short",day:"numeric",weekday:"short"})};
 

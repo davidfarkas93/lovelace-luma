@@ -2169,3 +2169,10 @@ groups:
   `note`, and a `url` for a relevant Home Assistant destination. For a service
   button use `action: { label, confirm, service, target }` with an entity ID as
   the target. Service actions require an inline confirmation.
+
+Set a group’s optional `hash` to open its details from a dashboard link, such
+as `/lovelace/maintenance#battery`. For bin collections, add `waste` to a
+group with `hash`, `items: [{ entity, name, icon }]`, and an
+`acknowledgement_entity` in the `input_boolean` domain. The item sensors
+supply `daysTo`. `due_days` defaults to 1. The overview groups the nearest
+collection types and offers a confirmed acknowledgement while they are due.

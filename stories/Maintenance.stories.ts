@@ -14,6 +14,12 @@ type Story = StoryObj;
 const groups: MaintenanceGroup[] = [
   {
     id: 'home', title: 'Otthoni gondozás', icon: 'mdi:home-heart',
+    waste: { hash: 'waste', acknowledgement_entity: 'input_boolean.bins_out', due_days: 1, items: [
+      { entity: 'sensor.general_collection', name: 'Kommunális', icon: 'mdi:trash-can-outline' },
+      { entity: 'sensor.plastic_collection', name: 'Műanyag', icon: 'mdi:bottle-soda-outline' },
+      { entity: 'sensor.paper_collection', name: 'Papír', icon: 'mdi:newspaper-variant-outline' },
+      { entity: 'sensor.organic_collection', name: 'Bio', icon: 'mdi:leaf' },
+    ] },
     items: [
       { entity: 'sensor.pre_filter', name: 'Nappali előszűrő', format: 'number', unit: 'óra hátra', below: 24,
         task: 'Tisztítsd meg a nappali előszűrőt', summary: true },
@@ -29,9 +35,8 @@ const groups: MaintenanceGroup[] = [
     ],
   },
   {
-    id: 'batteries', title: 'Elemek és akkumulátorok', icon: 'mdi:battery-outline',
+    id: 'batteries', hash: 'battery', title: 'Elemek és akkumulátorok', icon: 'mdi:battery-outline',
     batteries: { warning_below: 60, critical_below: 25, exclude_platforms: ['mobile_app'], exclude: ['sensor.simulated_charge'] },
-    links: [{ label: 'Akkumulátorok oldal', url: '#batteries' }],
   },
   {
     id: 'mower', title: 'Fűnyíró', icon: 'mdi:robot-mower-outline',
@@ -68,6 +73,11 @@ const battery = (state: number, name: string, area: string, platform = 'matter')
   ({ state, area, platform, attributes: { device_class: 'battery', unit_of_measurement: '%', friendly_name: name } });
 const states: Record<string, EntityDefinition> = {
   'sensor.pre_filter': { state: 0 },
+  'sensor.general_collection': { state: '2 days', attributes: { daysTo: 2 } },
+  'sensor.plastic_collection': { state: '2 days', attributes: { daysTo: 2 } },
+  'sensor.paper_collection': { state: 'unknown' },
+  'sensor.organic_collection': { state: 'unknown' },
+  'input_boolean.bins_out': { state: 'off' },
   'input_boolean.watering_due': { state: 'on' },
   'input_button.watered': { state: '2026-12-22T15:42:39Z' },
   'binary_sensor.tank_empty': { state: 'off' },
@@ -108,6 +118,7 @@ function page(definitions: Record<string, EntityDefinition>, width: number, onCa
     card.setConfig({ type: 'custom:luma-maintenance-card', groups });
     card.hass = createMockHass(definitions, onCall);
     card.hass.locale = { language: 'hu' };
+    card.hass.config = { time_zone: 'Europe/Budapest' };
   })}></luma-maintenance-card></div>`;
 }
 
@@ -157,6 +168,66 @@ export const Interactions: Story = {
       dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
       await waitFor(() => expect(root.activeElement).toBe(trigger));
     } finally {
+      document.removeEventListener('maintenance-demo-call', capture);
+    }
+  },
+};
+
+const binsDue = {
+  ...states,
+  'input_boolean.watering_due': { state: 'off' },
+  'sensor.general_collection': { state: '1 day', attributes: { daysTo: 1 } },
+  'sensor.plastic_collection': { state: '1 day', attributes: { daysTo: 1 } },
+};
+
+export const WasteDue: Story = {
+  render: () => page(binsDue, 1100, call => document.dispatchEvent(new CustomEvent('maintenance-demo-call', { detail: call }))),
+};
+
+export const CollectionAndBatteryLinks: Story = {
+  ...WasteDue,
+  play: async ({ canvasElement }) => {
+    const card = await waitFor(() => {
+      const element = canvasElement.querySelector<LumaMaintenanceCard>('luma-maintenance-card');
+      if (!element?.shadowRoot?.querySelector('.waste-link')) throw new Error('Waiting for maintenance overview');
+      return element;
+    });
+    const root = card.shadowRoot!;
+    const calls: ServiceCall[] = [];
+    const capture = (event: Event) => calls.push((event as CustomEvent<ServiceCall>).detail);
+    document.addEventListener('maintenance-demo-call', capture);
+    const sheet = root.querySelector('luma-bottom-sheet')!;
+    const dialog = () => sheet.shadowRoot?.querySelector<HTMLDialogElement>('dialog[open]');
+    const before = window.location.href;
+    try {
+      root.querySelector<HTMLButtonElement>('.waste-link')!.click();
+      await waitFor(() => expect(dialog()).toBeVisible());
+      await expect(window.location.hash).toBe('#waste');
+      await expect(sheet.querySelector('.waste-main')?.textContent).toContain('Kommunális · Műanyag');
+      await expect(sheet.querySelector('.waste-list')?.textContent?.match(/Nincs dátum/g)).toHaveLength(2);
+      sheet.querySelector<HTMLButtonElement>('.waste-main .solid')!.click();
+      await waitFor(() => expect(sheet.querySelector('.confirm')).toBeVisible());
+      await expect(calls).toHaveLength(0);
+      sheet.querySelector<HTMLButtonElement>('.confirm .solid')!.click();
+      await waitFor(() => expect(sheet.querySelector('.feedback')?.textContent).toBe('Rögzítve'));
+      await expect(calls).toEqual([{ domain: 'input_boolean', service: 'turn_on', data: undefined, target: { entity_id: 'input_boolean.bins_out' } }]);
+      const hass = card.hass!;
+      const helper = hass.states['input_boolean.bins_out'];
+      card.hass = { ...hass, states: { ...hass.states, [helper.entity_id]: { ...helper, state: 'on' } } };
+      await waitFor(() => expect(sheet.querySelector('.done')?.textContent).toBe('Kukák kihelyezve'));
+      await expect(root.querySelector('.task-list')?.textContent).not.toContain('Kiraktam');
+      dialog()?.dispatchEvent(new Event('cancel', { cancelable: true }));
+      await waitFor(() => expect(dialog()).toBeNull());
+      await expect(window.location.hash).toBe('');
+      history.replaceState(history.state, '', '#battery');
+      window.dispatchEvent(new Event('location-changed'));
+      await waitFor(() => expect(dialog()).toBeVisible());
+      await expect(sheet.querySelector('.sheet-list')?.textContent).not.toMatch(/Szimulált|Telefon/);
+      await expect(sheet.querySelector('.sheet-list')?.textContent).toContain('Konyhai távirányító');
+      dialog()?.dispatchEvent(new Event('cancel', { cancelable: true }));
+      await waitFor(() => expect(dialog()).toBeNull());
+    } finally {
+      history.replaceState(history.state, '', before);
       document.removeEventListener('maintenance-demo-call', capture);
     }
   },

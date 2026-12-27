@@ -1,6 +1,7 @@
 import { entityName } from './helpers';
 import { localized } from './localize';
 import { entityAvailable, entityMeasurement, formatNumber, missingLabel, presentedState } from './presentation';
+import { wasteDateLabel, wasteDayLabel, wasteDays } from './waste';
 import type { HomeAssistant } from './types';
 
 export type MaintenanceStatus = 'critical' | 'due' | 'planned' | 'normal' | 'missing';
@@ -22,17 +23,27 @@ export interface MaintenanceItem {
   priority?: 'critical' | 'due' | 'planned';
   url?: string;
   read_only?: boolean;
+  icon?: string;
   action?: { label: string; confirm: string; service: string; target: string };
+}
+
+export interface MaintenanceWaste {
+  hash: string;
+  acknowledgement_entity: string;
+  items: { entity: string; name: string; icon?: string }[];
+  due_days?: number;
 }
 
 export interface MaintenanceGroup {
   id: string;
+  hash?: string;
   title: string;
   icon: string;
   items?: MaintenanceItem[];
   list?: { title: string; items: MaintenanceItem[] };
   batteries?: { warning_below: number; critical_below: number; exclude?: string[]; exclude_platforms?: string[] };
   links?: { label: string; url: string }[];
+  waste?: MaintenanceWaste;
 }
 
 export interface MaintenanceReading {
@@ -40,6 +51,7 @@ export interface MaintenanceReading {
   status: MaintenanceStatus;
   value: string;
   amount: number | null;
+  actionAvailable?: boolean;
 }
 
 function read(hass: HomeAssistant, item: MaintenanceItem): MaintenanceReading {
@@ -85,6 +97,44 @@ function read(hass: HomeAssistant, item: MaintenanceItem): MaintenanceReading {
   return { item, status, value, amount };
 }
 
+function readWaste(hass: HomeAssistant, config: MaintenanceWaste) {
+  const now = new Date();
+  const rows = config.items.map<MaintenanceReading>(item => {
+    const entity = hass.states[item.entity];
+    const days = wasteDays(entity);
+    return {
+      item: { ...item, note: days === undefined ? undefined : wasteDateLabel(hass, days, now) },
+      amount: days ?? null,
+      status: days === undefined ? 'missing' : 'normal',
+      value: !entity || entity.state === 'unavailable' || entity.attributes.restored === true
+        ? missingLabel(hass, entity) : wasteDayLabel(hass, days),
+    };
+  }).sort((a, b) => (a.amount ?? Infinity) - (b.amount ?? Infinity));
+  const nearest = rows[0]?.amount ?? null;
+  const types = nearest === null ? '' : rows.filter(row => row.amount === nearest).map(row => row.item.name).join(' · ');
+  const acknowledgement = hass.states[config.acknowledgement_entity];
+  const ackState = entityAvailable(acknowledgement) ? acknowledgement.state : undefined;
+  const due = nearest !== null && nearest <= (config.due_days ?? 1);
+  const done = due && ackState === 'on';
+  const when = wasteDayLabel(hass, nearest ?? undefined);
+  const task: MaintenanceReading | undefined = due && !done ? {
+    item: {
+      entity: config.acknowledgement_entity, name: types,
+      task: localized(hass, 'Put the bins out', 'Kukák kihelyezése'),
+      icon: 'mdi:trash-can-outline',
+      action: {
+        label: localized(hass, 'Bins out', 'Kiraktam'),
+        confirm: localized(hass, 'Confirm the bins are outside?', 'Rögzíted, hogy a kukák kint vannak?'),
+        service: 'input_boolean.turn_on',
+        target: config.acknowledgement_entity,
+      },
+    },
+    amount: nearest, status: 'due', value: when, actionAvailable: ackState === 'off',
+  } : undefined;
+  return { rows, nearest, types, when, date: rows[0]?.item.note ?? '',
+    due, done, task };
+}
+
 const nearestFirst = (a: MaintenanceReading, b: MaintenanceReading) =>
   (a.amount ?? Infinity) - (b.amount ?? Infinity) || a.item.name.localeCompare(b.item.name);
 
@@ -104,14 +154,16 @@ export function readMaintenanceGroup(hass: HomeAssistant, group: MaintenanceGrou
     const item: MaintenanceItem = {
       entity: id, name: entityName(entity, id), note: area ? hass.areas?.[area]?.name : undefined,
       format: 'number', unit: '%', decimals: 0, critical_below: battery.critical_below,
-      task: localized(hass, 'Check the battery', 'Ellenőrizd az elemet'),
+      below: battery.warning_below, priority: 'planned',
+      task: amount !== null && amount < battery.critical_below
+        ? localized(hass, 'Check the battery', 'Ellenőrizd az elemet') : undefined,
     };
     return amount !== null && (amount < 0 || amount > 100)
       ? [{ item, amount: null, status: 'missing' as const, value: localized(hass, 'Unknown', 'Ismeretlen') }]
       : [read(hass, item)];
   }).sort(nearestFirst) : [];
   const low = battery ? batteries.filter(row => row.amount !== null && row.amount < battery.warning_below) : [];
-  return { group, items, list, batteries, low };
+  return { group, items, list, batteries, low, waste: group.waste ? readWaste(hass, group.waste) : undefined };
 }
 
 const priorities = { critical: 0, due: 1, planned: 2, normal: 3, missing: 4 };
