@@ -67,6 +67,18 @@ function page(state: string, changeWater = false) {
     })}></luma-vacuum-area-card></div>`;
 }
 
+export const ReadyToStart: Story = {
+  render: () => page("docked"),
+  play: async ({ canvasElement }) => {
+    const card = canvasElement.querySelector<LumaVacuumAreaCard>("luma-vacuum-area-card")!;
+    await card.updateComplete;
+    const root = card.shadowRoot!;
+    root.querySelector<HTMLButtonElement>(".room")!.click();
+    await card.updateComplete;
+    await expect(root.querySelector(".start")).toBeEnabled();
+  },
+};
+
 export const SelectAndConfirm: Story = {
   render: () => page("docked"),
   play: async ({ canvasElement }) => {

@@ -38,7 +38,11 @@ export const lumaVacuumAreaStyles = css`
     .start:not(:disabled):hover { filter: brightness(1.13); }
     .start:disabled { background: var(--luma-control-surface); color: var(--luma-muted); opacity: .8; }
     .cancel { background: var(--luma-control-surface); }
-    .start ha-icon { --mdc-icon-size: 18px; display: block; width: 18px; height: 18px; flex: none; }
+    .start-content { display: inline-flex; gap: 8px; align-items: center; justify-content: center; translate: 0 -.5px; }
+    .start-content ha-icon { --mdc-icon-size: 18px; display: block; width: 18px; height: 18px; flex: none; }
+    /* Trim empty space from the 24-unit MDI viewboxes so the visible glyphs center with the label. */
+    .start-content ha-icon[icon="mdi:play"] { margin-left: -6px; margin-right: -3.75px; }
+    .start-content ha-icon[icon="mdi:check"] { margin-left: -2.625px; margin-right: -2.25px; }
     .success { color: var(--success-color); }
     .error { color: var(--error-color); }
     @container (max-width: 820px) {

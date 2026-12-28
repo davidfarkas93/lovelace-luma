@@ -297,9 +297,11 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
           ${confirm ? html`<button class="cancel hover-surface" type="button" ?disabled=${this.sending}
             @click=${() => this.resetFeedback()}>${this.copy("Cancel", "Mégse")}</button>` : nothing}
           <button class="start" type="button" ?disabled=${!chosen.length || !mode || !!blocked || this.sending}
-            @click=${this.start}>${icon(confirm ? "mdi:check" : "mdi:play")}
-            <span>${this.sending ? this.copy("Starting…", "Indítás…") : confirm ? this.copy("Confirm", "Megerősítés")
-              : this.copy("Clean selected rooms", "Kijelölt szobák indítása")}</span></button>
+            @click=${this.start}><span class="start-content">
+              ${icon(confirm ? "mdi:check" : "mdi:play")}
+              <span class="start-label">${this.sending ? this.copy("Starting…", "Indítás…") : confirm ? this.copy("Confirm", "Megerősítés")
+                : this.copy("Clean selected rooms", "Kijelölt szobák indítása")}</span>
+            </span></button>
         </div>
       </div>
     </ha-card>`;
