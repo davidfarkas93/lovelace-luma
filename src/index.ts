@@ -80,7 +80,7 @@ import "./cards/luma-policy-card";
 
 const cards = [
   { type:"luma-agenda-card", name:"Luma Agenda", description:"Compact next calendar events and shopping-list count with configurable detail cards." },
-  { type:"luma-vacuum-area-card", name:"Luma Vacuum Area", description:"Choose rooms and a cleaning mode, then confirm one run." },
+  { type:"luma-vacuum-area-card", name:"Luma Vacuum Area", description:"Choose rooms, review the cleaning settings and confirm one run." },
   { type:"luma-operation-card", name:"Luma Operation", description:"A live device state, readings and guarded actions on one surface." },
   { type:"luma-maintenance-card", name:"Luma Maintenance", description:"A task-first maintenance page with live readings and detail sheets." },
   { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },

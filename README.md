@@ -2222,6 +2222,15 @@ modes:
   - value: vac_and_mop
     label: Both
     summary: Vacuum and mop
+confirmation_readings:
+  - label: Suction
+    entity: vacuum.robot
+    attribute: fan_speed
+    modes: [vacuum, vac_and_mop]
+    state_map: { max: Maximum }
+  - label: Water level
+    entity: select.robot_mop_intensity
+    modes: [mop, vac_and_mop]
 ```
 
 The robot needs to support `vacuum.clean_area`. The current value of
@@ -2230,6 +2239,11 @@ confirmation the card checks the robot's current area mapping and waits for
 any mode change to be reported by Home Assistant before starting. Use
 `ready_when` for additional equipment conditions such as a dock status sensor
 and `waiting_message` to explain why the start action is disabled.
+
+Optional `confirmation_readings` show live entity states or attributes under
+the selected rooms and mode. Use `modes` to show a reading only when it applies
+and `state_map` for custom labels. If a displayed value changes while preparing
+the robot, the card shows the new values and asks for confirmation again.
 
 ### Luma Policy
 

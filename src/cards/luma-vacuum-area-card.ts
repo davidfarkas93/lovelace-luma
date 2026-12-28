@@ -1,20 +1,24 @@
 import { LitElement, html, nothing, type PropertyValues } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import { localized } from "../localize";
-import { operationVisible, type OperationCondition } from "../operation";
-import { entityAvailable } from "../presentation";
+import { operationVisible, type OperationCondition, type OperationReading } from "../operation";
+import { entityAvailable, missingLabel, presentedState } from "../presentation";
 import { lumaTokens, lumaHoverStyles, lumaInteractionStyles, lumaSurfaceStyles } from "../styles";
 import type { HomeAssistant, LovelaceCard } from "../types";
 import { lumaVacuumAreaStyles } from "./luma-vacuum-area-styles";
 
 interface Area { area_id: string; name?: string; icon?: string }
 interface Mode { value: string; label: string; summary?: string }
+interface ConfirmationReading extends Pick<OperationReading, "entity" | "attribute" | "label" | "state_map"> {
+  modes?: string[];
+}
 interface Config {
   type: string;
   entity: string;
   areas: Area[];
   mode_entity: string;
   modes: Mode[];
+  confirmation_readings?: ConfirmationReading[];
   ready_when?: OperationCondition[];
   waiting_message?: string;
 }
@@ -34,6 +38,7 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
   @state() private requestedMode?: string;
   @state() private confirmedMode?: string;
   @state() private sending = false;
+  @state() private settingsChanged = false;
   @state() private notice = "";
   @state() private failure = "";
   private attempt?: object;
@@ -104,6 +109,7 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
 
   private resetFeedback() {
     this.confirmedMode = undefined;
+    this.settingsChanged = false;
     this.notice = "";
     this.failure = "";
   }
@@ -152,6 +158,25 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
     }
   }
 
+  private confirmationReadings(mode: string) {
+    const hass = this.hass;
+    if (!hass) return [];
+    return (this.config?.confirmation_readings ?? [])
+      .filter(reading => !reading.modes || reading.modes.includes(mode))
+      .map(reading => {
+        const entity = hass.states[reading.entity];
+        const value = entityAvailable(entity) ? (reading.attribute ? entity.attributes[reading.attribute] : entity.state) : undefined;
+        const hasValue = typeof value === "number"
+          || (typeof value === "string" && value.trim() !== "" && !["unknown", "unavailable"].includes(value));
+        if (!hasValue) return { label: reading.label, raw: undefined, text: missingLabel(hass, entity) };
+
+        const raw = String(value);
+        const mapped = reading.state_map && Object.hasOwn(reading.state_map, raw) ? reading.state_map[raw] : undefined;
+        const text = reading.attribute ? (mapped ?? raw) : presentedState(hass, entity, reading.state_map);
+        return { label: reading.label, raw, text };
+      });
+  }
+
   private async start() {
     const { config, hass, mode, chosen } = this;
     if (!config || !hass || !chosen.length || !mode || this.unavailableReason || this.sending) return;
@@ -160,10 +185,12 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
       return;
     }
     const ids = chosen.map(area => area.area_id);
+    const confirmedReadings = this.confirmationReadings(mode);
     const attempt = {};
     const active = () => this.attempt === attempt && this.isConnected && this.hass?.connection === hass.connection;
     this.attempt = attempt;
     this.sending = true;
+    this.settingsChanged = false;
     this.failure = "";
     this.notice = "";
     let stage: "mapping" | "mode" | "start" = "mapping";
@@ -190,6 +217,10 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
       if (!ready || this.currentMode !== mode) throw Error("Missing mode acknowledgement");
       stage = "start";
       if (this.unavailableReason) throw Error("Vacuum readiness changed");
+      if (this.confirmationReadings(mode).some((reading, index) => reading.raw !== confirmedReadings[index]?.raw)) {
+        this.settingsChanged = true;
+        return;
+      }
       await hass.callService("vacuum", "clean_area", { cleaning_area_id: ids }, { entity_id: config.entity });
       if (!active()) return;
       this.selected = [];
@@ -202,7 +233,7 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
         : this.copy("Could not start cleaning. Your selection is saved.", "Az indítás sikertelen. A kijelölt helyiségek megmaradtak.");
     } finally {
       if (this.attempt === attempt) {
-        this.confirmedMode = undefined;
+        if (!this.settingsChanged) this.confirmedMode = undefined;
         this.cancelAttempt();
       }
     }
@@ -216,6 +247,8 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
     const mode = this.mode;
     const modes = this.availableModes;
     const confirm = mode && this.confirmedMode === mode && !blocked;
+    const readings = confirm ? this.confirmationReadings(mode) : [];
+    const detail = confirm ? modes.find(option => option.value === mode) : undefined;
     return html`<ha-card part="surface">
       <header>
         <h2>${icon("mdi:floor-plan")} ${this.copy("Clean by room", "Szobánkénti takarítás")}</h2>
@@ -242,22 +275,31 @@ export class LumaVacuumAreaCard extends LitElement implements LovelaceCard {
         </div>` : html`<span class="summary">${this.copy("Cleaning modes are unavailable.", "A módválasztó nem elérhető.")}</span>`}
       </div>
       <div class="footer">
-        <p class="summary" aria-live="polite">
+        <div class="summary" aria-live="polite">
           ${this.notice ? html`<strong class="success">${this.notice}</strong>`
             : confirm ? html`<strong>${this.copy("Start cleaning these rooms?", "Indulhat a takarítás?")}</strong>`
             : chosen.length ? html`<strong>${this.copy(chosen.length === 1 ? "1 room selected" : `${chosen.length} rooms selected`, `${chosen.length} szoba kijelölve`)}</strong>`
             : html`<strong>${this.copy("Select one or more rooms", "Válassz egy vagy több helyiséget")}</strong>`}
           ${this.failure ? html`<span class="error">${this.failure}</span>`
             : blocked || (chosen.length ? chosen.map(area => this.areaName(area)).join(" · ") : "")}
-          ${confirm && !this.failure ? html`<br>${modes.find(option => option.value === mode)?.summary ?? modes.find(option => option.value === mode)?.label}` : nothing}
-        </p>
+          ${detail ? html`<span class="confirmation-mode">${detail.summary ?? detail.label}</span>` : nothing}
+          ${readings.length ? html`<dl class="confirmation-readings">
+            ${readings.map(reading => html`<div><dt>${reading.label}</dt><dd>${reading.text}</dd></div>`)}
+          </dl>` : nothing}
+          ${confirm && this.settingsChanged ? html`<span class="settings-note">${this.copy(
+            "The robot reported new settings. Review them before starting.",
+            "A robot új értékeket jelzett. Indítás előtt ellenőrizd őket.")}</span>`
+            : confirm && readings.length && mode !== this.currentMode ? html`<span class="settings-note">${this.copy(
+              "Changing modes may update these settings.",
+              "A módváltás megváltoztathatja ezeket az értékeket.")}</span>` : nothing}
+        </div>
         <div class="actions">
           ${confirm ? html`<button class="cancel hover-surface" type="button" ?disabled=${this.sending}
-            @click=${() => { this.confirmedMode = undefined; }}>${this.copy("Cancel", "Mégse")}</button>` : nothing}
+            @click=${() => this.resetFeedback()}>${this.copy("Cancel", "Mégse")}</button>` : nothing}
           <button class="start" type="button" ?disabled=${!chosen.length || !mode || !!blocked || this.sending}
             @click=${this.start}>${icon(confirm ? "mdi:check" : "mdi:play")}
-            ${this.sending ? this.copy("Starting…", "Indítás…") : confirm ? this.copy("Confirm", "Megerősítés")
-              : this.copy("Clean selected rooms", "Kijelölt szobák indítása")}</button>
+            <span>${this.sending ? this.copy("Starting…", "Indítás…") : confirm ? this.copy("Confirm", "Megerősítés")
+              : this.copy("Clean selected rooms", "Kijelölt szobák indítása")}</span></button>
         </div>
       </div>
     </ha-card>`;
