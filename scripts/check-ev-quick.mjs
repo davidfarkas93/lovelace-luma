@@ -31,3 +31,18 @@ assert.equal(state({ charger: "SuspendedEV" }), "vehiclePaused");
 assert.equal(state({ charger: "SuspendedEV", watts: 4200 }), "vehiclePaused");
 assert.equal(state({ charger: undefined, watts: null }), "unknown");
 console.log("EV quick view: connector and measured charging take precedence over solar planning and controls.");
+
+const solar = ts.transpileModule(readFileSync(new URL("../src/ev-solar-intelligence.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+});
+vm.runInNewContext(solar.outputText, { exports });
+const dayWindow = (start, end, now, zone = "Europe/Budapest") => exports.solarDayWindow(
+  Date.parse(start), Date.parse(end), Date.parse(now), zone,
+);
+const winter = dayWindow("2026-12-28T11:10:00Z", "2026-12-28T13:40:00Z", "2026-12-28T09:40:00Z");
+assert(winter && !winter.ended && winter.left > winter.now && winter.width > 0);
+assert.equal(dayWindow("2026-12-28T11:10:00Z", "2026-12-28T13:40:00Z", "2026-12-28T22:40:00Z")?.ended, true);
+assert.equal(dayWindow("2026-12-28T11:10:00Z", "2026-12-28T13:40:00Z", "2026-12-28T23:40:00Z"), null);
+assert.equal(dayWindow("unavailable", "2026-12-28T13:40:00Z", "2026-12-28T09:40:00Z"), null);
+assert.equal(dayWindow("2026-07-12T03:00:00Z", "2026-07-12T23:00:00Z", "2026-07-12T10:00:00Z"), null);
+console.log("EV solar window: local time zone, expired window, invalid timestamps, and day boundaries passed.");

@@ -312,7 +312,12 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
 
   private seriesKey(series: Series) { return `${series.entity}:${series.attribute || ''}`; }
   private points(series: Series) { return this.data.get(this.seriesKey(series)) || []; }
-  private color(series: Series, index: number) { return series.color || ["#f5b942", "#7aaad6", "#65b982", "#8b7bd8"][index % 4]; }
+  private color(series: Series, index: number, style?: CSSStyleDeclaration) {
+    const fallback = ["#f5b942", "#7aaad6", "#65b982", "#8b7bd8"][index % 4];
+    const color = series.color || fallback;
+    const token = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
+    return style && token ? style.getPropertyValue(token).trim() || fallback : color;
+  }
   private timeBounds() {
     const settings = this.settings();
     const hours = settings.days_to_show ? settings.days_to_show * 24 : (settings.hours_to_show || 24);
@@ -404,7 +409,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
       if (settings.chart_type === 'bar') {
         const period = settings.period || 'day';
         const base = yForValue(0);
-        context.fillStyle = this.color(series, index);
+        context.fillStyle = this.color(series, index, style);
         points.forEach(point => {
           if (point.value == null || point.time < bounds.start || point.time >= bounds.end) return;
           const start = bucketStart(point.time, period), end = shiftBucket(start, period, 1);
@@ -440,7 +445,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
         };
         if (!settings.state_bands?.length && settings.series.length === 1) {
           const gradient = context.createLinearGradient(0, top, 0, top + plotHeight);
-          gradient.addColorStop(0, this.color(series, index));
+          gradient.addColorStop(0, this.color(series, index, style));
           gradient.addColorStop(1, "transparent");
           context.beginPath();
           trace();
@@ -454,7 +459,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
         }
         context.beginPath();
         trace();
-        context.strokeStyle = this.color(series, index);
+        context.strokeStyle = this.color(series, index, style);
         context.lineWidth = series.dashed ? 1.7 : 2.15;
         context.lineJoin = "round";
         context.lineCap = "round";

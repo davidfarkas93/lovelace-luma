@@ -74,6 +74,7 @@ import "./cards/luma-ev-control-card";
 import "./cards/luma-ev-mode-card";
 import "./cards/luma-ev-overview-card";
 import "./cards/luma-ev-solar-readiness-card";
+import "./cards/luma-ev-solar-intelligence-card";
 import "./cards/luma-policy-card";
 
 const cards = [
@@ -93,6 +94,7 @@ const cards = [
   { type:"luma-quick-access-card", name:"Luma Quick Access", description:"Flat sheet sections for scenes, active and frequently used lights, and related controls." },
   { type:"luma-ev-overview-card", name:"Luma EV Overview", description:"Context-aware EV charging state, Solar opportunity and live charging-source overview." },
   { type:"luma-ev-solar-readiness-card", name:"Luma EV Solar Readiness", description:"Canonical EV Solar recommendation with operational overrides and the current or next useful charging window." },
+  { type:"luma-ev-solar-intelligence-card", name:"Luma EV Solar Intelligence", description:"Charging decision, learned solar window, measured history, and grouped diagnostics." },
   { type:"luma-policy-card", name:"Luma Policy", description:"Live controller policy, active overrides, and guarded settings sheets." },
   { type:"luma-ev-mode-card", name:"Luma EV Mode", description:"Persistent EV charging strategy selector with confirmed mode changes." },
   { type:"luma-ev-control-card", name:"Luma EV Control", description:"Temporary Charge Now override with lifecycle-aware handoff to the persistent base mode." },
@@ -206,7 +208,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.95.0 ",
+  "%c LUMA %c 0.96.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );

@@ -2244,3 +2244,19 @@ Fields use the Home Assistant number entity's range, step and unit, or a switch 
 boolean values. Use optional `limits` to preserve ordering between fields during a
 multi-setting save. Luma waits for the controller's effective value before applying the
 next change and reports any partial save.
+
+### Luma EV Solar Intelligence
+
+`custom:luma-ev-solar-intelligence-card` combines the current charging decision,
+learned solar window, remaining energy estimate, and the two start thresholds.
+Configure `readiness_entity`, `window_start_entity`, `window_end_entity`,
+`expected_charge_entity`, `pv_threshold_entity`, `start_confidence_entity`
+and `start_confidence_threshold_entity`. Window endpoints are timestamp sensors;
+the window is shown in Home Assistant's local time zone. The power threshold is
+expressed in watts. Optional charger, controller, ownership and telemetry entities
+provide live charging, fault, and availability states.
+
+`history` accepts the settings of `custom:luma-history-card` and uses Recorder
+measurements below the learned estimate. Set `diagnostics` to a list of groups with
+`name` and `readings`. Each reading takes an `entity`, a `label` and an optional
+`state_map`. The groups appear in the shared bottom sheet.
