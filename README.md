@@ -2198,6 +2198,39 @@ hide the whole card. Use `embedded: true` inside a popup. Irrigation zone
 cards also accept `start_when` and `start_any`; those guards apply only
 to starting a timed zone, so stopping remains reachable while it runs.
 
+### Room cleaning
+
+`custom:luma-vacuum-area-card` lets users choose one or more areas and a single
+cleaning mode for the run. Set up the robot's area mapping in Home Assistant
+first. Use Home Assistant area IDs for `areas`. A mapped area can include
+several robot map segments. Each area also accepts `name` and `icon`.
+
+```yaml
+type: custom:luma-vacuum-area-card
+entity: vacuum.robot
+mode_entity: select.robot_cleaning_mode
+areas:
+  - area_id: living_room
+    icon: mdi:sofa-outline
+  - area_id: hallway
+    icon: mdi:door
+modes:
+  - value: vacuum
+    label: Vacuum
+  - value: mop
+    label: Mop
+  - value: vac_and_mop
+    label: Both
+    summary: Vacuum and mop
+```
+
+The robot needs to support `vacuum.clean_area`. The current value of
+`mode_entity` is preselected when it matches a configured mode. After
+confirmation the card checks the robot's current area mapping and waits for
+any mode change to be reported by Home Assistant before starting. Use
+`ready_when` for additional equipment conditions such as a dock status sensor
+and `waiting_message` to explain why the start action is disabled.
+
 ### Luma Policy
 
 `custom:luma-policy-card` shows the controller's effective readings, saved overrides, and

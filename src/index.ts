@@ -9,6 +9,7 @@ import "./cards/luma-metric-card";
 import "./cards/luma-metric-group-card";
 import "./cards/luma-maintenance-card";
 import "./cards/luma-operation-card";
+import "./cards/luma-vacuum-area-card";
 import "./cards/luma-room-card";
 import "./cards/luma-room-strip-card";
 import "./cards/luma-comfort-card";
@@ -79,6 +80,7 @@ import "./cards/luma-policy-card";
 
 const cards = [
   { type:"luma-agenda-card", name:"Luma Agenda", description:"Compact next calendar events and shopping-list count with configurable detail cards." },
+  { type:"luma-vacuum-area-card", name:"Luma Vacuum Area", description:"Choose rooms and a cleaning mode, then confirm one run." },
   { type:"luma-operation-card", name:"Luma Operation", description:"A live device state, readings and guarded actions on one surface." },
   { type:"luma-maintenance-card", name:"Luma Maintenance", description:"A task-first maintenance page with live readings and detail sheets." },
   { type:"luma-metric-group-card", name:"Luma Metric Group", description:"A compact shared surface for related, independently navigable metrics." },
@@ -208,7 +210,7 @@ for (const card of cards) {
 }
 
 console.info(
-  "%c LUMA %c 0.96.0 ",
+  "%c LUMA %c 0.97.0 ",
   "color: white; background: #6d78c5; font-weight: 700; border-radius: 4px 0 0 4px; padding: 2px 5px;",
   "color: #6d78c5; background: #eef0ff; border-radius: 0 4px 4px 0; padding: 2px 5px;",
 );
