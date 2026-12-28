@@ -1,0 +1,44 @@
+[
+  {
+    "label": "Verify",
+    "command": "(test -x node_modules/.bin/vite || mise exec node@22 -- npm ci --no-fund --no-audit) && mise exec node@22 -- npm run check && mise exec node@22 -- npm run build",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "Setup",
+    "command": "mise exec node@22 -- npm ci --no-fund --no-audit",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "Check",
+    "command": "mise exec node@22 -- npm run check",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "Build",
+    "command": "mise exec node@22 -- npm run build",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "Build Storybook",
+    "command": "mise exec node@22 -- npm run build:docs",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  },
+  {
+    "label": "Preview Storybook",
+    "command": "mise exec node@22 -- npm run docs -- --host 127.0.0.1 --ci",
+    "cwd": "$ZED_WORKTREE_ROOT",
+    "allow_concurrent_runs": false,
+    "reveal": "always"
+  }
+]
