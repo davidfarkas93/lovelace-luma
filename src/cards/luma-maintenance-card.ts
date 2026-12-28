@@ -34,7 +34,7 @@ export class LumaMaintenanceCard extends LitElement implements LovelaceCard {
 
   static styles = [lumaTokens, lumaSurfaceStyles, lumaInteractionStyles, lumaHoverStyles, css`
     :host { min-width: 0; container-type: inline-size; }
-    .page { max-width: 1060px; margin-inline: auto; display: grid; gap: 14px; padding: 5px 0 12px; }
+    .page { max-width: 1060px; margin-inline: auto; display: grid; gap: var(--luma-dashboard-gap); padding: 5px 0 12px; }
     .page-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; padding-inline: 2px; min-height: 48px; }
     h1 { margin: 0; font-size: clamp(25px, 4cqi, 36px); letter-spacing: -.043em; line-height: 1.15; }
     h2 { ${lumaCardTitle} margin: 0; }
@@ -97,7 +97,7 @@ export class LumaMaintenanceCard extends LitElement implements LovelaceCard {
     .detail-row .detail-button { margin-inline-end: -4px; white-space: normal; }
     .detail-tail { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: 1px 5px; }
     @container (max-width: 599px) {
-      .page { gap: 8px; }
+      .page { gap: var(--luma-dashboard-mobile-gap); }
       .groups { grid-template-columns: 1fr; }
       ha-card { padding: 10px; }
     }

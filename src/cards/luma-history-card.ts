@@ -74,7 +74,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     :host { display: flex; min-width: 0; container-type: inline-size; }
     ha-card {
       display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 300px;
-      padding: 16px 16px 12px; border: 1px solid var(--luma-border);
+      padding: 16px var(--luma-history-padding-inline, 16px) 12px; border: 1px solid var(--luma-border);
       border-radius: var(--luma-radius-card); background: var(--luma-surface);
       box-shadow: var(--luma-shadow);
     }
@@ -136,7 +136,7 @@ export class LumaHistoryCard extends LitElement implements LovelaceCard {
     .empty { display: grid; place-items: center; min-height: 220px; color: var(--luma-muted); font-size: var(--luma-text-sm); }
     .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
     @container (max-width: 455px) {
-      ha-card { min-height: 240px; padding: 12px 10px 8px; }
+      ha-card { min-height: 240px; padding: 12px var(--luma-history-padding-inline, 10px) 8px; }
       .legend-item { font-size: var(--luma-text-xs); }
       .legend { column-gap: 10px; }
       canvas { height: 192px; }

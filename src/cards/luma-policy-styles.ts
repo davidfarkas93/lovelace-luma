@@ -3,9 +3,9 @@ import { lumaCardTitle } from "../styles";
 
 export const lumaPolicyStyles = css`
     :host { container-type: inline-size; min-width: 0; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--luma-dashboard-gap); align-items: stretch; }
     .effective { grid-column: 1 / -1; --tone: var(--primary-color); }
-    .card { padding: clamp(16px, 2.4vw, 24px); min-width: 0; }
+    .card { padding: var(--luma-dashboard-card-padding); min-width: 0; }
     .card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 26px; }
     h2 { ${lumaCardTitle} margin: 0; display: flex; align-items: center; gap: 9px; font-size: var(--luma-text-sm); }
     h2 ha-icon { color: var(--primary-color); --mdc-icon-size: 18px; }
@@ -40,10 +40,9 @@ export const lumaPolicyStyles = css`
     .override dd { font-weight: var(--luma-weight-title); color: var(--warning-color); }
     .body-value { font-size: 14px; font-weight: var(--luma-weight-title); font-variant-numeric: tabular-nums; }
     .editor-card .card-head { margin-bottom: 8px; }
-    .group-entry { display: grid; grid-template-columns: 30px minmax(0, 1fr) 16px; gap: 10px; align-items: center; width: 100%; min-height: 54px; text-align: start; border: 0; background: transparent; padding: 8px 10px; }
-    .group-container { margin-inline: -10px; }
+    .group-entry { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px; gap: 10px; align-items: center; width: calc(100% + 24px); margin-inline: -12px; min-height: 54px; text-align: start; border: 0; background: transparent; padding: 8px 12px; }
     .group-container + .group-container { border-top: 1px solid var(--luma-border); }
-    .group-entry > ha-icon:first-child { --mdc-icon-size: 19px; color: var(--primary-color); justify-self: center; }
+    .group-entry > ha-icon:first-child { --mdc-icon-size: 19px; color: var(--primary-color); }
     .group-entry > ha-icon:last-child { --mdc-icon-size: 16px; color: var(--luma-muted); }
     .group-entry small { display: block; margin-top: 2px; color: var(--luma-muted); line-height: 1.4; font-size: 12px; }
     .secondary, .primary-action { min-height: 44px; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 7px 12px; border: 1px solid var(--luma-border); border-radius: 12px; font-size: var(--luma-text-sm); font-weight: var(--luma-weight-strong); background: var(--luma-control-surface); }
@@ -67,13 +66,16 @@ export const lumaPolicyStyles = css`
     .override dd { overflow-wrap: anywhere; }
     .facts-empty { padding-block: 15px; }
     @container (max-width: 630px) {
-      .grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .grid { grid-template-columns: minmax(0, 1fr); }
       .quick-facts { margin: 17px 0; }
       .fact { padding-inline: 10px; gap: 7px; }
       .fact:last-child { padding-inline-end: 0; }
       .fact dd { font-size: 24px; }
       .card-tail { align-items: start; }
       .inline-link { text-align: right; }
+    }
+    @container (max-width: 599px) {
+      .grid { gap: var(--luma-dashboard-mobile-gap); }
     }
     @container (max-width: 360px) {
       .fact { padding-inline: 6px; }

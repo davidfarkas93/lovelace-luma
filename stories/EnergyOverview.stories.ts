@@ -40,7 +40,7 @@ function preview(pv: number, grid: number | string, home: number, phaseReadings?
   page.style.margin = "16px auto";
   page.setConfig(dashboard ? {
     type: "custom:luma-dashboard-grid-card",
-    columns: 6, tablet_columns: 6, mobile_columns: 3, gap: 12, match_row_height: true,
+    columns: 6, tablet_columns: 6, mobile_columns: 3, gap: 14, mobile_gap: 8, match_row_height: true,
     items: [
       { span: 6, mobile_span: 3, card: { type: "custom:luma-heading-card", display: "page", heading: "Energia",
         link: { label: "Diagnosztika", url: "#diagnostics", icon: "mdi:arrow-top-right" } } },
@@ -73,10 +73,12 @@ const dashboardRows = async (canvasElement: HTMLElement) => {
   const page = canvasElement.querySelector("luma-dashboard-grid-card")!;
   const root = (name: string) => page.shadowRoot?.querySelector(name)?.shadowRoot;
   await waitFor(async () => {
+    const layout = page.shadowRoot?.querySelector('.grid');
     const headingLink = root("luma-heading-card")?.querySelector("a");
     const reportLink = root("luma-daily-report-card")?.querySelector(".hero-details");
     const grid = root("luma-energy-overview-card")?.querySelector(".content");
-    if (!headingLink || !reportLink || !grid) throw Error("Waiting for the heading, report and energy readings");
+    if (!layout || !headingLink || !reportLink || !grid) throw Error("Waiting for the heading, report and energy readings");
+    await expect(getComputedStyle(layout).gap).toBe(page.clientWidth <= 599 ? "8px" : "14px");
     await expect(grid.querySelectorAll(".day .reading")).toHaveLength(3);
     await expect(root("luma-route-tabs-card")?.querySelector('[aria-current="page"]')?.textContent).toContain("Áttekintés");
     if (page.clientWidth > 540) {

@@ -23,7 +23,7 @@ export class LumaDashboardGridCard extends LitElement implements LovelaceCard {
    .item{grid-column:span var(--mobile-span);order:var(--mobile-order,0)}
  }
  `];
- setConfig(c:Config){if(!Array.isArray(c?.items)||!c.items.length||c.items.some(i=>!i.card?.type))throw Error('Luma dashboard grid requires items with cards.');this.config={columns:4,tablet_columns:2,mobile_columns:1,gap:14,...c};this.childCards=[]}
+ setConfig(c:Config){if(!Array.isArray(c?.items)||!c.items.length||c.items.some(i=>!i.card?.type))throw Error('Luma dashboard grid requires items with cards.');this.config={columns:4,tablet_columns:2,mobile_columns:1,...c};this.childCards=[]}
  getCardSize(){return 8}
  connectedCallback(){super.connectedCallback();if(this.config&&this.container)void this.mount()}
  protected updated(changed:PropertyValues<this>){if(changed.has('config' as never))void this.mount();if(changed.has('hass'))for(const child of this.childCards)child.hass=this.hass}
@@ -33,13 +33,13 @@ export class LumaDashboardGridCard extends LitElement implements LovelaceCard {
  render(){
   const config=this.config;
   if(!config)return nothing;
-  const gap=Math.max(0,Math.min(64,Number(config.gap??14))||0);
+  const gap=config.gap == null ? 'var(--luma-dashboard-gap)' : `${Math.max(0,Math.min(64,Number(config.gap))||0)}px`;
   const mobileGap=config.mobile_gap!==undefined && Number.isFinite(config.mobile_gap)
-    ? Math.max(0,Math.min(64,config.mobile_gap)) : gap;
+    ? `${Math.max(0,Math.min(64,config.mobile_gap))}px` : gap;
   const bottomPadding=Math.max(0,Math.min(400,Number(config.bottom_padding??0))||0);
   return html`<div class=${config.match_row_height?"grid match-row-height":"grid"} style=${`
     --columns:${this.count(config.columns,4)};--tablet:${this.count(config.tablet_columns,2)};--mobile:${this.count(config.mobile_columns,1)};
-    --gap:${gap}px;--mobile-gap:${mobileGap}px;padding-bottom:${bottomPadding}px
+    --gap:${gap};--mobile-gap:${mobileGap};padding-bottom:${bottomPadding}px
   `}><span></span></div>`;
  }
 }

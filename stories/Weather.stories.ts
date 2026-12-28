@@ -2,6 +2,8 @@ import { html } from "lit";
 import type { Meta, StoryObj } from "@storybook/web-components-vite";
 import "../src/index";
 import { renderCard } from "../storybook/render-card";
+import { createMockHass } from "../storybook/mock-hass";
+import type { LovelaceCard } from "../src/types";
 import type { WeatherForecast } from "../src/weather";
 
 const meta: Meta = { title:"Patterns/Weather", parameters:{ controls:{ disable:true }, layout:"fullscreen" } };
@@ -47,23 +49,35 @@ export const DailyLongConditions: Story = {render:()=>renderCard("custom:luma-we
 function weatherOverview(wet: boolean, missing = false, width = 1060) {
   const entity = "weather.home";
   const config = {
-    columns: 1, tablet_columns: 1, mobile_columns: 1, gap: 14, max_width: 1060,
-    cards: [
-      { type: "custom:luma-weather-hero-card", weather_entity: entity, display: "overview", animate_weather: true,
-        sunset_entity: "sensor.sunset", details_action: { action: "navigate", navigation_path: "#weather-observations" } },
-      { type: "custom:luma-weather-forecast-card", weather_entity: entity, display: "overview", days: 7 },
-      { type: "custom:luma-popup-card", hash: "weather-observations", name: "Observations", icon: "mdi:gauge",
-        cards: [{ type: "custom:luma-weather-details-card", weather_entity: entity, sunset_entity: "sensor.sunset" }] },
+    columns: 1, tablet_columns: 1, mobile_columns: 1, gap: 14, mobile_gap: 8,
+    items: [
+      { card: { type: "custom:luma-weather-hero-card", weather_entity: entity, display: "overview", animate_weather: true,
+        sunset_entity: "sensor.sunset", details_action: { action: "navigate", navigation_path: "#weather-observations" } } },
+      { card: { type: "custom:luma-weather-forecast-card", weather_entity: entity, display: "overview", days: 7 } },
     ],
   };
-  return renderCard("custom:luma-layout-card",config,{
+  const popup = { type: "custom:luma-popup-card", hash: "weather-observations", name: "Observations", icon: "mdi:gauge",
+    cards: [{ type: "custom:luma-weather-details-card", weather_entity: entity, sunset_entity: "sensor.sunset" }] };
+  const entities = {
     [entity]: { state: missing ? "unavailable" : wet ? "rainy" : "sunny", attributes: {
       temperature: 8, apparent_temperature: 5, temperature_unit: "°C", humidity: 89,
       wind_speed: 18, wind_speed_unit: "km/h", forecast_hourly: missing ? [] : hourly(wet), forecast_daily: missing ? [] : daily,
       pressure: 1019, pressure_unit: "hPa", dew_point: 5,
     }},
     "sensor.sunset": { state: new Date(now + 4 * 3_600_000).toISOString() },
-  },width);
+  };
+  const page = document.createElement("div");
+  page.style.width = `min(${width}px, calc(100vw - 24px))`;
+  page.style.margin = "16px auto";
+  const hass = { ...createMockHass(entities), editMode: false };
+  const grid = document.createElement("luma-dashboard-grid-card") as LovelaceCard;
+  grid.setConfig({ type: "custom:luma-dashboard-grid-card", ...config });
+  grid.hass = hass;
+  const details = document.createElement("luma-popup-card") as LovelaceCard;
+  details.setConfig(popup);
+  details.hass = hass;
+  page.append(grid, details);
+  return page;
 }
 
 export const OverviewRain: Story = { render: () => weatherOverview(true) };

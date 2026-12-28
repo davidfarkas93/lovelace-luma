@@ -17,6 +17,9 @@ export const lumaTokens = css`
     --luma-weight-medium: 560;
     --luma-weight-strong: 680;
     --luma-weight-title: 720;
+    --luma-dashboard-gap: 14px;
+    --luma-dashboard-mobile-gap: 8px;
+    --luma-dashboard-card-padding: clamp(16px, 2.4cqi, 24px);
     display: block;
   }
 
