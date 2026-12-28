@@ -2198,3 +2198,50 @@ Use `confirm` for a second, inline confirmation. `visible_when` conditions
 hide the whole card. Use `embedded: true` inside a popup. Irrigation zone
 cards also accept `start_when` and `start_any`; those guards apply only
 to starting a timed zone, so stopping remains reachable while it runs.
+
+### Luma Policy
+
+`custom:luma-policy-card` shows the controller's effective readings, saved overrides, and
+grouped setting editors. `policy_entity` is a sensor with `deploy`, `effective` and
+`overrides` maps keyed by setting. It can expose `revision` and `last_error` for feedback.
+The reset control is optional and requires a separate press to confirm.
+
+```yaml
+type: custom:luma-policy-card
+policy_entity: sensor.charger_policy
+reset_entity: button.charger_reset_policy
+status:
+  entity: sensor.charger_policy_state
+  states:
+    winter:
+      label: Winter hybrid
+      tone: warning
+      detail: The learned solar window is short.
+summary:
+  - entity: sensor.charger_effective_import
+    label: Effective import limit
+details:
+  - entity: sensor.charger_learned_days
+    label: Days of data
+groups:
+  - name: Seasonal limits
+    icon: mdi:solar-power
+    sections:
+      - title: Solar window
+        fields:
+          - key: low
+            entity: number.charger_window_min
+            label: Short window
+          - key: high
+            entity: number.charger_window_max
+            label: Long window
+limits:
+  - lower: low
+    upper: high
+    strict: true
+```
+
+Fields use the Home Assistant number entity's range, step and unit, or a switch for
+boolean values. Use optional `limits` to preserve ordering between fields during a
+multi-setting save. Luma waits for the controller's effective value before applying the
+next change and reports any partial save.

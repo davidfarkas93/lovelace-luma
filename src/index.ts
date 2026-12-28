@@ -74,6 +74,7 @@ import "./cards/luma-ev-control-card";
 import "./cards/luma-ev-mode-card";
 import "./cards/luma-ev-overview-card";
 import "./cards/luma-ev-solar-readiness-card";
+import "./cards/luma-policy-card";
 
 const cards = [
   { type:"luma-agenda-card", name:"Luma Agenda", description:"Compact next calendar events and shopping-list count with configurable detail cards." },
@@ -92,6 +93,7 @@ const cards = [
   { type:"luma-quick-access-card", name:"Luma Quick Access", description:"Flat sheet sections for scenes, active and frequently used lights, and related controls." },
   { type:"luma-ev-overview-card", name:"Luma EV Overview", description:"Context-aware EV charging state, Solar opportunity and live charging-source overview." },
   { type:"luma-ev-solar-readiness-card", name:"Luma EV Solar Readiness", description:"Canonical EV Solar recommendation with operational overrides and the current or next useful charging window." },
+  { type:"luma-policy-card", name:"Luma Policy", description:"Live controller policy, active overrides, and guarded settings sheets." },
   { type:"luma-ev-mode-card", name:"Luma EV Mode", description:"Persistent EV charging strategy selector with confirmed mode changes." },
   { type:"luma-ev-control-card", name:"Luma EV Control", description:"Temporary Charge Now override with lifecycle-aware handoff to the persistent base mode." },
   { type:"luma-session-browser-card", name:"Luma Session Browser", description:"Swipeable Recorder-backed completed-session history with a retained recent-session fallback." },
