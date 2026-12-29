@@ -76,6 +76,20 @@ export const ReadyToStart: Story = {
     root.querySelector<HTMLButtonElement>(".room")!.click();
     await card.updateComplete;
     await expect(root.querySelector(".start")).toBeEnabled();
+
+    const icon = root.querySelector<HTMLElement>(".room[aria-pressed='true'] .mark ha-icon")!;
+    const iconRoot = icon.shadowRoot!;
+    const original = [...iconRoot.childNodes];
+    const graphic = document.createElement("span");
+    graphic.style.cssText = "display:inline-flex;vertical-align:middle;width:15px;height:15px";
+    // Emulate the native icon's inline graphic inside the HA icon host.
+    iconRoot.replaceChildren(graphic);
+    try {
+      const offset = graphic.getBoundingClientRect().top - icon.getBoundingClientRect().top;
+      await expect(Math.abs(offset)).toBeLessThan(0.5);
+    } finally {
+      iconRoot.replaceChildren(...original);
+    }
   },
 };
 
