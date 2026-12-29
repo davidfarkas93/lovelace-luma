@@ -13,3 +13,5 @@ Open Zed’s task picker and run `Verify` for the standard check. The command so
 Other tasks include `Setup`, `Check`, `Build`, `Build Storybook`, `Preview Storybook`.
 
 Use Setup on a fresh checkout. Run Build Storybook and inspect the responsive preview after visual changes. Reuse an existing preview when available.
+
+See the [architecture and verification decision](WORKFLOW.md). Use the Workflow tasks in [.zed/tasks.json](.zed/tasks.json) to review context and changes.
